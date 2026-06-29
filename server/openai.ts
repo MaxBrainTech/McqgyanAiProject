@@ -679,7 +679,7 @@ export async function generateQuestion(params: QuestionGenerationParams & { isMc
     : '';
 
   const previousQuestionsContext = previousQuestions && previousQuestions.length > 0
-    ? `\n\n⚠️ CRITICAL: DO NOT REPEAT THESE QUESTIONS - Generate a completely NEW and DIFFERENT question:\n${previousQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n')}\n`
+    ? `\n\n⚠️ CRITICAL UNIQUENESS RULE:\nDO NOT repeat, paraphrase, reword, or slightly modify any of these previous questions.\nYour new question must test a DIFFERENT concept, use a DIFFERENT framing style, and avoid the same stem pattern.\nPreviously used questions:\n${previousQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n')}\n`
     : '';
 
   if (isMcq && language) {
@@ -778,6 +778,11 @@ VALIDATION CHECKLIST before responding:
   - Only ONE correct answer
   - Provide a short explanation
   - Never translate English question to Hindi unless language = Hindi
+  - The question must be genuinely unique and not a paraphrase of any previous question
+  - Change the concept focus, sentence structure, and distractor pattern from earlier questions
+  - Avoid overused stems like "What is", "Which of the following", and "Define" unless necessary
+  - Prefer application, scenario-based, comparison-based, cause-effect, assertion-reason, or example-based framing
+  - If the chapter is broad, choose a fresh sub-concept that has not already been used
 
   Return ONLY valid JSON.
 
@@ -1322,7 +1327,7 @@ export async function generateScienceQuestion(params: {
     : '';
 
   const previousQuestionsContext = previousQuestions && previousQuestions.length > 0
-    ? `\n\n⚠️ CRITICAL: DO NOT REPEAT THESE QUESTIONS - Generate a completely NEW and DIFFERENT question:\n${previousQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n')}\n`
+    ? `\n\n⚠️ CRITICAL UNIQUENESS RULE:\nDO NOT repeat, paraphrase, reword, or slightly modify any of these previous questions.\nYour new question must test a DIFFERENT concept, use a DIFFERENT framing style, and avoid the same stem pattern.\nPreviously used questions:\n${previousQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n')}\n`
     : '';
 
   const categoryContext = {
@@ -1400,6 +1405,10 @@ export async function generateScienceQuestion(params: {
   - Label options as A, B, C, D.
   - Only one option must be correct.
   - Explanation must be 1–2 lines.
+  - Generate a question that is clearly different from earlier questions in concept and wording.
+  - Do not reuse the same opening pattern or the same knowledge point repeatedly.
+  - Prefer fresh sub-topics, real-life applications, comparisons, reasoning, or cause-effect framing.
+  - Avoid producing paraphrased duplicates of earlier questions.
 
   Return ONLY valid JSON in this format:
 
@@ -1908,4 +1917,3 @@ ${isMCQ ? `{
     throw new Error(`Failed to improve question: ${error.message || "Unknown error"}`);
   }
 }
-

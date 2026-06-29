@@ -1,41 +1,49 @@
-import { Card } from "@/components/ui/card";
-import { LucideIcon } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
-interface LanguageCardProps {
-  language: string;
-  icon: LucideIcon;
-  color: string;
-  onClick: () => void;
+type LanguageCode = "en" | "hi";
+
+interface LanguageToggleProps {
+  className?: string;
 }
 
-export default function LanguageCard({
-  language,
-  icon: Icon,
-  color,
-  onClick,
-}: LanguageCardProps) {
+export default function LanguageToggle({ className = "" }: LanguageToggleProps) {
+  const { t, i18n } = useTranslation();
+  const currentLanguage = (i18n.language || "en").toLowerCase();
+  const isHindi = currentLanguage.startsWith("hi");
+
+  const setLanguage = (language: LanguageCode) => {
+    localStorage.setItem("lang", language);
+    localStorage.setItem("i18nextLng", language);
+    void i18n.changeLanguage(language);
+  };
 
   return (
-    <Card
-      className={`p-8 cursor-pointer transition-all hover-elevate active-elevate-2 hover:scale-105 border-2 ${color} relative`}
-      onClick={onClick}
-      data-testid={`card-language-${language.toLowerCase()}`}
+    <div
+      className={`inline-flex items-center rounded-full border border-border bg-muted/70 p-1 shadow-sm ${className}`}
+      aria-label={t("language")}
     >
-
-      <div className="absolute inset-0 opacity-10 bg-gradient-to-br from-transparent via-current to-transparent rounded-md"></div>
-
-      <div className="flex flex-col items-center gap-4 text-center relative z-10">
-
-        <div className="p-5 bg-gradient-to-br from-card to-card/80 rounded-2xl shadow-xl border border-current/20">
-          <Icon className="w-16 h-16" strokeWidth={2.5} />
-        </div>
-
-        <h3 className="text-2xl font-bold">
-          {language}
-        </h3>
-
-      </div>
-
-    </Card>
+      <button
+        type="button"
+        onClick={() => setLanguage("en")}
+        className={`rounded-full px-3 py-1.5 text-xs font-bold transition-all duration-200 sm:text-sm ${
+          !isHindi
+            ? "bg-primary text-primary-foreground shadow"
+            : "text-muted-foreground hover:text-foreground"
+        }`}
+      >
+        {t("language_english")}
+      </button>
+      <button
+        type="button"
+        onClick={() => setLanguage("hi")}
+        className={`rounded-full px-3 py-1.5 text-xs font-bold transition-all duration-200 sm:text-sm ${
+          isHindi
+            ? "bg-primary text-primary-foreground shadow"
+            : "text-muted-foreground hover:text-foreground"
+        }`}
+      >
+        {t("language_hindi")}
+      </button>
+    </div>
   );
 }

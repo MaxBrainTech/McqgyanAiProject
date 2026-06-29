@@ -47,7 +47,7 @@ export default function LoginPage() {
       navigate("/");
     } catch (err: any) {
       console.error("Login failed:", err);
-      alert(err.message || "Invalid email or password");
+      alert(t("loginPage.invalidCredentials"));
     } finally {
       setLoading(false);
     }
@@ -58,7 +58,7 @@ export default function LoginPage() {
       <Card className="w-full max-w-sm shadow-xl">
         <CardHeader>
           <CardTitle className="text-center text-xl font-semibold">
-            {t("login.title")}
+            {t("loginPage.title")}
           </CardTitle>
         </CardHeader>
 
@@ -67,11 +67,11 @@ export default function LoginPage() {
 
             {/* Email */}
             <div>
-              <label>{t("login.email")}</label>
+              <label>{t("loginPage.email")}</label>
               <Input
                 name="id"
                 type="email"
-                placeholder={t("login.emailPlaceholder")}
+                placeholder={t("loginPage.emailPlaceholder")}
                 value={form.id}
                 onChange={handleChange}
                 required
@@ -80,13 +80,13 @@ export default function LoginPage() {
 
             {/* Password */}
             <div>
-              <label>{t("login.password")}</label>
+              <label>{t("loginPage.password")}</label>
 
               <div className="relative">
                 <Input
                   name="password"
                   type={showPassword ? "text" : "password"}
-                  placeholder={t("login.passwordPlaceholder")}
+                  placeholder={t("loginPage.passwordPlaceholder")}
                   value={form.password}
                   onChange={handleChange}
                   required
@@ -108,16 +108,16 @@ export default function LoginPage() {
             </div>
 
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? t("login.loading") : t("login.button")}
+              {loading ? t("loginPage.loading") : t("loginPage.button")}
             </Button>
 
             <p className="text-sm text-center">
-              {t("login.noAccount")}{" "}
+              {t("loginPage.noAccount")}{" "}
               <span
                 className="text-blue-500 cursor-pointer hover:underline"
                 onClick={() => navigate("/signup")}
               >
-                {t("login.signup")}
+                {t("loginPage.signup")}
               </span>
             </p>
 
