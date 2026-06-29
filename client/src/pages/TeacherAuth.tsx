@@ -606,6 +606,15 @@ const registerSchema = z.object({
 type LoginForm = z.infer<typeof loginSchema>;
 type RegisterForm = z.infer<typeof registerSchema>;
 
+const normalizeTeacherProfile = (teacher: any = {}) => ({
+  ...teacher,
+  fullName:
+    teacher.fullName ||
+    teacher.full_name ||
+    teacher.name ||
+    "",
+});
+
 export default function TeacherAuth() {
 
   const { t } = useTranslation();
@@ -639,7 +648,11 @@ export default function TeacherAuth() {
     try {
 
       const res = await apiRequest("POST", "/api/teacher/login", data);
-      const response = await res.json();
+      const response = normalizeTeacherProfile(await res.json());
+
+      if (response.id) {
+        localStorage.setItem("teacherId", response.id);
+      }
 
       toast({
         title: t("teacherAuth.success"),
@@ -663,7 +676,11 @@ export default function TeacherAuth() {
     try {
 
       const res = await apiRequest("POST", "/api/teacher/register", data);
-      const response = await res.json();
+      const response = normalizeTeacherProfile(await res.json());
+
+      if (response.id) {
+        localStorage.setItem("teacherId", response.id);
+      }
 
       toast({
         title: t("teacherAuth.success"),

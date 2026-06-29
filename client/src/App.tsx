@@ -37,10 +37,10 @@ export default function App() {
         <BrowserRouter>
           <ScrollToTop />
 
-          <div className="min-h-screen flex flex-col bg-background">
+          <div className="min-h-screen flex flex-col overflow-x-hidden bg-background">
             <Header />
 
-            <main className="flex-1">
+            <main className="flex-1 w-full overflow-x-hidden">
               <Routes>
                 {/* Navbar Pages */}
                 <Route path="/" element={<Home />} />

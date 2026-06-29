@@ -34,17 +34,17 @@ export default function Signup() {
     setError("");
 
     if (!name || !email || !password || !confirmPassword) {
-      setError("All fields are required");
+      setError(t("signup.allFieldsRequired"));
       return;
     }
 
     if (passwordsMismatch) {
-      setError("Passwords do not match");
+      setError(t("signup.passwordMismatch"));
       return;
     }
 
     if (password.length < 6) {
-      setError("Password must be at least 6 characters");
+      setError(t("signup.passwordMin"));
       return;
     }
 
@@ -63,7 +63,8 @@ export default function Signup() {
 
       navigate("/");
     } catch (err: any) {
-      setError(err.message);
+      console.error("Signup failed:", err);
+      setError(t("signup.signupFailed"));
     } finally {
       setLoading(false);
     }

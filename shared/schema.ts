@@ -82,6 +82,7 @@ export const customTests = pgTable("custom_tests", {
   subject: text("subject").notNull(), // Physics, Chemistry, Biology, Hindi, etc.
   classLevel: integer("class_level").notNull(),
   difficulty: text("difficulty").notNull(), // easy, medium, hard
+  durationMinutes: integer("duration_minutes").notNull().default(30),
   syllabus: text("syllabus").notNull(), // CBSE topic/chapter
   numQuestions: integer("num_questions").notNull(),
   language: text("language").default("english"),
@@ -101,6 +102,28 @@ export const insertCustomTestSchema = createInsertSchema(customTests).omit({
 
 export type InsertCustomTest = z.infer<typeof insertCustomTestSchema>;
 export type CustomTest = typeof customTests.$inferSelect;
+
+export const customTestSubmissions = pgTable("custom_test_submissions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  testId: varchar("test_id").notNull().references(() => customTests.id),
+  studentName: text("student_name").notNull(),
+  score: integer("score").notNull().default(0),
+  totalQuestions: integer("total_questions").notNull().default(0),
+  timeTakenSeconds: integer("time_taken_seconds").notNull().default(0),
+  submissionType: text("submission_type"),
+  startTime: timestamp("start_time").notNull(),
+  endTime: timestamp("end_time"),
+  answers: text("answers").notNull().default("{}"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertCustomTestSubmissionSchema = createInsertSchema(customTestSubmissions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertCustomTestSubmission = z.infer<typeof insertCustomTestSubmissionSchema>;
+export type CustomTestSubmission = typeof customTestSubmissions.$inferSelect;
 
 // Custom questions generated for each test
 export const customQuestions = pgTable("custom_questions", {
@@ -140,6 +163,31 @@ export const insertAnswerSheetEvaluationSchema = createInsertSchema(answerSheetE
   id: true,
   createdAt: true,
 });
+
+export const studentScoreHistory = pgTable("student_score_history", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: text("user_id").notNull(),
+  userEmail: text("user_email"),
+  subject: text("subject").notNull(),
+  mode: text("mode"),
+  difficulty: text("difficulty"),
+  language: text("language").notNull().default("english"),
+  score: integer("score").notNull().default(0),
+  maxScore: integer("max_score").notNull().default(0),
+  percentage: integer("percentage").notNull().default(0),
+  totalQuestions: integer("total_questions").notNull().default(0),
+  correctAnswers: integer("correct_answers").notNull().default(0),
+  insights: json("insights").notNull().default("{}"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertStudentScoreHistorySchema = createInsertSchema(studentScoreHistory).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertStudentScoreHistory = z.infer<typeof insertStudentScoreHistorySchema>;
+export type StudentScoreHistory = typeof studentScoreHistory.$inferSelect;
 
 export const mcqTests = pgTable("mcq_tests", {
   id: serial("id").primaryKey(),

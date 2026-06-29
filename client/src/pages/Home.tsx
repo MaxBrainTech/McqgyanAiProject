@@ -14,6 +14,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import LeaderboardCard from "@/components/LeaderboardCard";
 import { toast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { getTopicValidationMessage } from "@/lib/topicValidation";
+import {
+  loadRemoteScoreHistory,
+  loadScoreHistory,
+  mergeScoreHistoryEntries,
+  resetRemoteScoreHistory,
+  resetScoreHistory,
+  type ScoreHistoryEntry,
+} from "@/lib/scoreHistory";
+
+import { getAuth, onAuthStateChanged, type User } from "firebase/auth";
 
 import { useTranslation } from "react-i18next";
 
@@ -70,7 +81,8 @@ const [selectedSubjectLanguage, setSelectedSubjectLanguage] =
 const [selectedMedium, setSelectedMedium] =
   useState<"english" | "hindi">("english");
 
-const [leaderboard, setLeaderboard] = useState([]);
+const [leaderboard, setLeaderboard] = useState<ScoreHistoryEntry[]>([]);
+const [currentUser, setCurrentUser] = useState<User | null>(null);
 
 // Science category
 const [selectedScienceCategory, setSelectedScienceCategory] =
@@ -165,11 +177,33 @@ const [selectedScienceCategory, setSelectedScienceCategory] =
 //   // const { toast } = useToast();
 
   useEffect(() => {
-    const savedScores = localStorage.getItem("langbuddy_scores");
-    if (savedScores) {
-      setLeaderboard(JSON.parse(savedScores));
-    }
+    const unsubscribe = onAuthStateChanged(getAuth(), (user) => {
+      setCurrentUser(user);
+    });
+
+    return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    const loadHistory = async () => {
+      const localHistory = loadScoreHistory();
+
+      if (!currentUser) {
+        setLeaderboard(localHistory);
+        return;
+      }
+
+      try {
+        const remoteHistory = await loadRemoteScoreHistory(currentUser.uid);
+        setLeaderboard(mergeScoreHistoryEntries(remoteHistory, localHistory));
+      } catch (error) {
+        console.warn("Failed to load remote score history", error);
+        setLeaderboard(localHistory);
+      }
+    };
+
+    void loadHistory();
+  }, [currentUser]);
 
 //  useEffect(() => {
 //   const fetchChapters = async () => {
@@ -276,11 +310,16 @@ useLayoutEffect(() => {
 }, [step]);
 
   const handleResetScores = () => {
-    localStorage.removeItem("langbuddy_scores");
+    resetScoreHistory();
     setLeaderboard([]);
+    if (currentUser) {
+      void resetRemoteScoreHistory(currentUser.uid).catch((error) => {
+        console.warn("Failed to reset remote score history", error);
+      });
+    }
     toast({
-      title: "Scores Reset",
-      description: "All your test scores have been cleared successfully!",
+      title: t("scores_reset_title"),
+      description: t("scores_reset_desc"),
     });
   };
 
@@ -292,15 +331,37 @@ useLayoutEffect(() => {
   //   }, 50);
   // };
 
+  // const handleModeSelect = (mode: string) => {
+  //   setSelectedMode(mode);
+  //   if (mode === "custom") {
+  //     setStep("custom");
+  //   } else {
+  //     setStep("subject");
+  //   }
+  //   // ScrollRestoration();  
+  // };
+
   const handleModeSelect = (mode: string) => {
-    setSelectedMode(mode);
-    if (mode === "custom") {
-      setStep("custom");
-    } else {
-      setStep("subject");
+  const auth = getAuth();
+  const user = auth.currentUser;
+
+  // 🔒 Login required only for these
+  if (mode === "language" || mode === "science") {
+    if (!user) {
+      navigate("/login");
+      return;
     }
-    // ScrollRestoration();  
-  };
+  }
+
+  // ✅ Original logic
+  setSelectedMode(mode);
+
+  if (mode === "custom") {
+    setStep("custom");
+  } else {
+    setStep("subject");
+  }
+};
 
   const handleMediumSelect = (medium: "english" | "hindi") => {
   setSelectedMedium(medium);
@@ -381,15 +442,17 @@ useLayoutEffect(() => {
       !customTopic3.trim()
     ) {
       toast({
-        title: "Required Topics Missing",
-        description: "Please fill Topic 1, Topic 2 and Topic 3 (all are mandatory).",
+        title: t("required_topics_missing_title"),
+        description: t("required_topics_missing_desc"),
         variant: "destructive",
       });
       return;
     }
 
-    // ✅ Collect all 6 topics (ignore empty optional ones)
-    const topics = [
+    const subject =
+      selectedMode === "science" ? selectedScienceCategory : selectedSubjectLanguage;
+
+    const topicList = [
       customTopic1,
       customTopic2,
       customTopic3,
@@ -397,14 +460,30 @@ useLayoutEffect(() => {
       customTopic5,
       customTopic6,
     ]
-      .filter((t) => t && t.trim().length > 0)
-      .join(", ");
+      .map((topic) => topic.trim())
+      .filter((topic) => topic.length > 0);
+
+    const topicValidationMessage = await getTopicValidationMessage({
+      classLevel: selectedClass,
+      subject,
+      topics: topicList,
+    });
+
+    if (topicValidationMessage) {
+      toast({
+        title: t("invalid_topics_title"),
+        description: topicValidationMessage,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const topics = topicList.join(", ");
 
 
     try {
       setIsGeneratingTest(true);
       // Generate test via API
-      const subject = selectedMode === "science" ? selectedScienceCategory : selectedSubjectLanguage;
       const response = await apiRequest("POST", "/api/student/generate-custom-test", {
         subject,
         classLevel: selectedClass,
@@ -441,13 +520,15 @@ useLayoutEffect(() => {
       });
 
       toast({
-        title: "Test Generated!",
-        description: `Successfully generated ${data.questionsGenerated} unique questions. Good luck!`,
+        title: t("test_generated_title"),
+        description: t("test_generated_desc", {
+          count: data.questionsGenerated,
+        }),
       });
     } catch (error: any) {
       toast({
-        title: "Generation Failed",
-        description: error.message || "Failed to generate custom test. Please try again.",
+        title: t("generation_failed_title"),
+        description: error.message || t("generation_failed_desc"),
         variant: "destructive",
       });
     } finally {
@@ -489,6 +570,14 @@ useLayoutEffect(() => {
     },
   });
   const isHindi = i18n.language.startsWith("hi");
+
+  useEffect(() => {
+    const uiMedium = i18n.language?.toLowerCase().startsWith("hi")
+      ? "hindi"
+      : "english";
+    setSelectedMedium(uiMedium);
+    form.setValue("language", uiMedium);
+  }, [i18n.language, form]);
 
   return (
 
@@ -672,7 +761,14 @@ useLayoutEffect(() => {
                     dark:hover:shadow-[0_0_45px_rgba(55,97,186,0.8)]
                   "
 
-                  onClick={() => handleModeSelect("language")}
+                  onClick={() => {
+                    const auth = getAuth();
+                    if (!auth.currentUser) {
+                      navigate("/login");
+                    } else {
+                      handleModeSelect("language");
+                    }
+                  }}
                   data-testid="card-mode-language"
                 >
                   <div className="inline-flex p-4 bg-primary/10 rounded-full mb-4">
@@ -728,7 +824,14 @@ useLayoutEffect(() => {
                   "
 
 
-                  onClick={() => handleModeSelect("science")}
+                  onClick={() => {
+                    const auth = getAuth();
+                    if (!auth.currentUser) {
+                      navigate("/login");
+                    } else {
+                      handleModeSelect("science");
+                    }
+                  }}
                   data-testid="card-mode-science"
                 >
                   <div className="inline-flex p-4 bg-accent/10 rounded-full mb-4">
@@ -831,7 +934,14 @@ useLayoutEffect(() => {
                     duration-300
                   "
 
-                  onClick={() => navigate('/answer-evaluator')}
+                  onClick={() => {
+                    const auth = getAuth();
+                    if (!auth.currentUser) {
+                      navigate("/login");
+                    } else {
+                      navigate("/answer-evaluator");
+                    }
+                  }}
                   data-testid="card-answer-evaluator"
                 >
                   <div className="inline-flex p-4 bg-green-500/10 rounded-full mb-4">
@@ -843,7 +953,7 @@ useLayoutEffect(() => {
                   </p>
                   <Badge variant="secondary" className="mt-4 text-base">Upload & Evaluate</Badge>
                 </Card> */}
-                  <h3 className="text-xl font-bold mb-2">
+                  <h3 className="text-xl font-bold mb-2" >
                     {t("answer_sheet")}
                   </h3>
 
@@ -865,7 +975,7 @@ useLayoutEffect(() => {
                   <div className="flex items-center gap-2">
                     <Trophy className="w-5 h-5 text-primary" />
                     <h2 className="text-lg sm:text-xl font-bold">
-                      {t("best_scores")}
+                      {t("score_history")}
                     </h2>
                   </div>
                   <Button
@@ -879,7 +989,7 @@ useLayoutEffect(() => {
 
                   </Button>
                 </div>
-                <LeaderboardCard entries={leaderboard} />
+                <LeaderboardCard entries={leaderboard} onResetScores={handleResetScores} />
               </div>
             )}
           </div>
@@ -973,8 +1083,8 @@ useLayoutEffect(() => {
                 <div className="inline-flex p-2 sm:p-3 bg-blue-500/10 rounded-lg mb-2">
                   <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-blue-500" />
                 </div>
-                <h3 className="font-semibold text-base">Aligned</h3>
-                <p className="text-base text-muted-foreground mt-1">Official curriculum coverage</p>
+                <h3 className="font-semibold text-base">{t("aligned")}</h3>
+                <p className="text-base text-muted-foreground mt-1">{t("aligned_desc")}</p>
               </Card>
 
 
@@ -982,16 +1092,16 @@ useLayoutEffect(() => {
                 <div className="inline-flex p-2 sm:p-3 bg-green-500/10 rounded-lg mb-2">
                   <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 text-green-500" />
                 </div>
-                <h3 className="font-semibold text-base">AI Powered</h3>
-                <p className="text-base text-muted-foreground mt-1">Adaptive question generation</p>
+                <h3 className="font-semibold text-base">{t("ai_powered")}</h3>
+                <p className="text-base text-muted-foreground mt-1">{t("ai_powered_desc")}</p>
               </Card>
 
               <Card className="p-4 sm:p-5 text-center hover-elevate">
                 <div className="inline-flex p-2 sm:p-3 bg-purple-500/10 rounded-lg mb-2">
                   <Trophy className="w-5 h-5 sm:w-6 sm:h-6 text-purple-500" />
                 </div>
-                <h3 className="font-semibold text-base">Track Progress</h3>
-                <p className="text-base text-muted-foreground mt-1">Monitor your improvement</p>
+                <h3 className="font-semibold text-base">{t("track_progress")}</h3>
+                <p className="text-base text-muted-foreground mt-1">{t("track_progress_desc")}</p>
               </Card>
 
 
@@ -1854,48 +1964,6 @@ useLayoutEffect(() => {
                   हिंदी
                 </button>
               </div> */}
-              <div className="flex gap-2">
-
-                {/* <button
-                  onClick={() => form.setValue("language", "english")}
-                  className={
-                    form.watch("language") === "english"
-                      ? "bg-blue-600 text-white px-4 py-1 rounded"
-                      : "bg-gray-200 px-4 py-1 rounded"
-                  }
-                >
-                  English
-                </button>
-
-                <button
-                  onClick={() => form.setValue("language", "hindi")}
-                  className={
-                    form.watch("language") === "hindi"
-                      ? "bg-blue-600 text-white px-4 py-1 rounded"
-                      : "bg-gray-200 px-4 py-1 rounded"
-                  }
-                >
-                  हिंदी
-                </button> */}
-                <button
-                  onClick={() => handleMediumSelect("english")}
-                  className={selectedMedium === "english"
-                    ? "bg-blue-600 text-white px-4 py-1 rounded"
-                    : "bg-gray-200 px-4 py-1 rounded"}
-                >
-                  English
-                </button>
-
-                <button
-                  onClick={() => handleMediumSelect("hindi")}
-                  className={selectedMedium === "hindi"
-                    ? "bg-blue-600 text-white px-4 py-1 rounded"
-                    : "bg-gray-200 px-4 py-1 rounded"}
-                >
-                  हिंदी
-                </button>
-                
-              </div>
             </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -2177,8 +2245,8 @@ useLayoutEffect(() => {
                     <div className="text-sm space-y-1 text-muted-foreground">
 
                       <p>
-                        <strong>{t("difficulty_label")}:</strong> 
-                        {t(`difficulty_${selectedDifficulty}`)} | <strong>{t("class")}:</strong> {selectedClass} 
+                        <strong>{t("difficulty_label")}: </strong> 
+                        {t(`difficulty_${selectedDifficulty}`)} | <strong>{t("class")}: </strong> {selectedClass} 
                       </p>
 
                       {/* <p>
@@ -2188,14 +2256,14 @@ useLayoutEffect(() => {
                       </p> */}
 
                       <p>
-                        <strong>{t("type")}:</strong> 
+                        <strong>{t("type")}: </strong>
                         {selectedTestType === "mcq-only" ? t("test_type_mcq") : t("test_type_mixed")} | 
                         <strong> {t("questions")}:</strong> {selectedTestLength}
                       </p>
 
                       <p>
-                        <strong>{t("topics")}:</strong> 
-                        {[customTopic1, customTopic2, customTopic3, customTopic4].filter(t => t.trim()).length} {t("topics_count")}
+                        <strong>{t("topics")}: </strong> 
+                        {[customTopic1, customTopic2, customTopic3, customTopic4, customTopic5, customTopic6].filter(t => t.trim()).length} {t("topics_count")}
                       </p>
 
                     </div>
@@ -2258,7 +2326,7 @@ useLayoutEffect(() => {
                         selectedTestType === "mcq-only" ? "MCQ" : "Mixed"
                       } - ${selectedTestLength}Q`}
               </h2>
-                <p className="text-sm text-muted-foreground">{t("step6_6")}</p>
+                <p className="text-sm text-muted-foreground">{t("step_6_6")}</p>
               </div>
             </div>
 
