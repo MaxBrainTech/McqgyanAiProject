@@ -13,6 +13,8 @@ import { useTranslation } from "react-i18next";
 import { getLocalizedText, getSubjectLabel, getSubjectTestTitle } from "@/lib/quizText";
 import { generateQuizPdf } from "@/lib/pdfGenerator";
 import TestTimerBar from "@/components/TestTimerBar";
+import { extractClassLevel, saveScoreHistoryAttempt } from "@/lib/scoreHistory";
+import { getClientAppUrl } from "@/lib/appUrl";
 
 type ResultMap = Record<string, any>;
 type AnswerMap = Record<string, string>;
@@ -31,6 +33,7 @@ type StoredSession = {
   testStarted?: boolean;
   testCompleted?: boolean;
   finalResult?: any;
+  scoreHistorySaved?: boolean;
 };
 
 const STORAGE_PREFIX = "mcqgyaan_custom_test";
@@ -72,6 +75,7 @@ export default function CustomTestPage() {
   const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
   const hydratedRef = useRef(false);
   const finalizingRef = useRef(false);
+  const scoreHistorySavedRef = useRef(false);
   const latestSessionRef = useRef({
     submissionId: null as string | null,
     studentName: "",
@@ -101,6 +105,105 @@ export default function CustomTestPage() {
   const totalQuestions = testData?.questions?.length || 0;
   const activeDurationMinutes = testData?.test?.durationMinutes ?? durationMinutes;
 
+  const buildQuestionReview = (overrideResultsArray?: any[], overrideFinalResult?: any) => {
+    const evalMap = new Map<string, any>();
+    if (Array.isArray(overrideResultsArray)) {
+      overrideResultsArray.forEach((r: any) => {
+        if (r?.questionId) {
+          evalMap.set(String(r.questionId), r);
+        }
+      });
+    }
+
+    return (testData?.questions || []).map((question: any, index: number) => {
+      const evalRes = evalMap.get(String(question.id)) || results[question.id];
+
+      let optionsList: string[] = [];
+      if (Array.isArray(question.options)) {
+        optionsList = question.options;
+      } else if (typeof question.options === "string" && question.options.trim().length > 0) {
+        try {
+          const parsed = JSON.parse(question.options);
+          if (Array.isArray(parsed)) optionsList = parsed;
+        } catch {}
+      }
+
+      const userAnswer = evalRes?.studentAnswer || answers[question.id] || "";
+      const correctAnswer = evalRes?.correctAnswer || question.correctAnswer || question.correctOption || "";
+      const isCorrect = evalRes?.isCorrect !== undefined ? Boolean(evalRes.isCorrect) : false;
+      const explanation = evalRes?.explanation || evalRes?.feedback || question.explanation || "";
+
+      return {
+        questionNumber: index + 1,
+        question: question.question || "",
+        options: optionsList,
+        userAnswer,
+        correctAnswer,
+        isCorrect,
+        explanation,
+        questionType: question.questionType,
+      };
+    });
+  };
+
+  const calculateStats = () => {
+    const hasEvalResults = Object.keys(results).length > 0;
+    if (hasEvalResults) {
+      const total = Object.keys(results).length;
+      const correct = Object.values(results).filter((r: any) => r.isCorrect).length;
+      const totalScore = Object.values(results).reduce((sum: number, r: any) => sum + (r.score || 0), 0);
+      const maxScore = total * 10;
+      return { correct, total, totalScore, maxScore };
+    }
+
+    let correct = 0;
+    const total = testData?.questions?.length || 0;
+    testData?.questions?.forEach((q: any) => {
+      const ans = answers[q.id];
+      const correctOption = q.correctOption || q.correctAnswer;
+      if (ans && ans === correctOption) correct++;
+    });
+    const totalScore = total > 0 ? (correct / total) * 100 : 0;
+    const maxScore = total * 10;
+    return { correct, total, totalScore, maxScore };
+  };
+
+  const saveCurrentAttemptToHistory = async (submissionResultData?: any) => {
+    if (scoreHistorySavedRef.current || !testData?.test) return;
+
+    const currentFinal = submissionResultData || finalResult;
+    const evalResultsArray = currentFinal?.results;
+
+    const stats = currentFinal
+      ? {
+          totalScore: currentFinal.totalScore || 0,
+          correct: currentFinal.correctAnswers || 0,
+          total: currentFinal.totalQuestions || totalQuestions,
+        }
+      : calculateStats();
+
+    const resolvedClassLevel =
+      extractClassLevel(testData?.test) ??
+      extractClassLevel({ classLevel: headerClassLabel }) ??
+      null;
+
+    await saveScoreHistoryAttempt({
+      subject: testData?.test?.subject || testData?.test?.title || "quiz",
+      totalScore: stats.totalScore || 0,
+      totalQuestions: stats.total || totalQuestions,
+      correctAnswers: stats.correct || 0,
+      language: i18n.language || "en",
+      classLevel: resolvedClassLevel,
+      difficulty: String(testData?.test?.difficulty || ""),
+      mode: "custom-test",
+      questionPaperTitle: testData?.test?.title || t("question_paper_title"),
+      questionReview: buildQuestionReview(evalResultsArray, currentFinal),
+    });
+
+    scoreHistorySavedRef.current = true;
+    persistSession({ scoreHistorySaved: true });
+  };
+
   const persistSession = (patch?: Partial<StoredSession>) => {
     if (!shareCode) return;
 
@@ -118,6 +221,7 @@ export default function CustomTestPage() {
       testStarted,
       testCompleted,
       finalResult,
+      scoreHistorySaved: scoreHistorySavedRef.current,
       ...patch,
     };
 
@@ -181,6 +285,7 @@ export default function CustomTestPage() {
     setTestStarted(!!savedEntry.testStarted);
     setTestCompleted(!!savedEntry.testCompleted);
     setFinalResult(savedEntry.finalResult || null);
+    scoreHistorySavedRef.current = !!savedEntry.scoreHistorySaved;
   }, []);
 
   useEffect(() => {
@@ -242,6 +347,9 @@ export default function CustomTestPage() {
 
       setFinalResult(data);
       setTestCompleted(true);
+      void saveCurrentAttemptToHistory(data).catch((saveError) => {
+        console.warn("Failed to save custom test history", saveError);
+      });
       persistSession({
         testCompleted: true,
         finalResult: data,
@@ -278,6 +386,7 @@ export default function CustomTestPage() {
         setTestStarted(!!saved.testStarted);
         setTestCompleted(!!saved.testCompleted);
         setFinalResult(saved.finalResult || null);
+        scoreHistorySavedRef.current = !!saved.scoreHistorySaved;
       }
     } catch {
       localStorage.removeItem(storageKey);
@@ -344,6 +453,7 @@ export default function CustomTestPage() {
       setResults({});
       setTestCompleted(false);
       setFinalResult(null);
+      scoreHistorySavedRef.current = false;
       setSubmissionId(session.submissionId || null);
       setStartTime(resolvedStartTime);
       setEndTime(resolvedEndTime);
@@ -362,10 +472,11 @@ export default function CustomTestPage() {
           durationMinutes: testDuration,
           currentQuestionIndex: 0,
           answers: {},
-          results: {},
-          testStarted: true,
-          testCompleted: false,
-        }),
+        results: {},
+        testStarted: true,
+        testCompleted: false,
+        scoreHistorySaved: false,
+      }),
       );
     } catch (error: any) {
       toast({
@@ -416,14 +527,6 @@ export default function CustomTestPage() {
     } finally {
       setIsSubmittingAnswer(false);
     }
-  };
-
-  const calculateStats = () => {
-    const total = Object.keys(results).length;
-    const correct = Object.values(results).filter((r: any) => r.isCorrect).length;
-    const totalScore = Object.values(results).reduce((sum: number, r: any) => sum + (r.score || 0), 0);
-    const maxScore = totalQuestions * 10;
-    return { correct, total, totalScore, maxScore };
   };
 
   const getPerformanceKey = (percentage: number) => {
@@ -487,7 +590,7 @@ export default function CustomTestPage() {
         of: t("of"),
         generatedBy: t("generated_by"),
         company: "Max Brain Technologies",
-        website: "https://maxbraintech.com/",
+        website: getClientAppUrl(),
         correct: t("correct"),
         incorrect: t("incorrect"),
         score: t("score"),
@@ -511,6 +614,31 @@ export default function CustomTestPage() {
         description: t("pdf_generation_failed"),
       });
     });
+  };
+
+  const handleExitTest = async () => {
+    if (!confirm(t("confirm_exit_test"))) {
+      return;
+    }
+
+    if (!scoreHistorySavedRef.current) {
+      await saveCurrentAttemptToHistory().catch((error) => {
+        console.warn("Failed to save custom test history on exit", error);
+      });
+    }
+
+    localStorage.removeItem(storageKey);
+    setTestStarted(false);
+    setTestData(null);
+    setShareCode("");
+    setStudentName("");
+    setCurrentQuestionIndex(0);
+    setAnswers({});
+    setResults({});
+    setTestCompleted(false);
+    setFinalResult(null);
+    scoreHistorySavedRef.current = false;
+    navigate("/");
   };
 
   const downloadAnswerSheet = () => {
@@ -559,7 +687,7 @@ export default function CustomTestPage() {
         of: t("of"),
         generatedBy: t("generated_by"),
         company: "Max Brain Technologies",
-        website: "https://maxbraintech.com/",
+        website: getClientAppUrl(),
         correct: t("correct"),
         incorrect: t("incorrect"),
         score: t("score"),
@@ -858,18 +986,7 @@ export default function CustomTestPage() {
               variant="outline"
               size="sm"
               onClick={() => {
-                if (confirm(t("confirm_exit_test"))) {
-                  localStorage.removeItem(storageKey);
-                  setTestStarted(false);
-                  setTestData(null);
-                  setShareCode("");
-                  setStudentName("");
-                  setCurrentQuestionIndex(0);
-                  setAnswers({});
-                  setResults({});
-                  setTestCompleted(false);
-                  setFinalResult(null);
-                }
+                void handleExitTest();
               }}
               data-testid="button-exit-test"
             >

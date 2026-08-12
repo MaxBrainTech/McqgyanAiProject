@@ -2,13 +2,14 @@ import {
   type User, type InsertUser,
   type TestSession, type InsertTestSession,
   type Teacher, type InsertTeacher,
+  type StudentProfile, type InsertStudentProfile,
   type CustomTest, type InsertCustomTest,
   type CustomTestSubmission, type InsertCustomTestSubmission,
   type CustomQuestion, type InsertCustomQuestion,
   type AnswerSheetEvaluation, type InsertAnswerSheetEvaluation,
   type StudentScoreHistory, type InsertStudentScoreHistory
 } from "@shared/schema";
-import pool from "./db";
+import pool, { databaseReady, ensureStudentScoreHistoryTable } from "./db";
 
 // Normalize DB snake_case -> app camelCase for test_sessions
 const normalizeTestSession = (row: any) => {
@@ -17,6 +18,7 @@ const normalizeTestSession = (row: any) => {
     id: row.id,
     mode: row.mode,
     language: row.language,
+    subjectLanguage: row.subject_language ?? row.subjectLanguage ?? null,
     scienceCategory: row.science_category ?? row.scienceCategory ?? null,
     classLevel: row.class_level ?? row.classLevel,
     difficulty: row.difficulty,
@@ -49,6 +51,30 @@ const normalizeCustomTest = (row: any) => {
 
 const normalizeStudentScoreHistory = (row: any): StudentScoreHistory | undefined => {
   if (!row) return row;
+  let parsedInsights = row.insights;
+  if (typeof parsedInsights === "string") {
+    try {
+      parsedInsights = JSON.parse(parsedInsights);
+      if (typeof parsedInsights === "string") {
+        parsedInsights = JSON.parse(parsedInsights);
+      }
+    } catch {
+      parsedInsights = {};
+    }
+  }
+
+  const rawClass =
+    row.class_level ??
+    row.classLevel ??
+    parsedInsights?.classLevel ??
+    parsedInsights?.questionPaper?.classLevel ??
+    null;
+
+  const classLevel =
+    rawClass != null && !Number.isNaN(Number(rawClass)) && Number(rawClass) > 0
+      ? Number(rawClass)
+      : null;
+
   return {
     id: row.id,
     userId: row.user_id ?? row.userId,
@@ -57,14 +83,54 @@ const normalizeStudentScoreHistory = (row: any): StudentScoreHistory | undefined
     mode: row.mode ?? null,
     difficulty: row.difficulty ?? null,
     language: row.language ?? "english",
+    classLevel,
     score: row.score ?? 0,
     maxScore: row.max_score ?? row.maxScore ?? 0,
     percentage: row.percentage ?? 0,
     totalQuestions: row.total_questions ?? row.totalQuestions ?? 0,
     correctAnswers: row.correct_answers ?? row.correctAnswers ?? 0,
-    insights: row.insights ?? {},
+    insights: parsedInsights ?? {},
     createdAt: row.created_at ?? row.createdAt,
+  } as any;
+};
+
+const normalizeStudentProfile = (row: any): StudentProfile | undefined => {
+  if (!row) return row;
+  const fullName = row.full_name ?? row.fullName ?? row.display_name ?? row.displayName ?? null;
+  return {
+    id: row.id,
+    userId: row.user_id ?? row.userId,
+    fullName,
+    displayName: row.display_name ?? row.displayName ?? fullName,
+    emailAddress: row.email_address ?? row.emailAddress ?? null,
+    classLevel: row.class_level ?? row.classLevel ?? null,
+    school: row.school ?? null,
+    medium: row.medium ?? null,
+    board: row.board ?? null,
+    country: row.country ?? null,
+    state: row.state ?? null,
+    city: row.city ?? null,
+    createdAt: row.created_at ?? row.createdAt,
+    updatedAt: row.updated_at ?? row.updatedAt,
   };
+};
+
+const normalizeTeacher = (row: any): Teacher | undefined => {
+  if (!row) return row;
+
+  return {
+    id: row.id,
+    username: row.username,
+    password: row.password,
+    fullName: row.full_name ?? row.fullName ?? row.name ?? "",
+    email: row.email,
+    school: row.school ?? null,
+    createdAt: row.created_at ?? row.createdAt,
+    isVerified: row.is_verified ?? row.isVerified ?? "false",
+    isApproved: row.is_approved ?? row.isApproved ?? "false",
+    verifiedAt: row.verified_at ?? row.verifiedAt ?? null,
+    verificationToken: row.verification_token ?? row.verificationToken ?? null,
+  } as Teacher;
 };
 
 export class Storage {
@@ -85,6 +151,104 @@ export class Storage {
       [username]
     );
     return result.rows[0];
+  }
+
+  async getStudentProfile(userId: string): Promise<StudentProfile | undefined> {
+    try {
+      await databaseReady;
+      const result = await pool.query(
+        "SELECT * FROM student_profiles WHERE user_id=$1",
+        [userId]
+      );
+      return normalizeStudentProfile(result.rows[0]);
+    } catch (error: any) {
+      if (error?.code === "42P01") {
+        await ensureBaseTables();
+        const result = await pool.query(
+          "SELECT * FROM student_profiles WHERE user_id=$1",
+          [userId]
+        );
+        return normalizeStudentProfile(result.rows[0]);
+      }
+      throw error;
+    }
+  }
+
+  async upsertStudentProfile(profile: InsertStudentProfile): Promise<StudentProfile> {
+    try {
+      await databaseReady;
+      const fullName = (profile as any).fullName ?? profile.displayName ?? null;
+      const result = await pool.query(
+        `INSERT INTO student_profiles
+         (user_id, full_name, display_name, email_address, class_level, school, medium, board, country, state, city, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,now())
+         ON CONFLICT (user_id) DO UPDATE
+         SET full_name = EXCLUDED.full_name,
+             display_name = EXCLUDED.display_name,
+             email_address = EXCLUDED.email_address,
+             class_level = EXCLUDED.class_level,
+             school = EXCLUDED.school,
+             medium = EXCLUDED.medium,
+             board = EXCLUDED.board,
+             country = EXCLUDED.country,
+             state = EXCLUDED.state,
+             city = EXCLUDED.city,
+             updated_at = now()
+         RETURNING *`,
+        [
+          profile.userId,
+          fullName,
+          fullName,
+          profile.emailAddress ?? null,
+          profile.classLevel ?? null,
+          profile.school ?? null,
+          profile.medium ?? null,
+          profile.board ?? null,
+          profile.country ?? null,
+          profile.state ?? null,
+          profile.city ?? null,
+        ]
+      );
+      return normalizeStudentProfile(result.rows[0]) as StudentProfile;
+    } catch (error: any) {
+      if (error?.code === "42P01") {
+        await ensureBaseTables();
+        const fullName = (profile as any).fullName ?? profile.displayName ?? null;
+        const result = await pool.query(
+          `INSERT INTO student_profiles
+           (user_id, full_name, display_name, email_address, class_level, school, medium, board, country, state, city, updated_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,now())
+           ON CONFLICT (user_id) DO UPDATE
+           SET full_name = EXCLUDED.full_name,
+               display_name = EXCLUDED.display_name,
+               email_address = EXCLUDED.email_address,
+               class_level = EXCLUDED.class_level,
+               school = EXCLUDED.school,
+               medium = EXCLUDED.medium,
+               board = EXCLUDED.board,
+               country = EXCLUDED.country,
+               state = EXCLUDED.state,
+               city = EXCLUDED.city,
+               updated_at = now()
+           RETURNING *`,
+          [
+            profile.userId,
+            fullName,
+            fullName,
+            profile.emailAddress ?? null,
+            profile.classLevel ?? null,
+            profile.school ?? null,
+            profile.medium ?? null,
+            profile.board ?? null,
+            profile.country ?? null,
+            profile.state ?? null,
+            profile.city ?? null,
+          ]
+        );
+        return normalizeStudentProfile(result.rows[0]) as StudentProfile;
+      }
+      throw error;
+    }
   }
 
   async createUser(user: InsertUser): Promise<User> {
@@ -130,13 +294,14 @@ export class Storage {
     try {
       const result = await pool.query(
         `INSERT INTO test_sessions
-        (mode,language,science_category,class_level,difficulty,test_type,chapter,
+        (mode,language,subject_language,science_category,class_level,difficulty,test_type,chapter,
          test_length,current_question,total_score,correct_answers,conversation_history,mcq_test_id)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
          RETURNING *`,
         [
           session.mode,
           session.language,
+          session.subjectLanguage ?? null,
           session.scienceCategory,
           session.classLevel,
           session.difficulty,
@@ -160,13 +325,14 @@ export class Storage {
       if (message.includes("mcq_test_id")) {
         const fallback = await pool.query(
           `INSERT INTO test_sessions
-          (mode,language,science_category,class_level,difficulty,test_type,chapter,
+          (mode,language,subject_language,science_category,class_level,difficulty,test_type,chapter,
            test_length,current_question,total_score,correct_answers,conversation_history)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
            RETURNING *`,
           [
             session.mode,
             session.language,
+            session.subjectLanguage ?? null,
             session.scienceCategory,
             session.classLevel,
             session.difficulty,
@@ -239,6 +405,7 @@ export class Storage {
 
     const fieldMap: Record<string, string> = {
       scienceCategory: "science_category",
+      subjectLanguage: "subject_language",
       classLevel: "class_level",
       durationMinutes: "duration_minutes",
       testType: "test_type",
@@ -314,7 +481,7 @@ export class Storage {
       "SELECT * FROM teachers WHERE id=$1",
       [id]
     );
-    return result.rows[0];
+    return normalizeTeacher(result.rows[0]);
   }
 
   async getTeacherByUsername(username: string): Promise<Teacher | undefined> {
@@ -322,18 +489,21 @@ export class Storage {
       "SELECT * FROM teachers WHERE username=$1",
       [username]
     );
-    return result.rows[0];
+    return normalizeTeacher(result.rows[0]);
   }
 
   async getTeacherByEmail(email: string): Promise<Teacher | undefined> {
     const result = await pool.query(
-      "SELECT * FROM teachers WHERE email=$1",
+      "SELECT * FROM teachers WHERE LOWER(email)=LOWER($1)",
       [email]
     );
-    return result.rows[0];
+
+    return normalizeTeacher(result.rows[0]);
   }
 
   async createTeacher(teacher: InsertTeacher): Promise<Teacher> {
+
+    
 
     const result = await pool.query(
       `INSERT INTO teachers (username,password,full_name,email,school)
@@ -348,8 +518,118 @@ export class Storage {
       ]
     );
 
-    return result.rows[0];
+    return normalizeTeacher(result.rows[0]) as Teacher;
   }
+
+  async updateTeacherVerificationToken(
+    teacherId: string,
+    token: string
+  ): Promise<void> {
+    await pool.query(
+      `UPDATE teachers
+      SET verification_token = $1
+      WHERE id = $2`,
+      [token, teacherId]
+    );
+  }
+
+  async updateTeacherApproval(
+    teacherId: string,
+    isApproved: boolean
+  ): Promise<Teacher | undefined> {
+    const result = await pool.query(
+      `UPDATE teachers
+       SET is_approved = $1
+       WHERE id = $2
+       RETURNING *`,
+      [isApproved ? "true" : "false", teacherId]
+    );
+
+    return normalizeTeacher(result.rows[0]);
+  }
+
+  async verifyTeacher(token: string): Promise<Teacher | undefined> {
+
+  console.log("DB TOKEN:", token);
+
+  const result = await pool.query(
+    `UPDATE teachers
+     SET
+       is_verified = true,
+       verified_at = NOW(),
+       verification_token = NULL
+     WHERE verification_token = $1
+     RETURNING *`,
+    [token]
+  );
+
+  console.log("UPDATED ROWS:", result.rows);
+
+  return normalizeTeacher(result.rows[0]);
+}
+
+async updateTeacherResetToken(
+  teacherId: string,
+  token: string,
+  expires: Date
+): Promise<void> {
+
+  await pool.query(
+    `UPDATE teachers
+     SET
+       reset_password_token = $1,
+       reset_password_expires = $2
+     WHERE id = $3`,
+    [token, expires, teacherId]
+  );
+
+}
+
+async getTeacherByResetToken(
+  token: string
+): Promise<Teacher | undefined> {
+
+  const result = await pool.query(
+    `SELECT *
+     FROM teachers
+     WHERE
+       reset_password_token = $1
+       AND reset_password_expires > NOW()`,
+    [token]
+  );
+
+  return normalizeTeacher(result.rows[0]);
+
+}
+
+async updateTeacherPassword(
+  teacherId: string,
+  password: string
+): Promise<void> {
+
+  await pool.query(
+    `UPDATE teachers
+     SET password = $1
+     WHERE id = $2`,
+    [password, teacherId]
+  );
+
+}
+
+async clearTeacherResetToken(
+  teacherId: string
+): Promise<void> {
+
+  await pool.query(
+    `UPDATE teachers
+     SET
+       reset_password_token = NULL,
+       reset_password_expires = NULL
+     WHERE id = $1`,
+    [teacherId]
+  );
+
+}
 
   // ---------------- CUSTOM TEST ----------------
 
@@ -609,57 +889,187 @@ export class Storage {
   // ---------------- STUDENT SCORE HISTORY ----------------
 
   async upsertStudentScoreHistory(entry: InsertStudentScoreHistory): Promise<StudentScoreHistory> {
-    const result = await pool.query(
-      `INSERT INTO student_score_history
-      (id, user_id, user_email, subject, mode, difficulty, language, score, max_score, percentage, total_questions, correct_answers, insights)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
-      ON CONFLICT (id) DO UPDATE SET
-        user_id = EXCLUDED.user_id,
-        user_email = EXCLUDED.user_email,
-        subject = EXCLUDED.subject,
-        mode = EXCLUDED.mode,
-        difficulty = EXCLUDED.difficulty,
-        language = EXCLUDED.language,
-        score = EXCLUDED.score,
-        max_score = EXCLUDED.max_score,
-        percentage = EXCLUDED.percentage,
-        total_questions = EXCLUDED.total_questions,
-        correct_answers = EXCLUDED.correct_answers,
-        insights = EXCLUDED.insights
-      RETURNING *`,
-      [
-        (entry as any).id,
-        entry.userId,
-        entry.userEmail ?? null,
-        entry.subject,
-        entry.mode ?? null,
-        entry.difficulty ?? null,
-        entry.language ?? "english",
-        entry.score,
-        entry.maxScore,
-        entry.percentage,
-        entry.totalQuestions,
-        entry.correctAnswers,
-        JSON.stringify(entry.insights ?? {}),
-      ]
-    );
+    const sanitizeInsights = (insightsInput: any) => {
+      if (!insightsInput) return "{}";
+      let val = insightsInput;
+      if (typeof val === "string") {
+        try {
+          val = JSON.parse(val);
+        } catch {
+          return "{}";
+        }
+      }
+      return JSON.stringify(val ?? {});
+    };
 
-    return normalizeStudentScoreHistory(result.rows[0]) as StudentScoreHistory;
+    const insightsJson = sanitizeInsights(entry.insights);
+    const rawClass = (entry as any).classLevel ?? (entry as any).class_level ?? null;
+    const classLevelVal = rawClass != null && !Number.isNaN(Number(rawClass)) && Number(rawClass) > 0 ? Number(rawClass) : null;
+
+    try {
+      await databaseReady;
+      let result;
+      try {
+        result = await pool.query(
+          `INSERT INTO student_score_history
+          (id, user_id, user_email, subject, mode, difficulty, language, class_level, score, max_score, percentage, total_questions, correct_answers, insights)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+          ON CONFLICT (id) DO UPDATE SET
+            user_id = EXCLUDED.user_id,
+            user_email = EXCLUDED.user_email,
+            subject = EXCLUDED.subject,
+            mode = EXCLUDED.mode,
+            difficulty = EXCLUDED.difficulty,
+            language = EXCLUDED.language,
+            class_level = EXCLUDED.class_level,
+            score = EXCLUDED.score,
+            max_score = EXCLUDED.max_score,
+            percentage = EXCLUDED.percentage,
+            total_questions = EXCLUDED.total_questions,
+            correct_answers = EXCLUDED.correct_answers,
+            insights = EXCLUDED.insights
+          RETURNING *`,
+          [
+            (entry as any).id,
+            entry.userId,
+            entry.userEmail ?? null,
+            entry.subject,
+            entry.mode ?? null,
+            entry.difficulty ?? null,
+            entry.language ?? "english",
+            classLevelVal,
+            entry.score,
+            entry.maxScore,
+            entry.percentage,
+            entry.totalQuestions,
+            entry.correctAnswers,
+            insightsJson,
+          ]
+        );
+      } catch {
+        result = await pool.query(
+          `INSERT INTO student_score_history
+          (id, user_id, user_email, subject, mode, difficulty, language, score, max_score, percentage, total_questions, correct_answers, insights)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+          ON CONFLICT (id) DO UPDATE SET
+            user_id = EXCLUDED.user_id,
+            user_email = EXCLUDED.user_email,
+            subject = EXCLUDED.subject,
+            mode = EXCLUDED.mode,
+            difficulty = EXCLUDED.difficulty,
+            language = EXCLUDED.language,
+            score = EXCLUDED.score,
+            max_score = EXCLUDED.max_score,
+            percentage = EXCLUDED.percentage,
+            total_questions = EXCLUDED.total_questions,
+            correct_answers = EXCLUDED.correct_answers,
+            insights = EXCLUDED.insights
+          RETURNING *`,
+          [
+            (entry as any).id,
+            entry.userId,
+            entry.userEmail ?? null,
+            entry.subject,
+            entry.mode ?? null,
+            entry.difficulty ?? null,
+            entry.language ?? "english",
+            entry.score,
+            entry.maxScore,
+            entry.percentage,
+            entry.totalQuestions,
+            entry.correctAnswers,
+            insightsJson,
+          ]
+        );
+      }
+
+      return normalizeStudentScoreHistory(result.rows[0]) as StudentScoreHistory;
+    } catch (error: any) {
+      if (error?.code === "42P01") {
+        await ensureStudentScoreHistoryTable();
+        const result = await pool.query(
+          `INSERT INTO student_score_history
+          (id, user_id, user_email, subject, mode, difficulty, language, score, max_score, percentage, total_questions, correct_answers, insights)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+          ON CONFLICT (id) DO UPDATE SET
+            user_id = EXCLUDED.user_id,
+            user_email = EXCLUDED.user_email,
+            subject = EXCLUDED.subject,
+            mode = EXCLUDED.mode,
+            difficulty = EXCLUDED.difficulty,
+            language = EXCLUDED.language,
+            score = EXCLUDED.score,
+            max_score = EXCLUDED.max_score,
+            percentage = EXCLUDED.percentage,
+            total_questions = EXCLUDED.total_questions,
+            correct_answers = EXCLUDED.correct_answers,
+            insights = EXCLUDED.insights
+          RETURNING *`,
+          [
+            (entry as any).id,
+            entry.userId,
+            entry.userEmail ?? null,
+            entry.subject,
+            entry.mode ?? null,
+            entry.difficulty ?? null,
+            entry.language ?? "english",
+            entry.score,
+            entry.maxScore,
+            entry.percentage,
+            entry.totalQuestions,
+            entry.correctAnswers,
+            insightsJson,
+          ]
+        );
+
+        return normalizeStudentScoreHistory(result.rows[0]) as StudentScoreHistory;
+      }
+
+      throw error;
+    }
   }
 
   async getStudentScoreHistory(userId: string): Promise<StudentScoreHistory[]> {
-    const result = await pool.query(
-      `SELECT * FROM student_score_history
-       WHERE user_id = $1
-       ORDER BY created_at DESC`,
-      [userId]
-    );
+    try {
+      await databaseReady;
+      const result = await pool.query(
+        `SELECT * FROM student_score_history
+         WHERE user_id = $1
+         ORDER BY created_at DESC`,
+        [userId]
+      );
 
-    return result.rows.map(normalizeStudentScoreHistory).filter(Boolean) as StudentScoreHistory[];
+      return result.rows.map(normalizeStudentScoreHistory).filter(Boolean) as StudentScoreHistory[];
+    } catch (error: any) {
+      if (error?.code === "42P01") {
+        await ensureStudentScoreHistoryTable();
+        const result = await pool.query(
+          `SELECT * FROM student_score_history
+           WHERE user_id = $1
+           ORDER BY created_at DESC`,
+          [userId]
+        );
+
+        return result.rows.map(normalizeStudentScoreHistory).filter(Boolean) as StudentScoreHistory[];
+      }
+
+      throw error;
+    }
   }
 
   async deleteStudentScoreHistory(userId: string) {
-    await pool.query("DELETE FROM student_score_history WHERE user_id = $1", [userId]);
+    try {
+      await databaseReady;
+      await pool.query("DELETE FROM student_score_history WHERE user_id = $1", [userId]);
+    } catch (error: any) {
+      if (error?.code === "42P01") {
+        await ensureStudentScoreHistoryTable();
+        await pool.query("DELETE FROM student_score_history WHERE user_id = $1", [userId]);
+        return;
+      }
+
+      throw error;
+    }
   }
 }
 

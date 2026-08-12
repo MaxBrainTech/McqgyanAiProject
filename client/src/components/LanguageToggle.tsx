@@ -19,13 +19,13 @@ export default function LanguageToggle({ className = "" }: LanguageToggleProps) 
 
   return (
     <div
-      className={`inline-flex items-center rounded-full border border-border bg-muted/70 p-1 shadow-sm ${className}`}
+      className={`inline-flex items-center rounded-full border border-border bg-muted/70 p-0.5 shadow-sm sm:p-1 ${className}`}
       aria-label={t("language")}
     >
       <button
         type="button"
         onClick={() => setLanguage("en")}
-        className={`rounded-full px-3 py-1.5 text-xs font-bold transition-all duration-200 sm:text-sm ${
+        className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-all duration-200 sm:px-3 sm:py-1.5 sm:text-sm ${
           !isHindi
             ? "bg-primary text-primary-foreground shadow"
             : "text-muted-foreground hover:text-foreground"
@@ -36,7 +36,7 @@ export default function LanguageToggle({ className = "" }: LanguageToggleProps) 
       <button
         type="button"
         onClick={() => setLanguage("hi")}
-        className={`rounded-full px-3 py-1.5 text-xs font-bold transition-all duration-200 sm:text-sm ${
+        className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-all duration-200 sm:px-3 sm:py-1.5 sm:text-sm ${
           isHindi
             ? "bg-primary text-primary-foreground shadow"
             : "text-muted-foreground hover:text-foreground"

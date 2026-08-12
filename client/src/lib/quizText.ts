@@ -27,10 +27,31 @@ export function getSubjectLabel(
 ): string {
   if (!subject) return t("quiz");
 
-  const normalized = subject.toString().trim().toLowerCase().replace(/\s+/g, "_");
-  const translated = t(`subjects.${normalized}`);
+  const rawStr = subject.toString().trim();
+  const cleanedStr = rawStr.replace(/^school[_-]/i, "");
 
-  return translated === `subjects.${normalized}` ? subject : translated;
+  const normalized = cleanedStr
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "_");
+
+  const nestedKey = `subjects.${normalized}`;
+  const translated = t(nestedKey);
+  if (translated !== nestedKey) {
+    return translated;
+  }
+
+  const directKey = `subject_${normalized}`;
+  const directTranslation = t(directKey);
+  if (directTranslation !== directKey) {
+    return directTranslation;
+  }
+
+  const prettyFallback = cleanedStr
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+
+  return prettyFallback || rawStr;
 }
 
 export function getSubjectTestTitle(

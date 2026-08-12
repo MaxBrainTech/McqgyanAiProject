@@ -1,12 +1,9 @@
 import { useMemo, useState } from "react";
-import { Trophy, TrendingUp, Target, BookOpen, ArrowRight, Sparkles } from "lucide-react";
+import { Trophy, TrendingUp, Target, BookOpen, ArrowRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import ScoreHistoryReportDialog from "@/components/ScoreHistoryReportDialog";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import {
   buildScoreSummary,
   normalizeScoreEntry,
@@ -17,12 +14,6 @@ interface LeaderboardCardProps {
   entries: ScoreHistoryEntry[];
   onResetScores: () => void;
 }
-
-const formatSubject = (subject: string, t: any) => {
-  const normalized = subject.toString().trim().toLowerCase().replace(/\s+/g, "_");
-  const translated = t(`subjects.${normalized}`);
-  return translated === `subjects.${normalized}` ? subject : translated;
-};
 
 export default function LeaderboardCard({ entries, onResetScores }: LeaderboardCardProps) {
   const { t } = useTranslation();
@@ -38,192 +29,115 @@ export default function LeaderboardCard({ entries, onResetScores }: LeaderboardC
 
   const summary = useMemo(() => buildScoreSummary(normalizedEntries), [normalizedEntries]);
   const latest = normalizedEntries[0] || null;
-  const trendData = useMemo(
-    () =>
-      [...normalizedEntries]
-        .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
-        .slice(-8)
-        .map((entry, index) => ({
-          attempt: index + 1,
-          label: `#${index + 1}`,
-          percentage: entry.percentage,
-        })),
-    [normalizedEntries]
-  );
 
   return (
     <>
-      <Card className="overflow-hidden border border-slate-200/80 bg-white/95 p-5 shadow-lg backdrop-blur sm:p-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.3em] text-primary/70">
+      <Card className="overflow-hidden border border-slate-200/80 bg-white/95 p-4 shadow-[0_18px_60px_rgba(15,23,42,.08)] backdrop-blur transition-colors dark:border-slate-800 dark:bg-slate-950/90 sm:p-6">
+        <div className="relative overflow-hidden rounded-[24px] border border-slate-200/70 bg-gradient-to-br from-white via-slate-50 to-blue-50 p-5 dark:border-slate-800 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 sm:p-6">
+          <div className="absolute -top-10 right-[-18px] h-28 w-28 rounded-full bg-blue-500/10 blur-3xl" />
+          <div className="absolute -bottom-10 left-[-18px] h-28 w-28 rounded-full bg-violet-500/10 blur-3xl" />
+
+          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+            <div className="max-w-2xl">
+              <p className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.28em] text-blue-700 dark:border-blue-900/50 dark:bg-blue-950/40 dark:text-blue-200">
               {t("score_history")}
             </p>
-            <h3 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">{t("best_scores")}</h3>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
+              <h3 className="mt-3 text-2xl font-black tracking-tight text-slate-950 dark:text-slate-50 sm:text-3xl">
+              {t("best_scores")}
+            </h3>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-300 sm:text-base">
               {t("score_history_desc")}
             </p>
-          </div>
+            </div>
 
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" className="rounded-full px-5" onClick={() => setOpen(true)}>
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <Button
+                variant="outline"
+                className="w-full rounded-full border-slate-200 bg-white/90 px-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white dark:border-slate-700 dark:bg-slate-900/90 dark:hover:bg-slate-800 sm:w-auto"
+                onClick={() => setOpen(true)}
+              >
               {t("view_full_report")}
               <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
-            <Button variant="secondary" className="rounded-full px-5" onClick={onResetScores}>
+              <Button
+                variant="secondary"
+                className="w-full rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 px-5 text-slate-950 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md sm:w-auto"
+                onClick={onResetScores}
+              >
               {t("reset_scores")}
             </Button>
+            </div>
           </div>
-        </div>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Card className="rounded-2xl border border-primary/10 bg-slate-50/90 p-4 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="rounded-2xl bg-primary/10 p-3 text-primary">
+          <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4">
+            <Card className="group relative overflow-hidden rounded-3xl border border-blue-200/80 bg-white/95 p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900/80 sm:p-5">
+              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-500 to-sky-400" />
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                <div className="rounded-2xl bg-blue-50 p-3 text-blue-600 shadow-inner dark:bg-blue-950/40 dark:text-blue-300">
                 <Trophy className="h-5 w-5" />
               </div>
-              <div>
-                <p className="text-sm text-muted-foreground">{t("attempts")}</p>
-                <p className="text-2xl font-black">{summary.attempts}</p>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium leading-5 text-slate-500 dark:text-slate-400">{t("attempts")}</p>
+                  <p className="mt-1 text-2xl font-black leading-none text-slate-950 dark:text-slate-50">
+                  {summary.attempts}
+                </p>
               </div>
-            </div>
-          </Card>
+              </div>
+            </Card>
 
-          <Card className="rounded-2xl border border-primary/10 bg-slate-50/90 p-4 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="rounded-2xl bg-sky-500/10 p-3 text-sky-600">
+            <Card className="group relative overflow-hidden rounded-3xl border border-sky-200/80 bg-white/95 p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900/80 sm:p-5">
+              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-sky-500 to-cyan-400" />
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                <div className="rounded-2xl bg-sky-50 p-3 text-sky-600 shadow-inner dark:bg-sky-950/40 dark:text-sky-300">
                 <TrendingUp className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">{t("average_score")}</p>
-                <p className="text-2xl font-black">{summary.averagePercentage}%</p>
+            </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium leading-5 text-slate-500 dark:text-slate-400">{t("average_score")}</p>
+                  <p className="mt-1 text-2xl font-black leading-none text-slate-950 dark:text-slate-50">
+                  {summary.averagePercentage}%
+                </p>
               </div>
             </div>
-          </Card>
+            </Card>
 
-          <Card className="rounded-2xl border border-primary/10 bg-slate-50/90 p-4 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="rounded-2xl bg-emerald-500/10 p-3 text-emerald-600">
+            <Card className="group relative overflow-hidden rounded-3xl border border-emerald-200/80 bg-white/95 p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900/80 sm:p-5">
+              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-400" />
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                <div className="rounded-2xl bg-emerald-50 p-3 text-emerald-600 shadow-inner dark:bg-emerald-950/40 dark:text-emerald-300">
                 <Target className="h-5 w-5" />
               </div>
-              <div>
-                <p className="text-sm text-muted-foreground">{t("best_score")}</p>
-                <p className="text-2xl font-black">{summary.bestPercentage}%</p>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium leading-5 text-slate-500 dark:text-slate-400">{t("best_score")}</p>
+                  <p className="mt-1 text-2xl font-black leading-none text-slate-950 dark:text-slate-50">
+                  {summary.bestPercentage}%
+                </p>
               </div>
             </div>
-          </Card>
+            </Card>
 
-          <Card className="rounded-2xl border border-primary/10 bg-slate-50/90 p-4 shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="rounded-2xl bg-violet-500/10 p-3 text-violet-600">
+            <Card className="group relative overflow-hidden rounded-3xl border border-violet-200/80 bg-white/95 p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900/80 sm:p-5">
+              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-violet-500 to-fuchsia-400" />
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                <div className="rounded-2xl bg-violet-50 p-3 text-violet-600 shadow-inner dark:bg-violet-950/40 dark:text-violet-300">
                 <BookOpen className="h-5 w-5" />
               </div>
-              <div>
-                <p className="text-sm text-muted-foreground">{t("latest_score")}</p>
-                <p className="text-2xl font-black">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium leading-5 text-slate-500 dark:text-slate-400">{t("latest_score")}</p>
+                  <p className="mt-1 text-lg font-black leading-none text-slate-950 dark:text-slate-50 sm:text-xl whitespace-nowrap">
                   {latest ? `${latest.score}/${latest.maxScore}` : "0/0"}
                 </p>
                 {summary.latestClassLevel ? (
-                  <p className="mt-1 text-xs uppercase tracking-wide text-muted-foreground">
+                    <p className="mt-2 inline-flex rounded-full bg-violet-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-violet-700 dark:bg-violet-950/40 dark:text-violet-200">
                     {t("class")} {summary.latestClassLevel}
                   </p>
                 ) : null}
               </div>
             </div>
-          </Card>
-        </div>
-
-        <div className="mt-5 grid gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(260px,0.75fr)]">
-          <Card className="rounded-3xl border border-primary/10 bg-gradient-to-br from-primary/5 via-white to-sky-50 p-5 shadow-sm">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div className="min-w-0 space-y-1">
-                <p className="text-sm font-semibold">{t("performance_graph")}</p>
-                <p className="max-w-xl text-sm leading-6 text-muted-foreground">{summary.trendLabel}</p>
-              </div>
-              <div className="flex flex-wrap gap-2 sm:justify-end">
-                <Badge variant="secondary" className="rounded-full px-4 py-2">
-                  {summary.attempts} {t("attempts")}
-                </Badge>
-                <Badge variant="outline" className="rounded-full px-4 py-2">
-                  {summary.latestPercentage}%
-                </Badge>
-              </div>
-            </div>
-
-            {trendData.length > 0 ? (
-              <ChartContainer
-                config={{ percentage: { label: t("latest_score"), color: "hsl(221 83% 53%)" } }}
-                className="mt-5 h-56 w-full sm:h-64"
-              >
-                <AreaChart data={trendData} margin={{ top: 16, right: 20, left: 0, bottom: 8 }}>
-                  <defs>
-                    <linearGradient id="leaderboardTrendFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="hsl(221 83% 53%)" stopOpacity={0.32} />
-                      <stop offset="95%" stopColor="hsl(221 83% 53%)" stopOpacity={0.02} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="4 4" vertical={false} strokeOpacity={0.22} />
-                  <XAxis
-                    dataKey="label"
-                    tickLine={false}
-                    axisLine={false}
-                    tickMargin={10}
-                    interval="preserveStartEnd"
-                    tick={{ fontSize: 12, fill: "hsl(215 20% 45%)" }}
-                  />
-                  <YAxis
-                    tickLine={false}
-                    axisLine={false}
-                    domain={[0, 100]}
-                    tickMargin={10}
-                    width={42}
-                    tick={{ fontSize: 12, fill: "hsl(215 20% 45%)" }}
-                    tickFormatter={(value) => `${value}%`}
-                  />
-                  <ChartTooltip content={<ChartTooltipContent indicator="line" />} />
-                  <Area
-                    type="monotone"
-                    dataKey="percentage"
-                    stroke="var(--color-percentage)"
-                    strokeWidth={3.5}
-                    fill="url(#leaderboardTrendFill)"
-                    activeDot={{ r: 5, strokeWidth: 2 }}
-                    dot={{ r: 3, fill: "#fff", strokeWidth: 2 }}
-                  />
-                </AreaChart>
-              </ChartContainer>
-            ) : (
-              <div className="mt-5 rounded-2xl border border-dashed border-slate-200 bg-white/80 p-6 text-sm text-muted-foreground">
-                {t("score_history_empty_hint")}
-              </div>
-            )}
-          </Card>
-
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
-            <Card className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-sm">
-              <div className="flex items-start gap-3">
-                <div className="shrink-0 rounded-2xl bg-amber-500/10 p-3 text-amber-600">
-                  <Sparkles className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm text-muted-foreground">{t("trend")}</p>
-                  <p className="break-words font-semibold leading-6">{summary.trendLabel}</p>
-                </div>
-              </div>
             </Card>
-            <Card className="rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-sm">
-              <div className="flex items-start gap-3">
-                <div className="shrink-0 rounded-2xl bg-rose-500/10 p-3 text-rose-600">
-                  <Target className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm text-muted-foreground">{t("weakest_subject")}</p>
-                  <p className="break-words font-semibold capitalize leading-6">
-                    {summary.weakestSubject ? formatSubject(summary.weakestSubject, t) : t("quiz")}
-                  </p>
-                </div>
-              </div>
-            </Card>
+          </div>
+
+          <div className="mt-4 rounded-2xl border border-dashed border-slate-200 bg-white/70 px-4 py-3 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-400">
+            {t("score_history_desc")}
           </div>
         </div>
       </Card>

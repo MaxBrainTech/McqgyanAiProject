@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, timestamp, serial, json } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, timestamp, serial, json, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { index } from "drizzle-orm/pg-core";
@@ -31,7 +31,8 @@ export type User = typeof users.$inferSelect;
 export const testSessions = pgTable("test_sessions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   mode: text("mode").notNull().default("language"), // 'language' or 'science'
-  language: text("language"), // For language mode
+  language: text("language"), // Selected test language for output/evaluation
+  subjectLanguage: text("subject_language"), // Language subject for language mode
   scienceCategory: text("science_category"), // For science mode: physics, chemistry, biology, general
   classLevel: integer("class_level").notNull(),
   difficulty: text("difficulty").notNull(),
@@ -63,7 +64,13 @@ export const teachers = pgTable("teachers", {
   fullName: text("full_name").notNull(),
   email: text("email").notNull().unique(),
   school: text("school"),
+
   createdAt: timestamp("created_at").notNull().defaultNow(),
+
+  isVerified: text("is_verified").default("false").notNull(),
+  isApproved: text("is_approved").default("false").notNull(),
+  verifiedAt: timestamp("verified_at"),
+  verificationToken: text("verification_token"),
 });
 
 export const insertTeacherSchema = createInsertSchema(teachers).omit({
@@ -73,6 +80,32 @@ export const insertTeacherSchema = createInsertSchema(teachers).omit({
 
 export type InsertTeacher = z.infer<typeof insertTeacherSchema>;
 export type Teacher = typeof teachers.$inferSelect;
+
+export const studentProfiles = pgTable("student_profiles", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: text("user_id").notNull().unique(),
+  fullName: text("full_name"),
+  displayName: text("display_name"),
+  emailAddress: text("email_address"),
+  classLevel: integer("class_level"),
+  school: text("school"),
+  medium: text("medium"),
+  board: text("board"),
+  country: text("country"),
+  state: text("state"),
+  city: text("city"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const insertStudentProfileSchema = createInsertSchema(studentProfiles).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertStudentProfile = z.infer<typeof insertStudentProfileSchema>;
+export type StudentProfile = typeof studentProfiles.$inferSelect;
 
 // Custom tests created by teachers
 export const customTests = pgTable("custom_tests", {
@@ -107,8 +140,9 @@ export const customTestSubmissions = pgTable("custom_test_submissions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   testId: varchar("test_id").notNull().references(() => customTests.id),
   studentName: text("student_name").notNull(),
+  studentId: text("student_id"),
   score: integer("score").notNull().default(0),
-  totalQuestions: integer("total_questions").notNull().default(0),
+  totalQuestions: integer("total_questions").default(0),
   timeTakenSeconds: integer("time_taken_seconds").notNull().default(0),
   submissionType: text("submission_type"),
   startTime: timestamp("start_time").notNull(),
@@ -166,12 +200,15 @@ export const insertAnswerSheetEvaluationSchema = createInsertSchema(answerSheetE
 
 export const studentScoreHistory = pgTable("student_score_history", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+
   userId: text("user_id").notNull(),
+
   userEmail: text("user_email"),
   subject: text("subject").notNull(),
   mode: text("mode"),
   difficulty: text("difficulty"),
   language: text("language").notNull().default("english"),
+  classLevel: integer("class_level"),
   score: integer("score").notNull().default(0),
   maxScore: integer("max_score").notNull().default(0),
   percentage: integer("percentage").notNull().default(0),
@@ -194,9 +231,9 @@ export const mcqTests = pgTable("mcq_tests", {
   classLevel: integer("class_level"),
   subject: text("subject"),
   totalQuestions: integer("total_questions"),
-  generatedBy: text("generated_by"),
   difficulty: text("difficulty"),
   medium: varchar("medium", { length: 20 }),
+  generatedBy: text("generated_by"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -214,7 +251,7 @@ export const mcqs = pgTable(
   {
     id: serial("id").primaryKey(),
     question: text("question").notNull(),
-    options: json("options").$type<string[]>().notNull(),
+    options: json("options").$type<string[] | null>(),
     correctAnswer: text("correct_answer").notNull(),
     testId: integer("test_id").references(() => mcqTests.id),
     createdAt: timestamp("created_at").defaultNow(),
