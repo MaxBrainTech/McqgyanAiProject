@@ -166,10 +166,18 @@ const CBSE_CLASS_GUIDELINES = {
   }
 };
 
+function getCbseGuidelines(classLevel: number) {
+  return (
+    CBSE_CLASS_GUIDELINES[classLevel as keyof typeof CBSE_CLASS_GUIDELINES] ||
+    CBSE_CLASS_GUIDELINES[6]
+  );
+}
+
 interface QuestionGenerationParams {
   mode?: string;
   medium?: string;
   language?: string;
+  subjectLanguage?: string;
   scienceCategory?: string;
   classLevel: number;
   difficulty: string;
@@ -538,7 +546,7 @@ export async function generateQuestion(params: QuestionGenerationParams & { isMc
   correctOption?: string;
   explanation?: string;
 }| null> {
-  const { mode, language, scienceCategory, classLevel, difficulty, chapterTitle, questionNumber, previousPerformance, previousQuestions, isMcq, gptModel } = params;
+  const { mode, language, subjectLanguage, scienceCategory, classLevel, difficulty, chapterTitle, questionNumber, previousPerformance, previousQuestions, isMcq, gptModel } = params;
 
   // Use the specified model or fall back to CURRENT_MODEL
   const modelToUse = gptModel || CURRENT_MODEL;
@@ -561,8 +569,19 @@ export async function generateQuestion(params: QuestionGenerationParams & { isMc
     ? `\n\n⚠️ CRITICAL UNIQUENESS RULE:\nDO NOT repeat, paraphrase, reword, or slightly modify any of these previous questions.\nYour new question must test a DIFFERENT concept, use a DIFFERENT framing style, and avoid the same stem pattern.\nPreviously used questions:\n${previousQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n')}\n`
     : '';
 
-  if (isMcq && language) {
-    return generateMcqQuestion({ language, classLevel, difficulty, chapterTitle, questionNumber, adaptiveContext, previousQuestionsContext, gptModel: modelToUse });
+  const targetLanguage = (mode === 'language' ? (subjectLanguage || language) : language) || 'english';
+
+  if (isMcq && targetLanguage) {
+    return generateMcqQuestion({
+      language: targetLanguage,
+      classLevel,
+      difficulty,
+      chapterTitle,
+      questionNumber,
+      adaptiveContext,
+      previousQuestionsContext,
+      gptModel: modelToUse
+    });
   }
 
   const languageLower = language?.toLowerCase() || "";
@@ -841,7 +860,9 @@ Make the question challenging but fair for Class ${classLevel} CBSE level (age $
     return {
       question: result.question || "Error generating question",
       correctAnswer: verifiedAnswer || "N/A",
-      questionType: result.questionType || "general",
+      explanation: result.explanation || "",
+      questionType: "open-ended",
+      options: [],
     };
   } catch (error: any) {
     console.error(`[AI ERROR] Failed to generate question:`, error.message || error);
