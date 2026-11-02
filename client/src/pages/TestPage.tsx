@@ -70,12 +70,21 @@ export default function TestPage() {
 
   const normalizeQuestionType = (type?: string, options?: string[]) => {
     const normalized = (type || "").toString().trim().toLowerCase();
-    if (normalized === "mcq" || normalized === "multiple_choice" || normalized === "multiple-choice") {
+
+    const hasOptions = Array.isArray(options) && options.length >= 2;
+
+    if (
+      normalized === "mcq" ||
+      normalized === "multiple_choice" ||
+      normalized === "multiple-choice"
+    ) {
+      return hasOptions ? "mcq" : "open-ended";
+    }
+
+    if (hasOptions) {
       return "mcq";
     }
-    if ((!normalized || normalized.length === 0) && options && options.length > 0) {
-      return "mcq";
-    }
+
     return normalized || "open-ended";
   };
 
