@@ -41,8 +41,12 @@ export default function QuestionCard({
   const [answer, setAnswer] = useState("");
   const [selectedOption, setSelectedOption] = useState("");
 
+  const hasValidOptions =
+    Array.isArray(options) && options.length >= 2;
+
   const isMcq =
-    (questionType || "").toLowerCase() === "mcq" || (options?.length ?? 0) > 0;
+    ((questionType || "").toLowerCase() === "mcq" || hasValidOptions) &&
+    hasValidOptions;
   const activeAnswer = value ?? answer;
   const activeOption = value ?? selectedOption;
 

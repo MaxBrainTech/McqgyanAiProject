@@ -283,29 +283,25 @@ function looksLikeGibberish(topic: string): boolean {
 
 function looksLikeIrrelevantNamePhrase(topic: string, chapterTokenSet: Set<string>): boolean {
   const topicTokens = tokenize(topic);
-  if (topicTokens.length === 0 || topicTokens.length > 4) {
+
+  if (topicTokens.length === 0) {
     return false;
   }
 
-  const allAlphabetic = topicTokens.every((token) => /^[a-z]+$/i.test(token));
-  if (!allAlphabetic) {
-    return false;
-  }
+  const commonHonorifics = new Set([
+    "sir", "madam", "maam", "mam",
+    "miss", "mr", "mrs", "dr", "prof"
+  ]);
 
-  if (hasGenericTopicHint(topicTokens)) {
-    return false;
-  }
-
-  if (hasFuzzyTokenOverlap(topicTokens, chapterTokenSet)) {
-    return false;
-  }
-
-  const commonHonorifics = new Set(["sir", "madam", "maam", "mam", "miss", "mr", "mrs"]);
-  if (topicTokens.some((token) => commonHonorifics.has(token))) {
+  if (
+    topicTokens.some((token) =>
+      commonHonorifics.has(token.toLowerCase())
+    )
+  ) {
     return true;
   }
 
-  return topicTokens.length >= 2;
+  return false;
 }
 
 function topicMatchesChapter(topic: string, chapter: TopicValidationChapter): boolean {
@@ -357,17 +353,13 @@ export function validateTopicsAgainstChapters(
   const chapterTokenSet = buildChapterTokenSet(chapters);
 
   for (const topic of topics) {
-    const hasLooseChapterMatch = chapters.some((chapter) => topicMatchesChapter(topic, chapter));
     const isClearlyGibberish = looksLikeGibberish(topic);
-    const topicTokens = tokenize(topic);
-    const hasSubjectHint =
-      hasGenericTopicHint(topicTokens) || hasFuzzyTokenOverlap(topicTokens, chapterTokenSet);
     const isLikelyNamePhrase = looksLikeIrrelevantNamePhrase(topic, chapterTokenSet);
 
-    if (hasLooseChapterMatch || (!isClearlyGibberish && !isLikelyNamePhrase && hasSubjectHint)) {
-      validTopics.push(topic);
-    } else {
+    if (isClearlyGibberish || isLikelyNamePhrase) {
       invalidTopics.push(topic);
+    } else {
+      validTopics.push(topic);
     }
   }
 

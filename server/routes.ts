@@ -4405,10 +4405,14 @@ const CHAPTERS: Record<
           ...pastChapterQuestions,
         ];
 
-        const isMcq =
-          session.testType === "mcq-only"
-            ? true
-            : history.length % 2 === 0;
+        const isMcqOnly =
+          session.testType === "mcq-only" ||
+          session.testType === "mcq" ||
+          session.mode === "science";
+
+        const isMcq = isMcqOnly
+          ? true
+          : history.length % 2 === 0;
 
         const chapterTitle =
           session.language === "hindi"
@@ -4503,10 +4507,19 @@ const CHAPTERS: Record<
         while (attempts < maxGenerationAttempts) {
           attempts++;
           try {
+            const targetSubjectLanguage =
+              session.mode === "language"
+                ? (session.subjectLanguage || session.language || "french").toLowerCase()
+                : undefined;
+
             const candidate = await generateQuestion({
               mode: session.mode,
               // ✅ ALWAYS SAFE LANGUAGE
-              language: session.language ?? "english",
+              language: session.mode === "language"
+                ? targetSubjectLanguage
+                : (session.language ?? "english"),
+              subjectLanguage: targetSubjectLanguage,
+              medium: session.language ?? "english",
               // ✅ SAFE SUBJECT HANDLING
               scienceCategory:
                 session.mode === "science"
@@ -4581,6 +4594,35 @@ const CHAPTERS: Record<
         if (!questionData) {
           console.warn("Question generation returned null. Using fallback.");
           questionData = buildFallbackQuestion();
+        }
+
+        // Ensure options consistency
+        const hasOptions =
+          Array.isArray(questionData.options) &&
+          questionData.options.length >= 2;
+
+        if (isMcq || questionData.questionType === "mcq") {
+          if (!hasOptions) {
+            if (!isMcq) {
+              questionData.questionType = "open-ended";
+              questionData.options = [];
+            } else {
+              const ans = questionData.correctAnswer || "Option A";
+
+              questionData.options = [
+                `A. ${ans}`,
+                `B. Alternative Option`,
+                `C. None of the above`,
+                `D. All of the above`,
+              ];
+
+              questionData.correctOption = "A";
+              questionData.questionType = "mcq";
+            }
+          }
+        } else {
+          questionData.questionType = "open-ended";
+          questionData.options = [];
         }
 
         const q = questionData;
@@ -4659,7 +4701,16 @@ const CHAPTERS: Record<
         let evaluation;
 
         // For MCQ, evaluate instantly by comparing options
-        if (normalizeQuestionType(currentQuestionData.questionType) === "mcq") {
+        const isMcqCurrent =
+          (
+            normalizeQuestionType(currentQuestionData.questionType) === "mcq" ||
+            (Array.isArray(currentQuestionData.options) &&
+              currentQuestionData.options.length >= 2)
+          ) &&
+          Array.isArray(currentQuestionData.options) &&
+          currentQuestionData.options.length >= 2;
+
+        if (isMcqCurrent) {
           const normalizedAnswer = normalizeTextForComparison(answer);
           const normalizedCorrectOption = normalizeTextForComparison(currentQuestionData.correctOption);
           const normalizedCorrectAnswer = normalizeTextForComparison(currentQuestionData.correctAnswer);
