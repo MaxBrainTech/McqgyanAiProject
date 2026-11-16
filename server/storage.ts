@@ -52,6 +52,23 @@ const normalizeCustomTest = (row: any) => {
   };
 };
 
+export const normalizeCustomQuestion = (row: any): CustomQuestion => {
+  if (!row) return row;
+  return {
+    ...row,
+    id: row.id,
+    testId: row.testId ?? row.test_id ?? null,
+    questionNumber: row.questionNumber ?? row.question_number ?? 0,
+    question: row.question,
+    questionType: row.questionType ?? row.question_type ?? "mcq",
+    options: row.options,
+    correctOption: row.correctOption ?? row.correct_option ?? null,
+    correctAnswer: row.correctAnswer ?? row.correct_answer ?? "",
+    explanation: row.explanation ?? "",
+    createdAt: row.createdAt ?? row.created_at ?? null,
+  };
+};
+
 const normalizeStudentScoreHistory = (row: any): StudentScoreHistory | undefined => {
   if (!row) return row;
   let parsedInsights = row.insights;
@@ -188,7 +205,7 @@ export class Storage {
          ON CONFLICT (user_id) DO UPDATE
          SET full_name = EXCLUDED.full_name,
              display_name = EXCLUDED.display_name,
-             email_address = EXCLUDED.email_address,
+             email_address = COALESCE(EXCLUDED.email_address, student_profiles.email_address),
              class_level = EXCLUDED.class_level,
              school = EXCLUDED.school,
              medium = EXCLUDED.medium,
@@ -224,7 +241,7 @@ export class Storage {
            ON CONFLICT (user_id) DO UPDATE
            SET full_name = EXCLUDED.full_name,
                display_name = EXCLUDED.display_name,
-               email_address = EXCLUDED.email_address,
+               email_address = COALESCE(EXCLUDED.email_address, student_profiles.email_address),
                class_level = EXCLUDED.class_level,
                school = EXCLUDED.school,
                medium = EXCLUDED.medium,
@@ -814,17 +831,17 @@ async clearTeacherResetToken(
       ]
     );
 
-    return result.rows[0];
+    return normalizeCustomQuestion(result.rows[0]);
   }
 
-  async getCustomQuestions(testId: string) {
+  async getCustomQuestions(testId: string): Promise<CustomQuestion[]> {
 
     const result = await pool.query(
       "SELECT * FROM custom_questions WHERE test_id=$1 ORDER BY question_number",
       [testId]
     );
 
-    return result.rows;
+    return result.rows.map(normalizeCustomQuestion);
   }
 
   async getCustomQuestion(questionId: string): Promise<CustomQuestion | undefined> {
@@ -834,7 +851,7 @@ async clearTeacherResetToken(
       [questionId]
     );
 
-    return result.rows[0];
+    return result.rows[0] ? normalizeCustomQuestion(result.rows[0]) : undefined;
   }
 
   async updateCustomQuestion(
@@ -854,7 +871,7 @@ async clearTeacherResetToken(
       [...values, questionId]
     );
 
-    return result.rows[0];
+    return result.rows[0] ? normalizeCustomQuestion(result.rows[0]) : undefined;
   }
 
   // ---------------- ANSWER SHEET ----------------

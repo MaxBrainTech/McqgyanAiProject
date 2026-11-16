@@ -445,6 +445,7 @@ export default function StudentProfile() {
         userId: user.uid,
         fullName: profile.fullName.trim(),
         displayName: profile.fullName.trim(),
+        emailAddress: profile.emailAddress.trim() || user.email || null,
         classLevel: parsedClassLevel,
         school: profile.school.trim() || null,
         medium: profile.medium.trim() || null,

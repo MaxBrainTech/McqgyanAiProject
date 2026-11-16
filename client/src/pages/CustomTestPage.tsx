@@ -775,15 +775,39 @@ export default function CustomTestPage() {
   }
 
   if (testCompleted) {
-    const stats = finalResult
-      ? {
-          totalScore: finalResult.totalScore || 0,
-          correct: finalResult.correctAnswers || 0,
-          total: finalResult.totalQuestions || totalQuestions,
-          maxScore: (finalResult.totalQuestions || totalQuestions) * 10,
-          timeTakenSeconds: finalResult.timeTakenSeconds || 0,
-        }
-      : calculateStats();
+    const derivedResultsList =
+      Array.isArray(finalResult?.results) && finalResult.results.length > 0
+        ? finalResult.results
+        : Object.values(results);
+
+    const derivedTotal =
+      finalResult?.totalQuestions ||
+      testData?.questions?.length ||
+      totalQuestions ||
+      derivedResultsList.length ||
+      1;
+
+    const derivedCorrect =
+      derivedResultsList.length > 0
+        ? derivedResultsList.filter((r: any) => Boolean(r?.isCorrect)).length
+        : (finalResult?.correctAnswers || 0);
+
+    const derivedScore =
+      derivedResultsList.length > 0
+        ? derivedResultsList.reduce(
+            (sum: number, r: any) =>
+              sum + (typeof r?.score === "number" ? r.score : r?.isCorrect ? 10 : 0),
+            0
+          )
+        : (finalResult?.totalScore || 0);
+
+    const stats = {
+      totalScore: derivedScore,
+      correct: derivedCorrect,
+      total: derivedTotal,
+      maxScore: derivedTotal * 10,
+      timeTakenSeconds: finalResult?.timeTakenSeconds || 0,
+    };
     const percentage = Math.round((stats.totalScore / (stats.maxScore || 1)) * 100);
     const performanceClasses = getPerformanceClasses(percentage);
     const formattedDate = new Date().toLocaleString(
@@ -872,8 +896,28 @@ export default function CustomTestPage() {
 
                 <div className="space-y-3">
                   {testData?.questions.map((question: any, index: number) => {
-                    const result = results[question.id] || finalResult?.results?.find?.((r: any) => r.questionId === question.id);
-                    const explanation = getLocalizedText(result?.explanation);
+                    const qId = String(question.id);
+                    const result =
+                      results[question.id] ||
+                      results[qId] ||
+                      finalResult?.results?.find?.(
+                        (r: any) =>
+                          String(r.questionId) === qId ||
+                          (r.questionNumber !== undefined &&
+                            r.questionNumber === (question.questionNumber || index + 1))
+                      );
+                    const explanation = getLocalizedText(result?.explanation || question?.explanation);
+                    const studentAns =
+                      answers[question.id] ||
+                      answers[qId] ||
+                      result?.studentAnswer ||
+                      t("not_answered");
+                    const correctAns =
+                      result?.correctAnswer ||
+                      result?.correctOption ||
+                      question.correctAnswer ||
+                      question.correctOption;
+
                     return (
                       <Card key={question.id} className="rounded-2xl shadow-sm">
                         <CardHeader className="pb-3">
@@ -893,14 +937,14 @@ export default function CustomTestPage() {
                           <div className="p-2 bg-blue-50 dark:bg-blue-950 rounded">
                             <p>
                               <span className="font-semibold">{t("your_answer")}</span>{" "}
-                              <span className="text-blue-600">{answers[question.id] || t("not_answered")}</span>
+                              <span className="text-blue-600">{studentAns}</span>
                             </p>
                           </div>
-                          {result?.correctAnswer && (
+                          {correctAns && (
                             <div className="p-2 bg-green-50 dark:bg-green-950 rounded">
                               <p>
                                 <span className="font-semibold">{t("correct_answer")}</span>{" "}
-                                <span className="text-green-600">{getLocalizedText(result.correctAnswer, i18n.language)}</span>
+                                <span className="text-green-600">{getLocalizedText(correctAns, i18n.language)}</span>
                               </p>
                             </div>
                           )}

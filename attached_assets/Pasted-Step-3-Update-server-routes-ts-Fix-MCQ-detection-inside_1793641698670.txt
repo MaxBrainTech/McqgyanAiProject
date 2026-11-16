@@ -1,0 +1,174 @@
+Step 3: Update server/routes.ts
+
+Fix MCQ detection inside POST /api/test/:sessionId/question:
+
+const isMcqOnly =
+  session.testType === "mcq-only" ||
+  session.testType === "mcq" ||
+  session.mode === "science";
+
+const isMcq 
+= isMcqOnly
+  ? true
+  : history.length % 2 === 0;
+
+Before calling generateQuestion, add:
+
+const targetSubjectLanguage =
+  session.mode === "language"
+    ? (session.subjectLanguage || session.language || "french").toLowerCase()
+    : undefined;
+
+Pass the following parameters into generateQuestion:
+
+const candidate = await generateQuestion({
+  mode: session.mode,
+  language: session.mode === "language"
+    ? targetSubjectLanguage
+    : (session.language ?? "english"),
+  subjectLanguage: targetSubjectLanguage,
+  medium: session.language ?? "english",
+  scienceCategory:
+    session.mode === "science"
+      ? normalizeSchoolScienceSubjectKey(session.scienceCategory ?? "physics")
+      : undefined,
+  classLevel: session.classLevel ?? 6,
+  difficulty: session.difficulty ?? "easy",
+  chapter: session.chapter,
+  chapterTitle,
+  questionNumber: (session.currentQuestion ?? 0) + 1,
+  previousQuestions: combinedPreviousQuestions,
+  isMcq: !!isMcq,
+});
+
+Preserve any other required existing parameters and logic.
+
+Before history.push(), immediately after obtaining questionData, add this options safeguard:
+
+// Ensure options consistency
+const hasOptions =
+  Array.isArray(questionData.options) &&
+  questionData.options.length >= 2;
+
+if (isMcq || questionData.questionType === "mcq") {
+  if (!hasOptions) {
+    if (!isMcq) {
+      questionData.questionType = "open-ended";
+      questionData.options = [];
+    } else {
+      const ans = questionData.correctAnswer || "Option A";
+
+      questionData.options = [
+        `A. ${ans}`,
+        `B. Alternative Option`,
+        `C. None of the above`,
+        `D. All of the above`,
+      ];
+
+      questionData.correctOption = "A";
+      questionData.questionType = "mcq";
+    }
+  }
+} else {
+  questionData.questionType = "open-ended";
+  questionData.options = [];
+}
+
+Inside POST /api/test/:sessionId/evaluate, replace the existing MCQ condition with:
+
+const isMcqCurrent =
+  (
+    normalizeQuestionType(currentQuestionData.questionType) === "mcq" ||
+    (Array.isArray(currentQuestionData.options) &&
+      currentQuestionData.options.length >= 2)
+  ) &&
+  Array.isArray(currentQuestionData.options) &&
+  currentQuestionData.options.length >= 2;
+
+if (isMcqCurrent) {
+
+Preserve the existing evaluation logic inside this condition.
+
+Step 4: Update Frontend Files
+
+A. client/src/components/QuestionCard.tsx
+
+Replace existing MCQ detection with:
+
+const hasValidOptions =
+  Array.isArray(options) && options.length >= 2;
+
+const isMcq =
+  ((questionType || "").toLowerCase() === "mcq" || hasValidOptions) &&
+  hasValidOptions;
+
+B. client/src/pages/TestPage.tsx
+
+Replace the existing normalizeQuestionType function with:
+
+const normalizeQuestionType = (type?: string, options?: string[]) => {
+  const normalized = (type || "").toString().trim().toLowerCase();
+  const hasOptions = Array.isArray(options) && options.length >= 2;
+
+  if (
+    normalized === "mcq" ||
+    normalized === "multiple_choice" ||
+    normalized === "multiple-choice"
+  ) {
+    return hasOptions ? "mcq" : "open-ended";
+  }
+
+  if (hasOptions) {
+    return "mcq";
+  }
+
+  return normalized || "open-ended";
+};
+
+Step 5: Update shared/topicValidation.ts
+
+Completely replace looksLikeIrrelevantNamePhrase with:
+
+function looksLikeIrrelevantNamePhrase(
+  topic: string,
+  chapterTokenSet: Set<string>
+): boolean {
+  const topicTokens = tokenize(topic);
+
+  if (topicTokens.length === 0) {
+    return false;
+  }
+
+  const commonHonorifics = new Set([
+    "sir", "madam", "maam", "mam",
+    "miss", "mr", "mrs", "dr", "prof"
+  ]);
+
+  if (
+    topicTokens.some((token) =>
+      commonHonorifics.has(token.toLowerCase())
+    )
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+Simplify the topic validation loop:
+
+Replace:
+
+if (hasLooseChapterMatch || (!isClearlyGibberish && !isLikelyNamePhrase && hasSubjectHint)) {
+  validTopics.push(topic);
+} else {
+  invalidTopics.push(topic);
+}
+
+With:
+
+if (isClearlyGibberish || isLikelyNamePhrase) {
+  invalidTopics.push(topic);
+} else {
+  validTopics.push(topic);
+}

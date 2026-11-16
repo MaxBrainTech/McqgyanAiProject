@@ -1,5 +1,6 @@
+import dotenv from "dotenv";
+dotenv.config({ override: true });
 import OpenAI from "openai";
-import "dotenv/config";
 import { generateFromHF } from "./services/huggingface";
 // import { GPT_MODELS } from "./gptModels";
 

@@ -3,14 +3,20 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import dotenv from "dotenv";
 import * as schema from "@shared/schema";
 
-dotenv.config();
+dotenv.config({ override: true });
 
 const isProduction = process.env.NODE_ENV === "production";
+const useSsl =
+  isProduction ||
+  Boolean(
+    process.env.DATABASE_URL?.includes("neon.tech") ||
+    process.env.DATABASE_URL?.includes("sslmode=require")
+  );
 
 const poolConfig: PoolConfig = process.env.DATABASE_URL
   ? {
       connectionString: process.env.DATABASE_URL,
-      ssl: isProduction ? { rejectUnauthorized: false } : false,
+      ssl: useSsl ? { rejectUnauthorized: false } : false,
     }
   : {
       user: process.env.DB_USER,
@@ -18,7 +24,7 @@ const poolConfig: PoolConfig = process.env.DATABASE_URL
       database: process.env.DB_NAME,
       password: process.env.DB_PASSWORD,
       port: process.env.DB_PORT ? Number(process.env.DB_PORT) : 5432,
-      ssl: isProduction ? { rejectUnauthorized: false } : false,
+      ssl: useSsl ? { rejectUnauthorized: false } : false,
     };
 
 const pool = new Pool(poolConfig);

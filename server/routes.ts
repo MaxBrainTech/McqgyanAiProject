@@ -2337,24 +2337,113 @@ const CHAPTERS: Record<
     return questions.find((question) => question.id.toString() === targetId);
   }
 
+  function checkMcqAnswerIsCorrect(
+    studentAnswer?: string,
+    correctOption?: string,
+    correctAnswer?: string,
+    options?: string[] | string | null,
+  ): boolean {
+    const rawStudent = (studentAnswer ?? "").toString().trim();
+    const rawOption = (correctOption ?? "").toString().trim();
+    const rawAnswer = (correctAnswer ?? "").toString().trim();
+
+    if (!rawStudent) return false;
+
+    // Helper to extract option letter (A, B, C, D) from strings like "A", "A.", "Option A", "A. Text..."
+    const extractOptionLetter = (str: string): string => {
+      const trimmed = str.trim();
+      const match =
+        trimmed.match(/^(?:option\s+)?([A-Da-d])(?:[\.\)\:\s-]|$)/i) ||
+        trimmed.match(/^([A-Da-d])$/i);
+      return match ? match[1].toUpperCase() : "";
+    };
+
+    // Parse options array if provided
+    let optionsList: string[] = [];
+    if (Array.isArray(options)) {
+      optionsList = options;
+    } else if (typeof options === "string" && options.trim().length > 0) {
+      try {
+        const parsed = JSON.parse(options);
+        if (Array.isArray(parsed)) optionsList = parsed;
+      } catch {}
+    }
+
+    // 1. Determine student letter
+    let studentLetter = extractOptionLetter(rawStudent);
+    if (!studentLetter && optionsList.length > 0) {
+      // If student sent full text of an option, find which option it matches
+      const cleanStudent = normalizeTextForComparison(rawStudent.replace(/^[A-Da-d][\.\)\:\s-]+/, ""));
+      const foundIdx = optionsList.findIndex((opt) => {
+        const cleanOpt = normalizeTextForComparison(opt.replace(/^[A-Da-d][\.\)\:\s-]+/, ""));
+        return cleanOpt === cleanStudent;
+      });
+      if (foundIdx >= 0) {
+        studentLetter = String.fromCharCode(65 + foundIdx);
+      }
+    }
+
+    // 2. Determine correct letter
+    let correctLetter = extractOptionLetter(rawOption) || extractOptionLetter(rawAnswer);
+    if (!correctLetter && optionsList.length > 0 && rawAnswer) {
+      // Find which option matches rawAnswer
+      const cleanAnswer = normalizeTextForComparison(rawAnswer.replace(/^[A-Da-d][\.\)\:\s-]+/, ""));
+      const foundIdx = optionsList.findIndex((opt) => {
+        const cleanOpt = normalizeTextForComparison(opt.replace(/^[A-Da-d][\.\)\:\s-]+/, ""));
+        return cleanOpt === cleanAnswer;
+      });
+      if (foundIdx >= 0) {
+        correctLetter = String.fromCharCode(65 + foundIdx);
+      }
+    }
+
+    // 3. If both letters are known, STRICT letter match (never fuzzy or substring)
+    if (studentLetter && correctLetter) {
+      return studentLetter === correctLetter;
+    }
+
+    // 4. Fallback if letter could not be determined: exact normalized text match (NEVER substring .includes)
+    const cleanStudentText = normalizeTextForComparison(rawStudent.replace(/^[A-Da-d][\.\)\:\s-]+/, ""));
+    const cleanAnswerText = normalizeTextForComparison(rawAnswer.replace(/^[A-Da-d][\.\)\:\s-]+/, ""));
+    const cleanOptionText = normalizeTextForComparison(rawOption.replace(/^[A-Da-d][\.\)\:\s-]+/, ""));
+
+    if (cleanStudentText) {
+      if (cleanOptionText && cleanStudentText === cleanOptionText) return true;
+      if (cleanAnswerText && cleanStudentText === cleanAnswerText) return true;
+    }
+
+    return false;
+  }
+
   async function evaluateCustomTestQuestion(
     test: any,
     question: any,
     studentAnswer: string,
   ) {
-    if (normalizeQuestionType(question.questionType) === "mcq") {
-      const normalizedAnswer = normalizeTextForComparison(studentAnswer);
-      const normalizedCorrectOption = normalizeTextForComparison(question.correctOption);
-      const normalizedCorrectAnswer = normalizeTextForComparison(question.correctAnswer);
-      const isCorrect =
-        normalizedAnswer === normalizedCorrectOption ||
-        normalizedAnswer === normalizedCorrectAnswer;
+    const rawQuestionType = question.questionType ?? question.question_type;
+    const rawOptions = question.options;
+    const isMcq =
+      normalizeQuestionType(rawQuestionType) === "mcq" ||
+      (Array.isArray(rawOptions) && rawOptions.length > 0) ||
+      (typeof rawOptions === "string" && rawOptions.trim().length > 2);
+
+    const correctOption = (question.correctOption ?? question.correct_option ?? "").toString().trim();
+    const correctAnswer = (question.correctAnswer ?? question.correct_answer ?? "").toString().trim();
+    const explanation = question.explanation ?? "";
+
+    if (isMcq) {
+      const isCorrect = checkMcqAnswerIsCorrect(
+        studentAnswer,
+        correctOption,
+        correctAnswer,
+        rawOptions,
+      );
 
       return {
         isCorrect,
-        correctAnswer: question.correctAnswer,
-        correctOption: question.correctOption,
-        explanation: question.explanation,
+        correctAnswer: correctAnswer || correctOption,
+        correctOption: correctOption,
+        explanation,
         score: isCorrect ? 10 : 0,
       };
     }
@@ -2362,17 +2451,19 @@ const CHAPTERS: Record<
     const evaluation = await evaluateAnswer({
       question: question.question,
       studentAnswer,
-      correctAnswer: question.correctAnswer,
+      correctAnswer: correctAnswer,
       language: test.language || test.subject || "english",
-      classLevel: test.classLevel,
+      classLevel: test.classLevel ?? test.class_level,
       difficulty: test.difficulty,
-      gptModel: test.gptModel || "gpt-4o-mini",
+      gptModel: test.gptModel ?? test.gpt_model ?? "gpt-4o-mini",
     });
 
     return {
-      ...evaluation,
-      correctAnswer: question.correctAnswer,
-      explanation: question.explanation,
+      isCorrect: evaluation.isCorrect,
+      correctAnswer: correctAnswer,
+      correctOption: correctOption || null,
+      explanation: evaluation.feedback || explanation,
+      score: evaluation.score,
     };
   }
 
@@ -4036,12 +4127,14 @@ const CHAPTERS: Record<
         const questions = await storage.getCustomQuestions(test.id);
 
         // Don't send correct answers to students
-        const questionsForStudent = questions.map((q) => ({
+        const questionsForStudent = questions.map((q: any) => ({
           id: q.id,
-          questionNumber: q.questionNumber,
+          questionNumber: q.questionNumber ?? q.question_number,
           question: q.question,
-          questionType: q.questionType,
-          options: q.options ? JSON.parse(q.options) : null,
+          questionType: q.questionType ?? q.question_type ?? "mcq",
+          options: q.options
+            ? (typeof q.options === "string" ? JSON.parse(q.options) : q.options)
+            : null,
         }));
 
         res.json({ test: serializeCustomTest(test), questions: questionsForStudent });
@@ -4711,20 +4804,17 @@ const CHAPTERS: Record<
           currentQuestionData.options.length >= 2;
 
         if (isMcqCurrent) {
-          const normalizedAnswer = normalizeTextForComparison(answer);
-          const normalizedCorrectOption = normalizeTextForComparison(currentQuestionData.correctOption);
-          const normalizedCorrectAnswer = normalizeTextForComparison(currentQuestionData.correctAnswer);
-          const isCorrect =
-            normalizedAnswer === normalizedCorrectOption ||
-            normalizedAnswer === normalizedCorrectAnswer;
+          const isCorrect = checkMcqAnswerIsCorrect(
+            answer,
+            currentQuestionData.correctOption,
+            currentQuestionData.correctAnswer,
+            currentQuestionData.options,
+          );
           console.log("[TEST][EVALUATE] compare:", {
             questionType: currentQuestionData.questionType,
             answer,
-            normalizedAnswer,
             correctOption: currentQuestionData.correctOption,
-            normalizedCorrectOption,
             correctAnswer: currentQuestionData.correctAnswer,
-            normalizedCorrectAnswer,
             isCorrect,
           });
           const score = isCorrect ? 10 : 0;
@@ -5146,6 +5236,7 @@ async function autoSaveScoreHistoryToGeneratedTests(payload: any) {
           userId,
           fullName,
           displayName,
+          emailAddress,
           classLevel,
           school,
           medium,
@@ -5186,11 +5277,13 @@ async function autoSaveScoreHistoryToGeneratedTests(payload: any) {
           return res.status(400).json({ error: "Full name is required" });
         }
 
+        const resolvedEmail = emailAddress ? String(emailAddress).trim() : null;
+
         const profile = await storage.upsertStudentProfile({
           userId,
           fullName: resolvedFullName,
           displayName: resolvedFullName,
-          emailAddress: null,
+          emailAddress: resolvedEmail,
           classLevel: resolvedClassLevel,
           school: resolvedSchool,
           medium: resolvedMedium,
