@@ -1,7 +1,24 @@
 import AnimatedBackground from "@/components/AnimatedBackground";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Languages, BookOpen, Sparkles, Trophy, RotateCcw, GraduationCap, Book, Library, ScrollText, Atom, Beaker, Dna, Zap, Settings2, Loader2, ArrowRight } from "lucide-react";
+import {
+  Languages,
+  BookOpen,
+  Sparkles,
+  Trophy,
+  RotateCcw,
+  GraduationCap,
+  Book,
+  Library,
+  ScrollText,
+  Atom,
+  Beaker,
+  Dna,
+  Zap,
+  Settings2,
+  Loader2,
+  ArrowRight,
+} from "lucide-react";
 import LanguageCard from "@/components/LanguageCard";
 import SelectionGrid from "@/components/SelectionGrid";
 import ChapterList from "@/components/ChapterList";
@@ -10,7 +27,13 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import LeaderboardCard from "@/components/LeaderboardCard";
 import { toast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -33,8 +56,8 @@ import { useForm } from "react-hook-form";
 // import { toast } from "@/components/ui/use-toast";
 
 // import React{ userEffect, useState} from "react";
-import {auth, db} from "./firebase";
-// import {doc, getDoc} from "firebase/firestore"; 
+import { auth, db } from "./firebase";
+// import {doc, getDoc} from "firebase/firestore";
 
 // function profile(){
 //   const[userDetails, setUserDetails]=useState(null);
@@ -77,50 +100,69 @@ interface StudentProfileData {
 // const [chapters, setChapters] = useState<Chapter[]>([]);
 
 export default function Home() {
-
-
-  const hasInitialized = useRef(false);  
+  const hasInitialized = useRef(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const [step, setStep] = useState<"mode" | "subject" | "class" | "difficulty" | "testType" | "testLength" | "testMode" | "chapter" | "customTopics" | "custom">("mode");
+  const [step, setStep] = useState<
+    | "mode"
+    | "subject"
+    | "class"
+    | "difficulty"
+    | "testType"
+    | "testLength"
+    | "testMode"
+    | "chapter"
+    | "customTopics"
+    | "custom"
+  >("mode");
   const [selectedMode, setSelectedMode] = useState<string>("");
   // const [selectedLanguage, setSelectedLanguage] = useState<string>("");
-// Subject language (French, German etc)
-// Subject language (French etc)
-const [selectedSubjectLanguage, setSelectedSubjectLanguage] =
-  useState<string>("");
+  // Subject language (French, German etc)
+  // Subject language (French etc)
+  const [selectedSubjectLanguage, setSelectedSubjectLanguage] =
+    useState<string>("");
 
-// Medium (English / Hindi)
-const [selectedMedium, setSelectedMedium] =
-  useState<"english" | "hindi">("english");
+  // Medium (English / Hindi)
+  const [selectedMedium, setSelectedMedium] = useState<"english" | "hindi">(
+    "english",
+  );
 
   const [leaderboard, setLeaderboard] = useState<ScoreHistoryEntry[]>([]);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [studentProfile, setStudentProfile] = useState<StudentProfileData | null>(null);
+  const [studentProfile, setStudentProfile] =
+    useState<StudentProfileData | null>(null);
   const [profileLoading, setProfileLoading] = useState<boolean>(false);
   const storedAuthRole = getStoredAuthRole();
   const storedTeacherId = getStoredTeacherId();
-  const isTeacherSession = storedAuthRole === "teacher" || Boolean(storedTeacherId);
+  const isTeacherSession =
+    storedAuthRole === "teacher" || Boolean(storedTeacherId);
   const isStudentSession = storedAuthRole === "student" || Boolean(currentUser);
 
-const availableLanguageSubjectKeys: string[] = ["french", "german", "spanish", "hindi", "marathi", "kannada"];
-const scienceSubjectKeysByClass: Record<"primary" | "secondary", string[]> = {
-  primary: [
-    "school_english",
-    "school_hindi",
-    "school_mathematics",
-    "school_science",
-    "school_social_science",
-    "school_computer",
-  ],
-  secondary: ["physics", "chemistry", "biology", "general"],
-};
+  const availableLanguageSubjectKeys: string[] = [
+    "french",
+    "german",
+    "spanish",
+    "hindi",
+    "marathi",
+    "kannada",
+  ];
+  const scienceSubjectKeysByClass: Record<"primary" | "secondary", string[]> = {
+    primary: [
+      "school_english",
+      "school_hindi",
+      "school_mathematics",
+      "school_science",
+      "school_social_science",
+      "school_computer",
+    ],
+    secondary: ["physics", "chemistry", "biology", "general"],
+  };
 
-// Science category
-const [selectedScienceCategory, setSelectedScienceCategory] =
-  useState<string>("");
+  // Science category
+  const [selectedScienceCategory, setSelectedScienceCategory] =
+    useState<string>("");
   // const [selectedScienceCategory, setSelectedScienceCategory] = useState<"english" | "hindi">("english");
-const [selectedLanguage, setSelectedLanguage] = useState<string>("english");
+  const [selectedLanguage, setSelectedLanguage] = useState<string>("english");
   const [selectedClass, setSelectedClass] = useState<number>(6);
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>("");
   const [selectedTestType, setSelectedTestType] = useState<string>("");
@@ -134,11 +176,11 @@ const [selectedLanguage, setSelectedLanguage] = useState<string>("english");
   const [customTopic6, setCustomTopic6] = useState<string>("");
 
   const [selectedGptModel, setSelectedGptModel] = useState<string>("gpt-6.1-sol");
-// const [selectedGptModel, setSelectedGptModel] = useState<string>("ft:gpt-4.1-mini-2025-04-14:maxbrain-technologies:430-example:E4OP0nFv");
-const [selectedBoard, setSelectedBoard] = useState<string>("CBSE");
-const [isGeneratingTest, setIsGeneratingTest] = useState<boolean>(false);
+  // const [selectedGptModel, setSelectedGptModel] = useState<string>("ft:gpt-4.1-mini-2025-04-14:maxbrain-technologies:430-example:E4OP0nFv");
+  const [selectedBoard, setSelectedBoard] = useState<string>("CBSE");
+  const [isGeneratingTest, setIsGeneratingTest] = useState<boolean>(false);
   // const [chapters, setChapters] = useState<Array<{ id: number; title: string; description: string }>>([]);
-    const [chapters, setChapters] = useState<Chapter[]>([])
+  const [chapters, setChapters] = useState<Chapter[]>([]);
 
   const stepSectionRef = useRef<HTMLDivElement | null>(null);
 
@@ -151,14 +193,14 @@ const [isGeneratingTest, setIsGeneratingTest] = useState<boolean>(false);
 
   const studentProfileComplete = Boolean(
     resolvedProfileFullName &&
-      resolvedProfileEmail &&
-      String(studentProfile?.classLevel ?? "").trim() &&
-      String(studentProfile?.school ?? "").trim() &&
-      String(studentProfile?.medium ?? "").trim() &&
-      String(studentProfile?.board ?? "").trim() &&
-      String(studentProfile?.country ?? "").trim() &&
-      String(studentProfile?.state ?? "").trim() &&
-      String(studentProfile?.city ?? "").trim()
+    resolvedProfileEmail &&
+    String(studentProfile?.classLevel ?? "").trim() &&
+    String(studentProfile?.school ?? "").trim() &&
+    String(studentProfile?.medium ?? "").trim() &&
+    String(studentProfile?.board ?? "").trim() &&
+    String(studentProfile?.country ?? "").trim() &&
+    String(studentProfile?.state ?? "").trim() &&
+    String(studentProfile?.city ?? "").trim(),
   );
 
   useEffect(() => {
@@ -185,25 +227,25 @@ const [isGeneratingTest, setIsGeneratingTest] = useState<boolean>(false);
 
   // Reset to mode screen when component mounts/location changes to home
   // useEffect(() => {
-    // setStep("mode");
-    // setSelectedMode("");
-    // setSelectedLanguage("");
-    // setSelectedScienceCategory("");
-    // setSelectedClass(0);
-    // setSelectedDifficulty("");
-    // setSelectedTestType("");
-    // setSelectedTestLength(0);
-    // setSelectedTestMode("");
+  // setStep("mode");
+  // setSelectedMode("");
+  // setSelectedLanguage("");
+  // setSelectedScienceCategory("");
+  // setSelectedClass(0);
+  // setSelectedDifficulty("");
+  // setSelectedTestType("");
+  // setSelectedTestLength(0);
+  // setSelectedTestMode("");
 
-    // // Scroll to the mode selection section after state updates
-    // setTimeout(() => {
-    //   const modeSection = document.querySelector('[data-section="mode-selection"]');
-    //   if (modeSection) {
-    //     modeSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    //   } else {
-    //     window.scrollTo({ top: 0, behavior: 'smooth' });
-    //   }
-    // }, 100);
+  // // Scroll to the mode selection section after state updates
+  // setTimeout(() => {
+  //   const modeSection = document.querySelector('[data-section="mode-selection"]');
+  //   if (modeSection) {
+  //     modeSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  //   } else {
+  //     window.scrollTo({ top: 0, behavior: 'smooth' });
+  //   }
+  // }, 100);
   // }, [location.pathname]);
 
   // Load chapters when subject is selected
@@ -221,53 +263,53 @@ const [isGeneratingTest, setIsGeneratingTest] = useState<boolean>(false);
     });
   };
   const handleBack = () => {
-  if (!studentProfileComplete && step === "class") {
-    handleReset();
-    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
-    return;
-  }
-
-  setStep((prev) => {
-    switch (prev) {
-      case "subject":
-        return "mode";
-      case "class":
-        return "subject";
-      case "difficulty":
-        return "class";
-      case "testType":
-        return "difficulty";
-      case "testLength":
-        return "testType";
-      case "testMode":
-        return "testLength";
-      case "customTopics":
-        return "testMode";
-      case "chapter":
-        return "testMode";
-      case "custom":
-        return "mode";
-      default:
-        return "mode";
+    if (!studentProfileComplete && step === "class") {
+      handleReset();
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      return;
     }
-  });
-};
 
-//   useEffect(() => {
-//     if (step === "chapter") {
-//       const subject = selectedMode === "science" ? selectedScienceCategory : selectedLanguage;
-//       if (subject) {
-//         fetch(`/api/chapters/${subject}`)
-//           .then(res => res.json())
-//           .then(data => setChapters(data))
-//           .catch(err => console.error("Error loading chapters:", err));
-//       }
-//     }
-//   }, [selectedLanguage, selectedScienceCategory, selectedMode, step]);
+    setStep((prev) => {
+      switch (prev) {
+        case "subject":
+          return "mode";
+        case "class":
+          return "subject";
+        case "difficulty":
+          return "class";
+        case "testType":
+          return "difficulty";
+        case "testLength":
+          return "testType";
+        case "testMode":
+          return "testLength";
+        case "customTopics":
+          return "testMode";
+        case "chapter":
+          return "testMode";
+        case "custom":
+          return "mode";
+        default:
+          return "mode";
+      }
+    });
+  };
 
-//   // Load leaderboard from local storage
-//   // const [leaderboard, setLeaderboard] = useState<Array<any>>([]);
-//   // const { toast } = useToast();
+  //   useEffect(() => {
+  //     if (step === "chapter") {
+  //       const subject = selectedMode === "science" ? selectedScienceCategory : selectedLanguage;
+  //       if (subject) {
+  //         fetch(`/api/chapters/${subject}`)
+  //           .then(res => res.json())
+  //           .then(data => setChapters(data))
+  //           .catch(err => console.error("Error loading chapters:", err));
+  //       }
+  //     }
+  //   }, [selectedLanguage, selectedScienceCategory, selectedMode, step]);
+
+  //   // Load leaderboard from local storage
+  //   // const [leaderboard, setLeaderboard] = useState<Array<any>>([]);
+  //   // const { toast } = useToast();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(getAuth(), (user) => {
@@ -277,7 +319,8 @@ const [isGeneratingTest, setIsGeneratingTest] = useState<boolean>(false);
     return () => unsubscribe();
   }, []);
 
-  const effectiveClassLevel = Number(studentProfile?.classLevel ?? selectedClass ?? 6) || 6;
+  const effectiveClassLevel =
+    Number(studentProfile?.classLevel ?? selectedClass ?? 6) || 6;
 
   const availableLanguageSubjects = useMemo<string[]>(() => {
     if (effectiveClassLevel < 6) {
@@ -370,7 +413,14 @@ const [isGeneratingTest, setIsGeneratingTest] = useState<boolean>(false);
     ) {
       setSelectedScienceCategory("");
     }
-  }, [studentProfile, selectedMode, selectedSubjectLanguage, selectedScienceCategory, availableLanguageSubjects, availableScienceCategories]);
+  }, [
+    studentProfile,
+    selectedMode,
+    selectedSubjectLanguage,
+    selectedScienceCategory,
+    availableLanguageSubjects,
+    availableScienceCategories,
+  ]);
 
   const scienceSubjectLabelKey =
     selectedScienceCategory === "general"
@@ -398,111 +448,118 @@ const [isGeneratingTest, setIsGeneratingTest] = useState<boolean>(false);
     void loadHistory();
   }, [currentUser]);
 
-//  useEffect(() => {
-//   const fetchChapters = async () => {
-//     const res = await fetch(`/api/chapters/${selectedSubjectLanguage}`);
-//     const data = await res.json();
+  //  useEffect(() => {
+  //   const fetchChapters = async () => {
+  //     const res = await fetch(`/api/chapters/${selectedSubjectLanguage}`);
+  //     const data = await res.json();
 
-//     setChapters(
-//       data.map((ch: any) => ({
-//         id: ch.id,
-//         title: {
-//           english: ch.title,
-//           hindi: ch.title
-//         },
-//         description: {
-//           english: ch.description,
-//           hindi: ch.description
-//         }
-//       }))
-//     );
-//   };
+  //     setChapters(
+  //       data.map((ch: any) => ({
+  //         id: ch.id,
+  //         title: {
+  //           english: ch.title,
+  //           hindi: ch.title
+  //         },
+  //         description: {
+  //           english: ch.description,
+  //           hindi: ch.description
+  //         }
+  //       }))
+  //     );
+  //   };
 
-//   fetchChapters();
-// }, []);
+  //   fetchChapters();
+  // }, []);
 
-// useEffect(() => {
-//   const fetchChapters = async () => {
-//     try {
-//       const res = await fetch(`/api/chapters/${selectedSubjectLanguage}`);
-//       const data = await res.json();
+  // useEffect(() => {
+  //   const fetchChapters = async () => {
+  //     try {
+  //       const res = await fetch(`/api/chapters/${selectedSubjectLanguage}`);
+  //       const data = await res.json();
 
-//       console.log("API Response:", data);
+  //       console.log("API Response:", data);
 
-//       // Ensure data is array
-//       if (!Array.isArray(data)) {
-//         console.error("Chapters API did not return an array");
-//         return;
-//       }
+  //       // Ensure data is array
+  //       if (!Array.isArray(data)) {
+  //         console.error("Chapters API did not return an array");
+  //         return;
+  //       }
 
-//       const mappedChapters: Chapter[] = data.map((ch: any) => ({
-//         id: ch.id,
-//         title: {
-//           english: ch.title,
-//           hindi: ch.title,
-//         },
-//         description: {  
-//           english: ch.description,
-//           hindi: ch.description,
-//         },
-//       }));
+  //       const mappedChapters: Chapter[] = data.map((ch: any) => ({
+  //         id: ch.id,
+  //         title: {
+  //           english: ch.title,
+  //           hindi: ch.title,
+  //         },
+  //         description: {
+  //           english: ch.description,
+  //           hindi: ch.description,
+  //         },
+  //       }));
 
-//       setChapters(mappedChapters);
-//     } catch (error) {
-//       console.error("Failed to fetch chapters:", error);
-//     }
-//   };
+  //       setChapters(mappedChapters);
+  //     } catch (error) {
+  //       console.error("Failed to fetch chapters:", error);
+  //     }
+  //   };
 
-//   if (selectedSubjectLanguage) {
-//     fetchChapters();
-//   }
-// }, [selectedSubjectLanguage]);
+  //   if (selectedSubjectLanguage) {
+  //     fetchChapters();
+  //   }
+  // }, [selectedSubjectLanguage]);
 
-useEffect(() => {
-  if (step !== "chapter") return;
+  useEffect(() => {
+    if (step !== "chapter") return;
 
-  const subject =
-    selectedMode === "science"
-      ? selectedScienceCategory
-      : selectedSubjectLanguage;
+    const subject =
+      selectedMode === "science"
+        ? selectedScienceCategory
+        : selectedSubjectLanguage;
 
-  if (!subject) return;
+    if (!subject) return;
 
-  const fetchChapters = async () => {
-    try {
-      const params = new URLSearchParams();
-      const chapterClassLevel = selectedClass || effectiveClassLevel;
-      if (chapterClassLevel) {
-        params.set("classLevel", String(chapterClassLevel));
+    const fetchChapters = async () => {
+      try {
+        const params = new URLSearchParams();
+        const chapterClassLevel = selectedClass || effectiveClassLevel;
+        if (chapterClassLevel) {
+          params.set("classLevel", String(chapterClassLevel));
+        }
+        if (selectedBoard) {
+          params.set("board", selectedBoard);
+        }
+
+        const query = params.toString();
+        const endpoint = `/api/chapters/${encodeURIComponent(subject)}${query ? `?${query}` : ""}`;
+        const res = await fetch(endpoint);
+        const data = await res.json();
+
+        if (!Array.isArray(data)) {
+          console.error("API did not return array:", data);
+          return;
+        }
+
+        const mappedChapters = data.map((ch: any) => ({
+          id: ch.id,
+          title: ch.title,
+          description: ch.description,
+        }));
+
+        setChapters(mappedChapters);
+      } catch (error) {
+        console.error("Failed to fetch chapters:", error);
       }
-      if (selectedBoard) {
-        params.set("board", selectedBoard);
-      }
+    };
 
-      const query = params.toString();
-      const endpoint = `/api/chapters/${encodeURIComponent(subject)}${query ? `?${query}` : ""}`;
-      const res = await fetch(endpoint);
-      const data = await res.json();
-
-      if (!Array.isArray(data)) {
-        console.error("API did not return array:", data);
-        return;
-      }
-
-      const mappedChapters = data.map((ch: any) => ({
-        id: ch.id,
-        title: ch.title,
-        description: ch.description,
-      }));
-
-      setChapters(mappedChapters);
-    } catch (error) {
-      console.error("Failed to fetch chapters:", error);
-    }
-  };
-
-  fetchChapters();
-}, [step, selectedSubjectLanguage, selectedScienceCategory, selectedMode, selectedClass, selectedBoard]);
+    fetchChapters();
+  }, [
+    step,
+    selectedSubjectLanguage,
+    selectedScienceCategory,
+    selectedMode,
+    selectedClass,
+    selectedBoard,
+  ]);
 
   // 🔒 Save scroll position BEFORE step change
   useEffect(() => {
@@ -536,7 +593,6 @@ useEffect(() => {
     });
   };
 
-
   // Helper function to scroll to top smoothly
   // const ScrollRestoration = () => {
   //   setTimeout(() => {
@@ -551,42 +607,45 @@ useEffect(() => {
   //   } else {
   //     setStep("subject");
   //   }
-  //   // ScrollRestoration();  
+  //   // ScrollRestoration();
   // };
 
   const handleModeSelect = (mode: string) => {
-  const auth = getAuth();
-  const user = auth.currentUser;
+    const auth = getAuth();
+    const user = auth.currentUser;
 
-  // 🔒 Login required only for these
-  if (mode === "language" || mode === "science") {
-    if (!user) {
-      navigate("/login");
+    // 🔒 Login required only for these
+    if (mode === "language" || mode === "science") {
+      if (!user) {
+        navigate("/login");
+        return;
+      }
+    }
+
+    setSelectedMode(mode);
+
+    if (
+      (mode === "science" || mode === "language") &&
+      !studentProfileComplete
+    ) {
+      setStep("class");
       return;
     }
-  }
 
-  setSelectedMode(mode);
-
-  if ((mode === "science" || mode === "language") && !studentProfileComplete) {
-    setStep("class");
-    return;
-  }
-
-  if (mode === "custom") {
-    setStep("custom");
-  } else {
-    setStep("subject");
-  }
-};
+    if (mode === "custom") {
+      setStep("custom");
+    } else {
+      setStep("subject");
+    }
+  };
 
   const handleMediumSelect = (medium: "english" | "hindi") => {
-  setSelectedMedium(medium);
+    setSelectedMedium(medium);
   };
 
   const handleSubjectLanguageSelect = (language: string) => {
-  setSelectedSubjectLanguage(language);
-  setStep("class");
+    setSelectedSubjectLanguage(language);
+    setStep("class");
   };
 
   const handleScienceCategorySelect = (category: string) => {
@@ -652,12 +711,8 @@ useEffect(() => {
   //     .join(', ');
 
   const handleCustomTestGenerate = async () => {
-  // ✅ Validate first 3 required topics
-    if (
-      !customTopic1.trim() ||
-      !customTopic2.trim() ||
-      !customTopic3.trim()
-    ) {
+    // ✅ Validate first 3 required topics
+    if (!customTopic1.trim() || !customTopic2.trim() || !customTopic3.trim()) {
       toast({
         title: t("required_topics_missing_title"),
         description: t("required_topics_missing_desc"),
@@ -667,7 +722,9 @@ useEffect(() => {
     }
 
     const subject =
-      selectedMode === "science" ? selectedScienceCategory : selectedSubjectLanguage;
+      selectedMode === "science"
+        ? selectedScienceCategory
+        : selectedSubjectLanguage;
 
     const topicList = [
       customTopic1,
@@ -697,39 +754,44 @@ useEffect(() => {
 
     const topics = topicList.join(", ");
 
-
     try {
       setIsGeneratingTest(true);
       // Generate test via API
-      const response = await apiRequest("POST", "/api/student/generate-custom-test", {
-        subject,
-        classLevel: effectiveClassLevel,
-        difficulty: selectedDifficulty,
-        syllabus: topics,
-        numQuestions: selectedTestLength,
-        subjectLanguage: selectedSubjectLanguage,
-        scienceCategory: selectedScienceCategory,
-        medium: selectedMedium,
-        testLanguage: selectedMedium,
-        testType: selectedTestType === "mcq-only" ? "mcq" : "mixed",
-        gptModel: selectedGptModel,
-        board: selectedBoard,
-        mode: selectedMode,
-        userId: currentUser?.uid,
-        studentId: currentUser?.uid,
-      });
+      const response = await apiRequest(
+        "POST",
+        "/api/student/generate-custom-test",
+        {
+          subject,
+          classLevel: effectiveClassLevel,
+          difficulty: selectedDifficulty,
+          syllabus: topics,
+          numQuestions: selectedTestLength,
+          subjectLanguage: selectedSubjectLanguage,
+          scienceCategory: selectedScienceCategory,
+          medium: selectedMedium,
+          testLanguage: selectedMedium,
+          testType: selectedTestType === "mcq-only" ? "mcq" : "mixed",
+          gptModel: selectedGptModel,
+          board: selectedBoard,
+          mode: selectedMode,
+          userId: currentUser?.uid,
+          studentId: currentUser?.uid,
+        },
+      );
 
       const data = await response.json();
 
       // Navigate to test page with generated questions
-      navigate('/test', {
+      navigate("/test", {
         state: {
           config: {
             mode: "custom-student",
             language: selectedMedium,
             testLanguage: selectedMedium,
-            subjectLanguage: selectedMode === "science" ? undefined : selectedSubjectLanguage,
-            scienceCategory: selectedMode === "science" ? selectedScienceCategory : undefined,
+            subjectLanguage:
+              selectedMode === "science" ? undefined : selectedSubjectLanguage,
+            scienceCategory:
+              selectedMode === "science" ? selectedScienceCategory : undefined,
             class: effectiveClassLevel,
             difficulty: selectedDifficulty,
             testType: selectedTestType,
@@ -737,8 +799,8 @@ useEffect(() => {
             chapter: 0,
             customTestId: data.testId,
             customQuestions: data.questions,
-          }
-        }
+          },
+        },
       });
 
       toast({
@@ -759,21 +821,23 @@ useEffect(() => {
   };
 
   const handleChapterSelect = (chapterId: number) => {
-    navigate('/test', {
+    navigate("/test", {
       state: {
         config: {
           mode: selectedMode,
           language: preDefinedChapterMedium,
           testLanguage: preDefinedChapterMedium,
-          subjectLanguage: selectedMode === "science" ? undefined : selectedSubjectLanguage,
-          scienceCategory: selectedMode === "science" ? selectedScienceCategory : undefined,
+          subjectLanguage:
+            selectedMode === "science" ? undefined : selectedSubjectLanguage,
+          scienceCategory:
+            selectedMode === "science" ? selectedScienceCategory : undefined,
           class: effectiveClassLevel,
           difficulty: selectedDifficulty,
           testType: selectedTestType,
           testLength: selectedTestLength,
           chapter: chapterId,
-        }
-      }
+        },
+      },
     });
   };
 
@@ -811,93 +875,104 @@ useEffect(() => {
   const preDefinedChapterMedium =
     selectedMode === "science" && selectedScienceCategory === "school_hindi"
       ? "hindi"
-      : selectedMode === "science" && selectedScienceCategory === "school_english"
+      : selectedMode === "science" &&
+          selectedScienceCategory === "school_english"
         ? "english"
         : selectedMedium;
-  const configuredSubjectLabel = selectedMode === "science"
-    ? t(scienceSubjectLabelKey)
-    : selectedMode === "language"
-      ? t(`subject_${selectedSubjectLanguage}`)
-      : "";
+  const configuredSubjectLabel =
+    selectedMode === "science"
+      ? t(scienceSubjectLabelKey)
+      : selectedMode === "language"
+        ? t(`subject_${selectedSubjectLanguage}`)
+        : "";
 
   const scienceCategoryOptions =
     effectiveClassLevel >= 9
       ? {
           physics: {
             icon: Atom,
-            color: "bg-blue-50 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400",
+            color:
+              "bg-blue-50 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400",
             label: t("subject_physics"),
           },
           chemistry: {
             icon: Beaker,
-            color: "bg-green-50 dark:bg-green-950/20 text-green-600 dark:text-green-400",
+            color:
+              "bg-green-50 dark:bg-green-950/20 text-green-600 dark:text-green-400",
             label: t("subject_chemistry"),
           },
           biology: {
             icon: Dna,
-            color: "bg-purple-50 dark:bg-purple-950/20 text-purple-600 dark:text-purple-400",
+            color:
+              "bg-purple-50 dark:bg-purple-950/20 text-purple-600 dark:text-purple-400",
             label: t("subject_biology"),
           },
           general: {
             icon: Zap,
-            color: "bg-orange-50 dark:bg-orange-950/20 text-orange-600 dark:text-orange-400",
+            color:
+              "bg-orange-50 dark:bg-orange-950/20 text-orange-600 dark:text-orange-400",
             label: t("subject_general_science"),
           },
         }
       : {
           school_english: {
             icon: BookOpen,
-            color: "bg-blue-50 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400",
+            color:
+              "bg-blue-50 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400",
             label: t("subject_english"),
           },
           school_hindi: {
             icon: Book,
-            color: "bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400",
+            color:
+              "bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400",
             label: t("subject_hindi"),
           },
           school_mathematics: {
             icon: Library,
-            color: "bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400",
+            color:
+              "bg-emerald-50 dark:bg-emerald-950/20 text-emerald-600 dark:text-emerald-400",
             label: t("subject_mathematics"),
           },
           school_science: {
             icon: Atom,
-            color: "bg-cyan-50 dark:bg-cyan-950/20 text-cyan-600 dark:text-cyan-400",
+            color:
+              "bg-cyan-50 dark:bg-cyan-950/20 text-cyan-600 dark:text-cyan-400",
             label: t("subject_science"),
           },
           school_social_science: {
             icon: ScrollText,
-            color: "bg-violet-50 dark:bg-violet-950/20 text-violet-600 dark:text-violet-400",
+            color:
+              "bg-violet-50 dark:bg-violet-950/20 text-violet-600 dark:text-violet-400",
             label: t("subject_social_science"),
           },
           school_computer: {
             icon: Settings2,
-            color: "bg-slate-50 dark:bg-slate-950/20 text-slate-600 dark:text-slate-400",
+            color:
+              "bg-slate-50 dark:bg-slate-950/20 text-slate-600 dark:text-slate-400",
             label: t("subject_computer"),
           },
         };
 
   return (
-
     //<AnimatedBackground />
 
     <div className="min-h-screen relative overflow-hidden">
       {/* Decorative background shapes */}
       {/* <div className="absolute inset-0 overflow-hidden pointer-events-none"> */}
-        {/* <div className="absolute inset-0 overflow-hidden pointer-events-none z-10"> */}
+      {/* <div className="absolute inset-0 overflow-hidden pointer-events-none z-10"> */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-      <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2"></div>
+        <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2"></div>
         <div className="absolute bottom-0 left-0 w-96 h-96 bg-accent/5 rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2"></div>
         <div className="absolute top-1/2 left-1/2 w-96 h-96 bg-secondary/5 rounded-full blur-3xl transform -translate-x-1/2 -translate-y-1/2"></div>
       </div>
 
       {/* Hero Header - Premium Design */}
-       <div className="relative bg-gradient-to-br from-blue-600 via-purple-600 to-blue-700 dark:from-gray-900 dark:via-gray-800 dark:to-black overflow-hidden">
-      {/* <div className="relative overflow-hidden"> */}
-       {/* <div className="relative overflow-hidden z-10 min-h-[600px]"> */}
+      <div className="relative bg-gradient-to-br from-blue-600 via-purple-600 to-blue-700 dark:from-gray-900 dark:via-gray-800 dark:to-black overflow-hidden">
+        {/* <div className="relative overflow-hidden"> */}
+        {/* <div className="relative overflow-hidden z-10 min-h-[600px]"> */}
 
         {/* Particles Background */}
-         <div className="absolute inset-0 z-0 pointer-events-none opacity-60">
+        <div className="absolute inset-0 z-0 pointer-events-none opacity-60">
           {/* <AnimatedBackground /> */}
         </div>
         {/* Animated background shapes */}
@@ -908,28 +983,27 @@ useEffect(() => {
 
         <div className="relative z-10 container mx-auto px-4 sm:px-6 py-6 sm:py-8 lg:py-12 max-w-7xl">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-
             {/* Left Content */}
-            <div className={`text-white ${isHindi ? "space-y-3 sm:space-y-4" : "space-y-6 sm:space-y-8"}`}>
-
+            <div
+              className={`text-white ${isHindi ? "space-y-3 sm:space-y-4" : "space-y-6 sm:space-y-8"}`}
+            >
               <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/20 backdrop-blur-sm rounded-full border border-white/30">
                 <GraduationCap className="w-5 h-5" />
-                <span className="text-sm font-semibold">{t("ai_platform")}</span>
+                <span className="text-sm font-semibold">
+                  {t("ai_platform")}
+                </span>
               </div>
 
               {/* <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold leading-tight tracking-tight"> */}
-                <h1
-                  className={`font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent
+              <h1
+                className={`font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent
                   ${
                     isHindi
                       ? "mb-1 text-3xl sm:text-4xl lg:text-5xl leading-[0.9] tracking-tight"
                       : "mb-6 text-4xl sm:text-5xl lg:text-6xl leading-[1.1] tracking-tight"
                   }`}
-                >
-
-                <span className="block text-white">
-                  {t("hero_smart")}
-                </span>
+              >
+                <span className="block text-white">{t("hero_smart")}</span>
 
                 <span className="block bg-gradient-to-r from-cyan-300 to-purple-300 bg-clip-text text-transparent">
                   {t("hero_ai_practice")}
@@ -938,7 +1012,6 @@ useEffect(() => {
                 <span className="block text-purple-200">
                   {t("hero_students")}
                 </span>
-
               </h1>
 
               <p className="text-base sm:text-lg text-white/90 max-w-xl">
@@ -946,76 +1019,83 @@ useEffect(() => {
               </p>
 
               <div className="flex flex-wrap gap-3">
-
-                <Badge variant="secondary" className="text-sm font-semibold bg-white/20 text-white border-white/30 hover:bg-white/30">
+                <Badge
+                  variant="secondary"
+                  className="text-sm font-semibold bg-white/20 text-white border-white/30 hover:bg-white/30"
+                >
                   ✓ {t("six_languages")}
                 </Badge>
 
-                <Badge variant="secondary" className="text-sm font-semibold bg-white/20 text-white border-white/30 hover:bg-white/30">
+                <Badge
+                  variant="secondary"
+                  className="text-sm font-semibold bg-white/20 text-white border-white/30 hover:bg-white/30"
+                >
                   ✓ {t("four_subjects")}
                 </Badge>
 
-                <Badge variant="secondary" className="text-sm font-semibold bg-white/20 text-white border-white/30 hover:bg-white/30">
+                <Badge
+                  variant="secondary"
+                  className="text-sm font-semibold bg-white/20 text-white border-white/30 hover:bg-white/30"
+                >
                   ✓ {t("free_until")}
                 </Badge>
-
               </div>
 
               <div className="flex flex-col sm:flex-row gap-4 pt-4">
-
-                <Button 
+                <Button
                   onClick={() => handleModeSelect("language")}
                   className="bg-white text-blue-600 hover:bg-blue-50 font-bold py-4 px-6 text-base sm:text-lg rounded-lg transition-all transform hover:scale-105"
                 >
                   {t("start_learning")}
                 </Button>
 
-                <Button 
+                <Button
                   variant="outline"
                   onClick={() => navigate("/features")}
                   className="border-white text-white hover:bg-white/10 font-bold py-4 px-6 text-base sm:text-lg rounded-lg"
                 >
                   {t("explore_features")}
                 </Button>
-
               </div>
-
             </div>
-
 
             {/* Right Stats */}
             <div className="hidden lg:grid grid-cols-2 gap-6">
-
               <Card className="bg-white/10 backdrop-blur-sm border-white/20 p-5 text-white text-center hover:bg-white/20 transition">
                 <Sparkles className="w-9 h-9 mx-auto mb-2 text-yellow-300" />
                 <p className="text-2xl font-semibold">10,000+</p>
-                <p className="text-white/80 text-sm sm:text-base">{t("ai_questions")}</p>
+                <p className="text-white/80 text-sm sm:text-base">
+                  {t("ai_questions")}
+                </p>
               </Card>
 
               <Card className="bg-white/10 backdrop-blur-sm border-white/20 p-5 text-white text-center hover:bg-white/20 transition">
                 <Trophy className="w-9 h-9 mx-auto mb-2 text-orange-300" />
                 <p className="text-2xl font-semibold">5,000+</p>
-                <p className="text-white/80 text-sm sm:text-base">{t("active_students")}</p>
+                <p className="text-white/80 text-sm sm:text-base">
+                  {t("active_students")}
+                </p>
               </Card>
 
               <Card className="bg-white/10 backdrop-blur-sm border-white/20 p-5 text-white text-center hover:bg-white/20 transition">
                 <BookOpen className="w-9 h-9 mx-auto mb-2 text-green-300" />
                 <p className="text-2xl font-semibold">150+</p>
-                <p className="text-white/80 text-sm sm:text-base">{t("chapters_topics")}</p>
+                <p className="text-white/80 text-sm sm:text-base">
+                  {t("chapters_topics")}
+                </p>
               </Card>
 
               <Card className="bg-white/10 backdrop-blur-sm border-white/20 p-5 text-white text-center hover:bg-white/20 transition">
                 <Zap className="w-9 h-9 mx-auto mb-2 text-blue-300" />
                 <p className="text-2xl font-semibold">{t("realtime")}</p>
-                <p className="text-white/80 text-sm sm:text-base">{t("ai_feedback")}</p>
+                <p className="text-white/80 text-sm sm:text-base">
+                  {t("ai_feedback")}
+                </p>
               </Card>
-
             </div>
-
-          </div>
           </div>
         </div>
-
+      </div>
 
       {/* <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 max-w-6xl" data-section="mode-selection"> */}
       <div
@@ -1043,7 +1123,7 @@ useEffect(() => {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-6 max-w-5xl mx-auto">
-                <Card 
+                <Card
                   className="
                     p-8 text-center cursor-pointer transition-all rounded-2xl
                     border duration-300
@@ -1062,7 +1142,6 @@ useEffect(() => {
                     hover:shadow-[0_0_40px_rgba(55,97,186,0.55)]
                     dark:hover:shadow-[0_0_45px_rgba(55,97,186,0.8)]
                   "
-
                   onClick={() => {
                     const auth = getAuth();
                     if (!auth.currentUser) {
@@ -1095,8 +1174,7 @@ useEffect(() => {
                   </Badge>
                 </Card>
 
-
-                <Card 
+                <Card
                   className="
                     p-8 text-center cursor-pointer transition-all rounded-2xl
                     border-2
@@ -1124,8 +1202,6 @@ useEffect(() => {
 
                     duration-300
                   "
-
-
                   onClick={() => {
                     const auth = getAuth();
                     if (!auth.currentUser) {
@@ -1157,8 +1233,7 @@ useEffect(() => {
                   </Badge>
                 </Card>
 
-
-                <Card 
+                <Card
                   className="
                     p-8 text-center cursor-pointer transition-all rounded-2xl
                     border duration-300
@@ -1180,7 +1255,6 @@ useEffect(() => {
                     hover:shadow-[0_0_40px_rgba(128,0,128,0.55)]
                     dark:hover:shadow-[0_0_45px_rgba(160,32,240,0.8)]
                   "
-
                   onClick={() => handleModeSelect("custom")}
                   data-testid="card-mode-custom"
                 >
@@ -1193,9 +1267,7 @@ useEffect(() => {
                   </p>
                   <Badge variant="secondary" className="mt-4 text-base">Teacher/Student</Badge> */}
 
-                  <h3 className="text-xl font-bold mb-2">
-                    {t("custom_mcq")}
-                  </h3>
+                  <h3 className="text-xl font-bold mb-2">{t("custom_mcq")}</h3>
 
                   <p className="text-base text-muted-foreground">
                     {t("custom_mcq_desc")}
@@ -1204,11 +1276,9 @@ useEffect(() => {
                   <Badge variant="secondary" className="mt-4 text-base">
                     {t("teacher_student")}
                   </Badge>
-
                 </Card>
 
-
-                <Card 
+                <Card
                   className="
                     p-8 text-center cursor-pointer transition-all rounded-2xl
                     border-2
@@ -1235,7 +1305,6 @@ useEffect(() => {
 
                     duration-300
                   "
-
                   onClick={() => {
                     const auth = getAuth();
                     if (!auth.currentUser) {
@@ -1255,7 +1324,7 @@ useEffect(() => {
                   </p>
                   <Badge variant="secondary" className="mt-4 text-base">Upload & Evaluate</Badge>
                 </Card> */}
-                  <h3 className="text-xl font-bold mb-2" >
+                  <h3 className="text-xl font-bold mb-2">
                     {t("answer_sheet")}
                   </h3>
 
@@ -1266,7 +1335,7 @@ useEffect(() => {
                   <Badge variant="secondary" className="mt-4 text-base">
                     {t("upload_evaluate")}
                   </Badge>
-                  </Card>
+                </Card>
               </div>
             </div>
 
@@ -1290,7 +1359,11 @@ useEffect(() => {
         {step === "custom" && (
           <div className="space-y-6 sm:space-y-8">
             <div className="text-center mb-8">
-              <Button variant="outline"type="button" onClick={handleBack} className="
+              <Button
+                variant="outline"
+                type="button"
+                onClick={handleBack}
+                className="
                         group flex items-center gap-2
                         rounded-full px-4 py-2
                         bg-white dark:bg-gray-900
@@ -1299,7 +1372,8 @@ useEffect(() => {
                         transition-all duration-200
                         hover:shadow-xl hover:scale-[1.03]
                         active:scale-[0.96]
-                      ">
+                      "
+              >
                 <span className="transition-transform duration-200 group-hover:-translate-x-1">
                   ←
                 </span>
@@ -1324,7 +1398,9 @@ useEffect(() => {
                   <div className="mb-4 inline-flex rounded-full bg-primary/10 p-4">
                     <GraduationCap className="h-12 w-12 text-primary" />
                   </div>
-                  <h3 className="mb-2 text-xl font-bold">{t("teacher_dashboard")}</h3>
+                  <h3 className="mb-2 text-xl font-bold">
+                    {t("teacher_dashboard")}
+                  </h3>
                   <p className="text-base text-muted-foreground">
                     {t("teacher_dashboard_signed_in")}
                   </p>
@@ -1388,7 +1464,11 @@ useEffect(() => {
 
         {step === "subject" && selectedMode === "language" && (
           <div className="space-y-6 sm:space-y-8">
-            <Button variant="outline"type="button" onClick={handleBack} className="
+            <Button
+              variant="outline"
+              type="button"
+              onClick={handleBack}
+              className="
                         group flex items-center gap-2
                         rounded-full px-4 py-2
                         bg-white dark:bg-gray-900
@@ -1397,12 +1477,13 @@ useEffect(() => {
                         transition-all duration-200
                         hover:shadow-xl hover:scale-[1.03]
                         active:scale-[0.96]
-                      ">
-                <span className="transition-transform duration-200 group-hover:-translate-x-1">
-                  ←
-                </span>
+                      "
+            >
+              <span className="transition-transform duration-200 group-hover:-translate-x-1">
+                ←
+              </span>
               <span>{t("back")}</span>
-              </Button>
+            </Button>
             {/* Features Banner */}
             {/* <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
               <Card className="p-4 sm:p-5 text-center hover-elevate">
@@ -1435,17 +1516,17 @@ useEffect(() => {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
               {/* Blue Card */}
-              <Card className="
+              <Card
+                className="
                 p-4 sm:p-5 text-center rounded-2xl
                 bg-blue-700 dark:bg-blue-800
                 text-white
-              ">
+              "
+              >
                 <div className="inline-flex p-2 sm:p-3 bg-blue-600/30 dark:bg-blue-500/50 rounded-lg mb-2">
                   <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                 </div>
-                <h3 className="font-semibold text-base">
-                  {t("aligned")}
-                </h3>
+                <h3 className="font-semibold text-base">{t("aligned")}</h3>
 
                 <p className="text-base text-white/80 mt-1">
                   {t("aligned_desc")}
@@ -1453,17 +1534,17 @@ useEffect(() => {
               </Card>
 
               {/* Green Card */}
-              <Card className="
+              <Card
+                className="
                 p-4 sm:p-5 text-center rounded-2xl
                 bg-green-700 dark:bg-green-800
                 text-white
-              ">
+              "
+              >
                 <div className="inline-flex p-2 sm:p-3 bg-green-600/30 dark:bg-green-500/50 rounded-lg mb-2">
                   <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                 </div>
-                <h3 className="font-semibold text-base">
-                  {t("ai_powered")}
-                </h3>
+                <h3 className="font-semibold text-base">{t("ai_powered")}</h3>
 
                 <p className="text-base text-white/80 mt-1">
                   {t("ai_powered_desc")}
@@ -1471,11 +1552,13 @@ useEffect(() => {
               </Card>
 
               {/* Purple Card */}
-              <Card className="
+              <Card
+                className="
                 p-4 sm:p-5 text-center rounded-2xl
                 bg-purple-700 dark:bg-purple-800
                 text-white
-              ">
+              "
+              >
                 <div className="inline-flex p-2 sm:p-3 bg-purple-600/30 dark:bg-purple-500/50 rounded-lg mb-2">
                   <Trophy className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                 </div>
@@ -1488,7 +1571,6 @@ useEffect(() => {
                 </p>
               </Card>
             </div>
-
 
             {/* Language Selection */}
             <div className="space-y-4">
@@ -1503,63 +1585,69 @@ useEffect(() => {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-              {availableLanguageSubjects.map((subjectKey: string) => {
-                const subjectOptions: Record<
-                  string,
-                  {
-                    icon: typeof BookOpen;
-                    color: string;
-                    label: string;
-                  }
-                > = {
-                  french: {
-                    icon: BookOpen,
-                    color: "bg-pink-50 dark:bg-pink-950/20 text-pink-600 dark:text-pink-400",
-                    label: t("subject_french"),
-                  },
-                  german: {
-                    icon: Languages,
-                    color: "bg-green-50 dark:bg-green-950/20 text-green-600 dark:text-green-400",
-                    label: t("subject_german"),
-                  },
-                  spanish: {
-                    icon: Sparkles,
-                    color: "bg-orange-50 dark:bg-orange-950/20 text-orange-600 dark:text-orange-400",
-                    label: t("subject_spanish"),
-                  },
-                  hindi: {
-                    icon: Book,
-                    color: "bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400",
-                    label: t("subject_hindi"),
-                  },
-                  marathi: {
-                    icon: Library,
-                    color: "bg-purple-50 dark:bg-purple-950/20 text-purple-600 dark:text-purple-400",
-                    label: t("subject_marathi"),
-                  },
-                  kannada: {
-                    icon: ScrollText,
-                    color: "bg-blue-50 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400",
-                    label: t("subject_kannada"),
-                  },
-                };
+                {availableLanguageSubjects.map((subjectKey: string) => {
+                  const subjectOptions: Record<
+                    string,
+                    {
+                      icon: typeof BookOpen;
+                      color: string;
+                      label: string;
+                    }
+                  > = {
+                    french: {
+                      icon: BookOpen,
+                      color:
+                        "bg-pink-50 dark:bg-pink-950/20 text-pink-600 dark:text-pink-400",
+                      label: t("subject_french"),
+                    },
+                    german: {
+                      icon: Languages,
+                      color:
+                        "bg-green-50 dark:bg-green-950/20 text-green-600 dark:text-green-400",
+                      label: t("subject_german"),
+                    },
+                    spanish: {
+                      icon: Sparkles,
+                      color:
+                        "bg-orange-50 dark:bg-orange-950/20 text-orange-600 dark:text-orange-400",
+                      label: t("subject_spanish"),
+                    },
+                    hindi: {
+                      icon: Book,
+                      color:
+                        "bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400",
+                      label: t("subject_hindi"),
+                    },
+                    marathi: {
+                      icon: Library,
+                      color:
+                        "bg-purple-50 dark:bg-purple-950/20 text-purple-600 dark:text-purple-400",
+                      label: t("subject_marathi"),
+                    },
+                    kannada: {
+                      icon: ScrollText,
+                      color:
+                        "bg-blue-50 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400",
+                      label: t("subject_kannada"),
+                    },
+                  };
 
-                const option = subjectOptions[subjectKey];
-                if (!option) return null;
+                  const option = subjectOptions[subjectKey];
+                  if (!option) return null;
 
-                const Icon = option.icon;
+                  const Icon = option.icon;
 
-                return (
-                  <LanguageCard
-                    key={subjectKey}
-                    language={option.label}
-                    icon={Icon}
-                    color={option.color}
-                    onClick={() => handleSubjectLanguageSelect(subjectKey)}
-                  />
-                );
-              })}
-            </div>
+                  return (
+                    <LanguageCard
+                      key={subjectKey}
+                      language={option.label}
+                      icon={Icon}
+                      color={option.color}
+                      onClick={() => handleSubjectLanguageSelect(subjectKey)}
+                    />
+                  );
+                })}
+              </div>
             </div>
           </div>
         )}
@@ -1567,7 +1655,11 @@ useEffect(() => {
         {step === "subject" && selectedMode === "science" && (
           <div className="space-y-6 sm:space-y-8">
             <div className="flex items-center gap-3 sm:gap-4 mb-6">
-              <Button variant="outline"type="button" onClick={handleBack} className="
+              <Button
+                variant="outline"
+                type="button"
+                onClick={handleBack}
+                className="
                         group flex items-center gap-2
                         rounded-full px-4 py-2
                         bg-white dark:bg-gray-900
@@ -1576,7 +1668,8 @@ useEffect(() => {
                         transition-all duration-200
                         hover:shadow-xl hover:scale-[1.03]
                         active:scale-[0.96]
-                      ">
+                      "
+              >
                 <span className="transition-transform duration-200 group-hover:-translate-x-1">
                   ←
                 </span>
@@ -1606,7 +1699,10 @@ useEffect(() => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                 {availableScienceCategories.map((categoryKey: string) => {
-                  const option = scienceCategoryOptions[categoryKey as keyof typeof scienceCategoryOptions];
+                  const option =
+                    scienceCategoryOptions[
+                      categoryKey as keyof typeof scienceCategoryOptions
+                    ];
                   if (!option) return null;
                   const Icon = option.icon;
 
@@ -1656,8 +1752,12 @@ useEffect(() => {
  */}
         {step === "class" && (
           <div className="space-y-6 max-w-3xl mx-auto">
-              <div className="flex items-center gap-3 sm:gap-4 mb-6">
-                <Button variant="outline" type="button" onClick={handleBack} className="
+            <div className="flex items-center gap-3 sm:gap-4 mb-6">
+              <Button
+                variant="outline"
+                type="button"
+                onClick={handleBack}
+                className="
                         group flex items-center gap-2
                         rounded-full px-4 py-2
                         bg-white dark:bg-gray-900
@@ -1666,7 +1766,8 @@ useEffect(() => {
                         transition-all duration-200
                         hover:shadow-xl hover:scale-[1.03]
                         active:scale-[0.96]
-                      ">
+                      "
+              >
                 <span className="transition-transform duration-200 group-hover:-translate-x-1">
                   ←
                 </span>
@@ -1675,13 +1776,15 @@ useEffect(() => {
               <div>
                 <h2 className="text-xl sm:text-2xl font-bold capitalize">
                   {studentProfileComplete
-                    ? (selectedMode === "science"
-                        ? configuredSubjectLabel
-                        : t(`subject_${selectedSubjectLanguage}`))
+                    ? selectedMode === "science"
+                      ? configuredSubjectLabel
+                      : t(`subject_${selectedSubjectLanguage}`)
                     : t("edit_profile")}
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  {studentProfileComplete ? t("step_1_4") : t("complete_profile_to_continue")}
+                  {studentProfileComplete
+                    ? t("step_1_4")
+                    : t("complete_profile_to_continue")}
                 </p>
               </div>
             </div>
@@ -1703,7 +1806,9 @@ useEffect(() => {
                   </p>
                   <div className="mt-4 flex flex-col gap-4 sm:flex-row">
                     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-950 flex-1">
-                      <p className="text-sm text-muted-foreground">{t("class")}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {t("class")}
+                      </p>
                       <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-indigo-100 px-3 py-2 text-2xl font-semibold text-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200">
                         {t("class")} {selectedClass}
                         <span className="rounded-full bg-indigo-500 px-2 py-1 text-xs font-semibold text-white">
@@ -1712,12 +1817,20 @@ useEffect(() => {
                       </p>
                     </div>
                     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-950 flex-1">
-                      <p className="text-sm text-muted-foreground">{t("education_board")}</p>
-                      <p className="mt-2 text-2xl font-semibold">{selectedBoard}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {t("education_board")}
+                      </p>
+                      <p className="mt-2 text-2xl font-semibold">
+                        {selectedBoard}
+                      </p>
                     </div>
                   </div>
                 </div>
-                <Button onClick={() => setStep("difficulty")} className="w-full" size="lg">
+                <Button
+                  onClick={() => setStep("difficulty")}
+                  className="w-full"
+                  size="lg"
+                >
                   {t("continue")}
                 </Button>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
@@ -1778,7 +1891,6 @@ useEffect(() => {
           </div>
         )}
 
-
         {/* {step === "difficulty" && (
           <div className="space-y-6 max-w-3xl mx-auto">
             <div className="flex items-center gap-3 sm:gap-4 mb-6">
@@ -1809,7 +1921,11 @@ useEffect(() => {
         {step === "difficulty" && (
           <div className="space-y-6 max-w-3xl mx-auto">
             <div className="flex items-center gap-3 sm:gap-4 mb-6">
-              <Button variant="outline"type="button" onClick={handleBack} className="
+              <Button
+                variant="outline"
+                type="button"
+                onClick={handleBack}
+                className="
                         group flex items-center gap-2
                         rounded-full px-4 py-2
                         bg-white dark:bg-gray-900
@@ -1818,7 +1934,8 @@ useEffect(() => {
                         transition-all duration-200
                         hover:shadow-xl hover:scale-[1.03]
                         active:scale-[0.96]
-                      ">
+                      "
+              >
                 <span className="transition-transform duration-200 group-hover:-translate-x-1">
                   ←
                 </span>
@@ -1834,9 +1951,24 @@ useEffect(() => {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {[
-            { label: t("difficulty_easy"), value: "easy", light: "from-green-400 to-green-200", dark: "from-green-700 to-green-500" },
-            { label: t("difficulty_medium"), value: "medium", light: "from-yellow-400 to-yellow-200", dark: "from-yellow-700 to-yellow-500" },
-            { label: t("difficulty_hard"), value: "hard", light: "from-red-400 to-red-200", dark: "from-red-700 to-red-500" },
+                {
+                  label: t("difficulty_easy"),
+                  value: "easy",
+                  light: "from-green-400 to-green-200",
+                  dark: "from-green-700 to-green-500",
+                },
+                {
+                  label: t("difficulty_medium"),
+                  value: "medium",
+                  light: "from-yellow-400 to-yellow-200",
+                  dark: "from-yellow-700 to-yellow-500",
+                },
+                {
+                  label: t("difficulty_hard"),
+                  value: "hard",
+                  light: "from-red-400 to-red-200",
+                  dark: "from-red-700 to-red-500",
+                },
               ].map((item) => (
                 <div
                   key={item.value}
@@ -1856,8 +1988,6 @@ useEffect(() => {
             </div>
           </div>
         )}
-
-
 
         {/* {step === "testType" && (
           <div className="space-y-6 max-w-3xl mx-auto">
@@ -1959,7 +2089,11 @@ useEffect(() => {
         {step === "testType" && (
           <div className="space-y-6 max-w-3xl mx-auto">
             <div className="flex items-center gap-3 sm:gap-4 mb-6">
-              <Button variant="outline"type="button" onClick={handleBack} className="
+              <Button
+                variant="outline"
+                type="button"
+                onClick={handleBack}
+                className="
                         group flex items-center gap-2
                         rounded-full px-4 py-2
                         bg-white dark:bg-gray-900
@@ -1968,7 +2102,8 @@ useEffect(() => {
                         transition-all duration-200
                         hover:shadow-xl hover:scale-[1.03]
                         active:scale-[0.96]
-                      ">
+                      "
+              >
                 <span className="transition-transform duration-200 group-hover:-translate-x-1">
                   ←
                 </span>
@@ -1982,38 +2117,46 @@ useEffect(() => {
               </div>
             </div>
 
-            <Card  className="
+            <Card
+              className="
                 p-4 sm:p-6 
                 bg-[hsl(200.49deg_56.52%_80.08%)]     /* Light mode */
                 dark:bg-[hsl(200.49deg_56.52%_30%)]   /* Dark mode */
                 transition-colors
-              ">
+              "
+            >
               <h2 className="text-lg sm:text-xl font-semibold mb-4 sm:mb-6">
                 {t("select_test_type")}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {[
-            {
-              id: "mixed",
-              title: t("test_type_mixed_title"),
-              description: t("test_type_mixed_desc"),
-              extra: t("test_type_mixed_extra"),
-              bgColor: "bg-[rgb(241,234,164)] dark:bg-[rgb(126,43,17)]",
-              icon: <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 text-yellow-600 dark:text-yellow-400" />,
-            },
-            {
-              id: "mcq-only",
-              title: t("test_type_mcq_title"),
-              description: t("test_type_mcq_desc"),
-              extra: t("test_type_mcq_extra"),
-              bgColor: "bg-[rgb(247,207,207)] dark:bg-[rgb(160,88,65)]",
-              icon: <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-red-600 dark:text-red-400" />,
-            },
+                  {
+                    id: "mixed",
+                    title: t("test_type_mixed_title"),
+                    description: t("test_type_mixed_desc"),
+                    extra: t("test_type_mixed_extra"),
+                    bgColor: "bg-[rgb(241,234,164)] dark:bg-[rgb(126,43,17)]",
+                    icon: (
+                      <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 text-yellow-600 dark:text-yellow-400" />
+                    ),
+                  },
+                  {
+                    id: "mcq-only",
+                    title: t("test_type_mcq_title"),
+                    description: t("test_type_mcq_desc"),
+                    extra: t("test_type_mcq_extra"),
+                    bgColor: "bg-[rgb(247,207,207)] dark:bg-[rgb(160,88,65)]",
+                    icon: (
+                      <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-red-600 dark:text-red-400" />
+                    ),
+                  },
                 ].map((test) => (
                   <Card
                     key={test.id}
                     className={`p-5 sm:p-6 cursor-pointer transition-all border hover:shadow-lg hover:scale-105 ${test.bgColor} ${
-                      selectedTestType === test.id ? "border-primary " : "border-border"
+                      selectedTestType === test.id
+                        ? "border-primary "
+                        : "border-border"
                     }`}
                     onClick={() => handleTestTypeSelect(test.id)}
                     data-testid={`card-test-type-${test.id}`}
@@ -2040,9 +2183,15 @@ useEffect(() => {
                         )}
                       </div>
                       <div>
-                        <h3 className="font-semibold text-lg mb-1">{t(test.title)}</h3>
-                        <p className="text-base text-muted-foreground">{t(test.description)}</p>
-                        <p className="text-sm text-muted-foreground mt-2">{t(test.extra)}</p>
+                        <h3 className="font-semibold text-lg mb-1">
+                          {t(test.title)}
+                        </h3>
+                        <p className="text-base text-muted-foreground">
+                          {t(test.description)}
+                        </p>
+                        <p className="text-sm text-muted-foreground mt-2">
+                          {t(test.extra)}
+                        </p>
                       </div>
                     </div>
                   </Card>
@@ -2051,8 +2200,6 @@ useEffect(() => {
             </Card>
           </div>
         )}
-
-
 
         {/* {step === "testLength" && (
           <div className="space-y-6 max-w-4xl mx-auto">
@@ -2121,11 +2268,14 @@ useEffect(() => {
           </div>
         )} */}
 
-
         {step === "testLength" && (
           <div className="space-y-6 max-w-4xl mx-auto">
             <div className="flex items-center gap-3 sm:gap-4 mb-6">
-              <Button variant="outline"type="button" onClick={handleBack} className="
+              <Button
+                variant="outline"
+                type="button"
+                onClick={handleBack}
+                className="
                         group flex items-center gap-2
                         rounded-full px-4 py-2
                         bg-white dark:bg-gray-900
@@ -2134,7 +2284,8 @@ useEffect(() => {
                         transition-all duration-200
                         hover:shadow-xl hover:scale-[1.03]
                         active:scale-[0.96]
-                      ">
+                      "
+              >
                 <span className="transition-transform duration-200 group-hover:-translate-x-1">
                   ←
                 </span>
@@ -2142,46 +2293,50 @@ useEffect(() => {
               </Button>
               <div>
                 <h2 className="text-lg sm:text-xl md:text-2xl font-bold capitalize">
-                  {configuredSubjectLabel} - {t("class")} {selectedClass} - {t(`difficulty_${selectedDifficulty}`)} - {selectedTestType === "mcq-only" ? t("test_type_mcq_short") : t("test_type_mixed_short")}
+                  {configuredSubjectLabel} - {t("class")} {selectedClass} -{" "}
+                  {t(`difficulty_${selectedDifficulty}`)} -{" "}
+                  {selectedTestType === "mcq-only"
+                    ? t("test_type_mcq_short")
+                    : t("test_type_mixed_short")}
                 </h2>
                 <p className="text-sm text-muted-foreground">{t("step_4_5")}</p>
               </div>
             </div>
 
-              <Card className="p-4 sm:p-6 bg-[hsl(200.49deg_56.52%_80.08%)] dark:bg-[hsl(200.49deg_56.52%_20%)]">
-                <h2 className="text-lg sm:text-xl font-semibold mb-4 sm:mb-6">
-                  {t("select_test_length")}
-                </h2>
+            <Card className="p-4 sm:p-6 bg-[hsl(200.49deg_56.52%_80.08%)] dark:bg-[hsl(200.49deg_56.52%_20%)]">
+              <h2 className="text-lg sm:text-xl font-semibold mb-4 sm:mb-6">
+                {t("select_test_length")}
+              </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 {[
-            {
-              label: t("test_quick"),
-              sublabel: t("test_quick_questions"),
-              value: 10,
-              time: t("test_quick_time"),
-              bg: "bg-[rgb(241,234,164)] dark:bg-[rgb(126,43,17)]"
-            },
-            {
-              label: t("test_standard"),
-              sublabel: t("test_standard_questions"),
-              value: 20,
-              time: t("test_standard_time"),
-              bg: "bg-[rgb(247,207,207)] dark:bg-[rgb(160,88,65)]"
-            },
-            {
-              label: t("test_extended"),
-              sublabel: t("test_extended_questions"),
-              value: 30,
-              time: t("test_extended_time"),
-              bg: "bg-[rgb(200,230,255)] dark:bg-[rgb(20,50,80)]"
-            },
-            {
-              label: t("test_full"),
-              sublabel: t("test_full_questions"),
-              value: 50,
-              time: t("test_full_time"),
-              bg: "bg-[rgb(220,250,220)] dark:bg-[rgb(30,60,40)]"
-            },
+                  {
+                    label: t("test_quick"),
+                    sublabel: t("test_quick_questions"),
+                    value: 10,
+                    time: t("test_quick_time"),
+                    bg: "bg-[rgb(241,234,164)] dark:bg-[rgb(126,43,17)]",
+                  },
+                  {
+                    label: t("test_standard"),
+                    sublabel: t("test_standard_questions"),
+                    value: 20,
+                    time: t("test_standard_time"),
+                    bg: "bg-[rgb(247,207,207)] dark:bg-[rgb(160,88,65)]",
+                  },
+                  {
+                    label: t("test_extended"),
+                    sublabel: t("test_extended_questions"),
+                    value: 30,
+                    time: t("test_extended_time"),
+                    bg: "bg-[rgb(200,230,255)] dark:bg-[rgb(20,50,80)]",
+                  },
+                  {
+                    label: t("test_full"),
+                    sublabel: t("test_full_questions"),
+                    value: 50,
+                    time: t("test_full_time"),
+                    bg: "bg-[rgb(220,250,220)] dark:bg-[rgb(30,60,40)]",
+                  },
                 ].map((item) => (
                   <Card
                     key={item.value}
@@ -2195,9 +2350,15 @@ useEffect(() => {
                   >
                     <div className="flex items-center justify-between">
                       <div>
-                        <h3 className="font-semibold text-lg">{t(item.label)}</h3>
-                        <p className="text-muted-foreground">{t(item.sublabel)}</p>
-                        <p className="text-sm text-muted-foreground mt-1">{t(item.time)}</p>
+                        <h3 className="font-semibold text-lg">
+                          {t(item.label)}
+                        </h3>
+                        <p className="text-muted-foreground">
+                          {t(item.sublabel)}
+                        </p>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          {t(item.time)}
+                        </p>
                       </div>
                       {selectedTestLength === item.value && (
                         <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center">
@@ -2221,7 +2382,6 @@ useEffect(() => {
             </Card>
           </div>
         )}
-
 
         {/* {step === "testMode" && (
           <div className="space-y-6 max-w-3xl mx-auto">
@@ -2304,12 +2464,14 @@ useEffect(() => {
           </div>
         )} */}
 
-
-
         {step === "testMode" && (
           <div className="space-y-6 max-w-4xl mx-auto">
             <div className="flex items-center gap-3 sm:gap-4 mb-6">
-              <Button variant="outline"type="button" onClick={handleBack} className="
+              <Button
+                variant="outline"
+                type="button"
+                onClick={handleBack}
+                className="
                         group flex items-center gap-2
                         rounded-full px-4 py-2
                         bg-white dark:bg-gray-900
@@ -2318,14 +2480,14 @@ useEffect(() => {
                         transition-all duration-200
                         hover:shadow-xl hover:scale-[1.03]
                         active:scale-[0.96]
-                      ">
+                      "
+              >
                 <span className="transition-transform duration-200 group-hover:-translate-x-1">
                   ←
                 </span>
                 <span>{t("back")}</span>
               </Button>
               <div>
-
                 <h2 className="text-lg sm:text-xl md:text-2xl font-bold capitalize">
                   {t("choose_test_mode")}
                 </h2>
@@ -2341,7 +2503,7 @@ useEffect(() => {
                 <h2 className="text-lg sm:text-xl font-semibold mb-4 sm:mb-6">
                   {t("select_test_creation")}
                 </h2>
-            </div>
+              </div>
 
               <div className="mb-5 rounded-2xl border border-slate-200 bg-white/70 p-4 shadow-sm dark:border-slate-700 dark:bg-slate-950/40">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -2377,24 +2539,24 @@ useEffect(() => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {[
-            {
-              label: t("chapter_predefined"),
-              description: t("chapter_predefined_desc"),
-              details: t("chapter_predefined_details"),
-              value: "predefined",
-              iconBg: "bg-blue-500/10",
-              iconColor: "text-blue-500",
-              pastel: "bg-[rgb(74_153_255)] dark:bg-[rgb(74_153_255)]",
-            },
-            {
-              label: t("chapter_custom"),
-              description: t("chapter_custom_desc"),
-              details: t("chapter_custom_details"),
-              value: "custom",
-              iconBg: "bg-purple-500/10",
-              iconColor: "text-purple-500",
-              pastel: "bg-[rgb(177_118_236)] dark:bg-[rgb(177_118_236)]",
-            },
+                  {
+                    label: t("chapter_predefined"),
+                    description: t("chapter_predefined_desc"),
+                    details: t("chapter_predefined_details"),
+                    value: "predefined",
+                    iconBg: "bg-blue-500/10",
+                    iconColor: "text-blue-500",
+                    pastel: "bg-[rgb(74_153_255)] dark:bg-[rgb(74_153_255)]",
+                  },
+                  {
+                    label: t("chapter_custom"),
+                    description: t("chapter_custom_desc"),
+                    details: t("chapter_custom_details"),
+                    value: "custom",
+                    iconBg: "bg-purple-500/10",
+                    iconColor: "text-purple-500",
+                    pastel: "bg-[rgb(177_118_236)] dark:bg-[rgb(177_118_236)]",
+                  },
                 ].map((item) => (
                   <Card
                     key={item.value}
@@ -2413,7 +2575,9 @@ useEffect(() => {
                   >
                     <div className="flex items-start justify-between">
                       <div>
-                        <div className={`inline-flex p-3 rounded-lg ${item.iconBg}`}>
+                        <div
+                          className={`inline-flex p-3 rounded-lg ${item.iconBg}`}
+                        >
                           {item.value === "predefined" ? (
                             <Library className={`w-6 h-6 ${item.iconColor}`} />
                           ) : (
@@ -2421,9 +2585,15 @@ useEffect(() => {
                           )}
                         </div>
 
-                        <h3 className="font-semibold text-xl mt-3">{t(item.label)}</h3>
-                        <p className="text-gray-600 dark:text-gray-300">{t(item.description)}</p>
-                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">{t(item.details)}</p>
+                        <h3 className="font-semibold text-xl mt-3">
+                          {t(item.label)}
+                        </h3>
+                        <p className="text-gray-600 dark:text-gray-300">
+                          {t(item.description)}
+                        </p>
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                          {t(item.details)}
+                        </p>
                       </div>
 
                       {selectedTestMode === item.value && (
@@ -2452,7 +2622,11 @@ useEffect(() => {
         {step === "customTopics" && (
           <div className="space-y-6 max-w-3xl mx-auto">
             <div className="flex items-center gap-3 sm:gap-4 mb-6">
-              <Button variant="outline"type="button" onClick={handleBack} className="
+              <Button
+                variant="outline"
+                type="button"
+                onClick={handleBack}
+                className="
                         group flex items-center gap-2
                         rounded-full px-4 py-2
                         bg-white dark:bg-gray-900
@@ -2461,7 +2635,8 @@ useEffect(() => {
                         transition-all duration-200
                         hover:shadow-xl hover:scale-[1.03]
                         active:scale-[0.96]
-                      ">
+                      "
+              >
                 <span className="transition-transform duration-200 group-hover:-translate-x-1">
                   ←
                 </span>
@@ -2586,11 +2761,9 @@ useEffect(() => {
                       </SelectTrigger>
 
                       <SelectContent>
-
                         <SelectItem value="gpt-6.1-sol">
                           {t("model_gpt61_sol")}
                         </SelectItem>
-
                         <SelectItem value="hf-mcqgyaan">
                           {t("model_hf")}
                         </SelectItem>
@@ -2618,7 +2791,6 @@ useEffect(() => {
                         <SelectItem value="gpt-3.5-turbo">
                           {t("model_gpt35")}
                         </SelectItem>
-
                       </SelectContent>
                     </Select>
 
@@ -2629,14 +2801,14 @@ useEffect(() => {
 
                   <div>
                     <Label>{t("education_board")}</Label>
-                  <div className="mt-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-50">
-                    {selectedBoard}
+                    <div className="mt-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base font-semibold text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-50">
+                      {selectedBoard}
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {t("board_desc")}
+                    </p>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {t("board_desc")}
-                  </p>
                 </div>
-              </div>
 
                 <div className="pt-4 border-t">
                   <div className="bg-blue-50 dark:bg-blue-950/20 p-4 rounded-lg mb-4">
@@ -2653,8 +2825,9 @@ useEffect(() => {
                       ) : null}
 
                       <p>
-                        <strong>{t("difficulty_label")}: </strong> 
-                        {t(`difficulty_${selectedDifficulty}`)} | <strong>{t("class")}: </strong> {selectedClass} 
+                        <strong>{t("difficulty_label")}: </strong>
+                        {t(`difficulty_${selectedDifficulty}`)} |{" "}
+                        <strong>{t("class")}: </strong> {selectedClass}
                       </p>
 
                       {/* <p>
@@ -2665,15 +2838,27 @@ useEffect(() => {
 
                       <p>
                         <strong>{t("type")}: </strong>
-                        {selectedTestType === "mcq-only" ? t("test_type_mcq") : t("test_type_mixed")} | 
-                        <strong> {t("questions")}:</strong> {selectedTestLength}
+                        {selectedTestType === "mcq-only"
+                          ? t("test_type_mcq")
+                          : t("test_type_mixed")}{" "}
+                        |<strong> {t("questions")}:</strong>{" "}
+                        {selectedTestLength}
                       </p>
 
                       <p>
-                        <strong>{t("topics")}: </strong> 
-                        {[customTopic1, customTopic2, customTopic3, customTopic4, customTopic5, customTopic6].filter(t => t.trim()).length} {t("topics_count")}
+                        <strong>{t("topics")}: </strong>
+                        {
+                          [
+                            customTopic1,
+                            customTopic2,
+                            customTopic3,
+                            customTopic4,
+                            customTopic5,
+                            customTopic6,
+                          ].filter((t) => t.trim()).length
+                        }{" "}
+                        {t("topics_count")}
                       </p>
-
                     </div>
                   </div>
 
@@ -2705,7 +2890,11 @@ useEffect(() => {
         {step === "chapter" && (
           <div className="space-y-6 max-w-3xl mx-auto">
             <div className="flex items-center gap-3 sm:gap-4 mb-6">
-              <Button variant="outline"type="button" onClick={handleBack} className="
+              <Button
+                variant="outline"
+                type="button"
+                onClick={handleBack}
+                className="
                         group flex items-center gap-2
                         rounded-full px-4 py-2
                         bg-white dark:bg-gray-900
@@ -2714,7 +2903,8 @@ useEffect(() => {
                         transition-all duration-200
                         hover:shadow-xl hover:scale-[1.03]
                         active:scale-[0.96]
-                      ">
+                      "
+              >
                 <span className="transition-transform duration-200 group-hover:-translate-x-1">
                   ←
                 </span>
@@ -2725,7 +2915,7 @@ useEffect(() => {
                   {selectedLanguage} - Class {selectedClass} - {selectedDifficulty} - {selectedTestType === "mcq-only" ? "MCQ" : "Mixed"} - {selectedTestLength}Q
                 </h2> */}
 
-              <h2 className="text-base sm:text-lg md:text-xl lg:text-2xl font-bold capitalize">
+                <h2 className="text-base sm:text-lg md:text-xl lg:text-2xl font-bold capitalize">
                   {preDefinedChapterMedium === "hindi"
                     ? `हिंदी - कक्षा ${selectedClass} - माध्यम - ${
                         selectedTestType === "mcq-only" ? "एमसीक्यू" : "मिक्स्ड"
@@ -2733,7 +2923,7 @@ useEffect(() => {
                     : `English - Class ${selectedClass} - Medium - ${
                         selectedTestType === "mcq-only" ? "MCQ" : "Mixed"
                       } - ${selectedTestLength}Q`}
-              </h2>
+                </h2>
                 <p className="text-sm text-muted-foreground">{t("step_6_6")}</p>
               </div>
             </div>

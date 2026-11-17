@@ -4,21 +4,47 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Mail, Phone, MapPin, Clock, Send, MessageSquare } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-
+// const getContactSchema = (t: (key: string) => string) =>
+//   z.object({
+//     fullName: z.string().min(2, t("contact_validation_name")),
+//     email: z.string().email(t("contact_validation_email")),
+//     phoneNumber: z.string().optional(),
+//     subject: z.string().min(5, t("contact_validation_subject")),
+//     message: z.string().min(10, t("contact_validation_message")),
+//     category: z.enum(["support", "partnership", "feedback", "other"]),
+//   });
 const getContactSchema = (t: (key: string) => string) =>
   z.object({
-    fullName: z.string().min(2, t("contact_validation_name")),
-    email: z.string().email(t("contact_validation_email")),
-    phoneNumber: z.string().optional(),
-    subject: z.string().min(5, t("contact_validation_subject")),
-    message: z.string().min(10, t("contact_validation_message")),
+    fullName: z
+      .string()
+      .trim()
+      .min(2, t("contact_validation_name"))
+      .regex(/^[A-Za-z\s]+$/, "Name must contain only letters and spaces"),
+    email: z.string().trim().email(t("contact_validation_email")),
+    phoneNumber: z
+      .string()
+      .optional()
+      .or(z.literal(""))
+      .refine(
+        (value) => !value || /^\d{10}$/.test(value),
+        "Phone number must contain exactly 10 digits",
+      ),
+    subject: z.string().trim().min(5, t("contact_validation_subject")),
+    message: z.string().trim().min(10, t("contact_validation_message")),
     category: z.enum(["support", "partnership", "feedback", "other"]),
   });
 
@@ -40,13 +66,47 @@ export default function Contact() {
     },
   });
 
+  // async function handleSubmit(data: ContactForm) {
+  //   setIsSubmitting(true);
+  //   try {
+  //     // Simulate API call
+  //     await new Promise((resolve) => setTimeout(resolve, 1500));
+
+  //     console.log("Form submitted:", data);
+
+  //     toast({
+  //       title: t("contact_message_sent_title"),
+  //       description: t("contact_message_sent_desc"),
+  //     });
+
+  //     form.reset();
+  //   } catch (error) {
+  //     toast({
+  //       title: t("error"),
+  //       description: t("contact_message_failed"),
+  //       variant: "destructive",
+  //     });
+  //   } finally {
+  //     setIsSubmitting(false);
+  //   }
+  // }
   async function handleSubmit(data: ContactForm) {
     setIsSubmitting(true);
-    try {
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1500));
 
-      console.log("Form submitted:", data);
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Failed to send message");
+      }
 
       toast({
         title: t("contact_message_sent_title"),
@@ -55,6 +115,8 @@ export default function Contact() {
 
       form.reset();
     } catch (error) {
+      console.error("Contact form submission error:", error);
+
       toast({
         title: t("error"),
         description: t("contact_message_failed"),
@@ -69,39 +131,27 @@ export default function Contact() {
     {
       icon: Mail,
       title: t("contact_email_title"),
-      details: [
-        t("contact_email_detail1"),
-        t("contact_email_detail2")
-      ],
-      desc: t("contact_email_desc")
+      details: [t("contact_email_detail1"), t("contact_email_detail2")],
+      desc: t("contact_email_desc"),
     },
     {
       icon: Phone,
       title: t("contact_phone_title"),
-      details: [
-        t("contact_phone_detail1"),
-        t("contact_phone_detail2")
-      ],
-      desc: t("contact_phone_desc")
+      details: [t("contact_phone_detail1"), t("contact_phone_detail2")],
+      desc: t("contact_phone_desc"),
     },
     {
       icon: MapPin,
       title: t("contact_location_title"),
-      details: [
-        t("contact_location_detail1"),
-        t("contact_location_detail2")
-      ],
-      desc: t("contact_location_desc")
+      details: [t("contact_location_detail1"), t("contact_location_detail2")],
+      desc: t("contact_location_desc"),
     },
     {
       icon: Clock,
       title: t("contact_response_title"),
-      details: [
-        t("contact_response_detail1"),
-        t("contact_response_detail2")
-      ],
-      desc: t("contact_response_desc")
-    }
+      details: [t("contact_response_detail1"), t("contact_response_detail2")],
+      desc: t("contact_response_desc"),
+    },
   ];
 
   return (
@@ -134,11 +184,18 @@ export default function Contact() {
                 <div className="p-3 bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded-lg w-fit mb-4">
                   <Icon className="h-6 w-6 text-blue-600 dark:text-blue-400" />
                 </div>
-                <h3 className="font-bold text-lg mb-2 text-gray-900 dark:text-white">{info.title}</h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">{info.desc}</p>
+                <h3 className="font-bold text-lg mb-2 text-gray-900 dark:text-white">
+                  {info.title}
+                </h3>
+                <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                  {info.desc}
+                </p>
                 <div className="space-y-1">
                   {info.details.map((detail, i) => (
-                    <p key={i} className="text-sm text-gray-700 dark:text-gray-300 font-medium">
+                    <p
+                      key={i}
+                      className="text-sm text-gray-700 dark:text-gray-300 font-medium"
+                    >
                       {detail}
                     </p>
                   ))}
@@ -210,7 +267,10 @@ export default function Contact() {
             <div className="lg:col-span-2">
               <Card className="p-8 shadow-lg">
                 <Form {...form}>
-                  <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+                  <form
+                    onSubmit={form.handleSubmit(handleSubmit)}
+                    className="space-y-6"
+                  >
                     {/* Name and Email */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <FormField
@@ -260,10 +320,27 @@ export default function Contact() {
                           <FormItem>
                             <FormLabel>{t("form_phone")}</FormLabel>
                             <FormControl>
-                              <Input
+                              {/* <Input
                                 type="tel"
                                 placeholder="+91 XXXXXXXXXX"
                                 {...field}
+                                data-testid="input-phone"
+                              /> */}
+                              <Input
+                                type="tel"
+                                inputMode="numeric"
+                                placeholder="10-digit phone number"
+                                name={field.name}
+                                value={field.value ?? ""}
+                                onBlur={field.onBlur}
+                                ref={field.ref}
+                                onChange={(event) => {
+                                  const digitsOnly = event.target.value
+                                    .replace(/\D/g, "")
+                                    .slice(0, 10);
+
+                                  field.onChange(digitsOnly);
+                                }}
                                 data-testid="input-phone"
                               />
                             </FormControl>
@@ -284,10 +361,18 @@ export default function Contact() {
                                 className="flex h-10 rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                                 data-testid="select-category"
                               >
-                                <option value="support">{t("contact_support")}</option>
-                                <option value="partnership">{t("contact_partnership")}</option>
-                                <option value="feedback">{t("contact_feedback")}</option>
-                                <option value="other">{t("contact_other")}</option>
+                                <option value="support">
+                                  {t("contact_support")}
+                                </option>
+                                <option value="partnership">
+                                  {t("contact_partnership")}
+                                </option>
+                                <option value="feedback">
+                                  {t("contact_feedback")}
+                                </option>
+                                <option value="other">
+                                  {t("contact_other")}
+                                </option>
                               </select>
                             </FormControl>
                             <FormMessage />
@@ -379,11 +464,15 @@ export default function Contact() {
             { q: t("faq_offline_q"), a: t("faq_offline_a") },
             { q: t("faq_free_trial_q"), a: t("faq_free_trial_a") },
             { q: t("faq_api_q"), a: t("faq_api_a") },
-            { q: t("faq_data_security_q"), a: t("faq_data_security_a") }
+            { q: t("faq_data_security_q"), a: t("faq_data_security_a") },
           ].map((item, idx) => (
             <Card key={idx} className="p-6">
-              <h3 className="font-bold text-lg mb-2 text-gray-900 dark:text-white">{item.q}</h3>
-              <p className="text-gray-600 dark:text-gray-400 text-sm">{item.a}</p>
+              <h3 className="font-bold text-lg mb-2 text-gray-900 dark:text-white">
+                {item.q}
+              </h3>
+              <p className="text-gray-600 dark:text-gray-400 text-sm">
+                {item.a}
+              </p>
             </Card>
           ))}
         </div>

@@ -33,7 +33,11 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { clearAuthSession, setTeacherSession, getStoredTeacherId } from "@/lib/authSession";
+import {
+  clearAuthSession,
+  setTeacherSession,
+  getStoredTeacherId,
+} from "@/lib/authSession";
 import { getTopicValidationMessage } from "@/lib/topicValidation";
 import { getClientAppUrl } from "@/lib/appUrl";
 import {
@@ -79,9 +83,11 @@ const testSchema = z.object({
   language: z.enum(["english", "hindi"]),
   classLevel: z.number().min(6).max(12),
   difficulty: z.enum(["easy", "medium", "hard"]),
-  durationMinutes: z.coerce.number().refine((value) => [10, 15, 30, 60].includes(value), {
-    message: "Select a valid duration",
-  }),
+  durationMinutes: z.coerce
+    .number()
+    .refine((value) => [10, 15, 30, 60].includes(value), {
+      message: "Select a valid duration",
+    }),
   topic1: z.string().min(3, "Topic 1 is required (minimum 3 characters)"),
   topic2: z.string().optional(),
   topic3: z.string().optional(),
@@ -116,7 +122,11 @@ const normalizeTeacherTest = (test: any = {}) => ({
   title: test.title || test.testTitle || "",
   subject: test.subject || "",
   classLevel:
-    test.classLevel ?? test.class ?? test.class_level ?? test.classlevel ?? null,
+    test.classLevel ??
+    test.class ??
+    test.class_level ??
+    test.classlevel ??
+    null,
   difficulty: test.difficulty || "",
   durationMinutes:
     test.durationMinutes ?? test.duration_minutes ?? test.duration ?? 0,
@@ -151,21 +161,13 @@ const toBoolean = (val: any): boolean =>
 
 const normalizeTeacherProfile = (teacher: any = {}) => ({
   ...teacher,
-  fullName:
-    teacher.fullName ||
-    teacher.full_name ||
-    teacher.name ||
-    "",
+  fullName: teacher.fullName || teacher.full_name || teacher.name || "",
   school: teacher.school || teacher.school_name || "",
   approved: toBoolean(
-    teacher.approved ??
-    teacher.isApproved ??
-    teacher.is_approved
+    teacher.approved ?? teacher.isApproved ?? teacher.is_approved,
   ),
   verified: toBoolean(
-    teacher.verified ??
-    teacher.isVerified ??
-    teacher.is_verified
+    teacher.verified ?? teacher.isVerified ?? teacher.is_verified,
   ),
 });
 
@@ -185,9 +187,13 @@ export default function TeacherDashboard() {
   const location = useLocation();
   const navigate = useNavigate();
   const [teacherData, setTeacherData] = useState<any | null>(
-    location.state?.teacherData ? normalizeTeacherProfile(location.state.teacherData) : null,
+    location.state?.teacherData
+      ? normalizeTeacherProfile(location.state.teacherData)
+      : null,
   );
-  const [isTeacherLoading, setIsTeacherLoading] = useState(!location.state?.teacherData);
+  const [isTeacherLoading, setIsTeacherLoading] = useState(
+    !location.state?.teacherData,
+  );
   const preferredLanguage =
     i18n.language && i18n.language.toLowerCase().startsWith("hi")
       ? "hindi"
@@ -345,7 +351,8 @@ export default function TeacherDashboard() {
     control: form.control,
   });
 
-  const previewTitle = formPreview?.title?.trim() || t("teacherDashboard.testTitle");
+  const previewTitle =
+    formPreview?.title?.trim() || t("teacherDashboard.testTitle");
   const previewSubject = formPreview?.subject
     ? t(`subjects.${formPreview.subject.toLowerCase()}`, formPreview.subject)
     : t("teacherDashboard.subject");
@@ -355,7 +362,12 @@ export default function TeacherDashboard() {
     : t("teacherDashboard.difficulty");
   const previewDuration = formPreview?.durationMinutes ?? 30;
   const previewQuestions = formPreview?.numQuestions ?? 10;
-  const previewTopics = [formPreview?.topic1, formPreview?.topic2, formPreview?.topic3, formPreview?.topic4]
+  const previewTopics = [
+    formPreview?.topic1,
+    formPreview?.topic2,
+    formPreview?.topic3,
+    formPreview?.topic4,
+  ]
     .map((topic) => topic?.trim())
     .filter((topic): topic is string => Boolean(topic));
 
@@ -429,7 +441,8 @@ export default function TeacherDashboard() {
               detailData.questions?.length ??
               mergedDetail.numQuestions ??
               normalizeTeacherTest(detailData.test).numQuestions,
-            submissions: detailData.submissions || detailData.test?.submissions || [],
+            submissions:
+              detailData.submissions || detailData.test?.submissions || [],
           };
         }),
       );
@@ -451,14 +464,21 @@ export default function TeacherDashboard() {
 
   const filteredTests = useMemo(() => {
     return orderedTests.filter((item: any) => {
-      const titleMatch = (item.title || "").toLowerCase().includes(searchQuery.toLowerCase());
-      const subjectMatch = (item.subject || "").toLowerCase().includes(searchQuery.toLowerCase());
-      const codeMatch = (item.shareCode || "").toLowerCase().includes(searchQuery.toLowerCase());
+      const titleMatch = (item.title || "")
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase());
+      const subjectMatch = (item.subject || "")
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase());
+      const codeMatch = (item.shareCode || "")
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase());
       const matchesSearch = titleMatch || subjectMatch || codeMatch;
 
       const matchesSubject =
         selectedSubjectFilter === "all" ||
-        (item.subject || "").toLowerCase() === selectedSubjectFilter.toLowerCase();
+        (item.subject || "").toLowerCase() ===
+          selectedSubjectFilter.toLowerCase();
 
       return matchesSearch && matchesSubject;
     });
@@ -467,9 +487,15 @@ export default function TeacherDashboard() {
   // Overall Statistics Metrics
   const stats = useMemo(() => {
     const totalTests = orderedTests.length;
-    const totalQuestions = orderedTests.reduce((acc, t) => acc + getQuestionCount(t), 0);
-    const totalSubmissions = orderedTests.reduce((acc, t) => acc + (t.submissions?.length || 0), 0);
-    
+    const totalQuestions = orderedTests.reduce(
+      (acc, t) => acc + getQuestionCount(t),
+      0,
+    );
+    const totalSubmissions = orderedTests.reduce(
+      (acc, t) => acc + (t.submissions?.length || 0),
+      0,
+    );
+
     let totalScorePctSum = 0;
     let totalScoredAttempts = 0;
 
@@ -484,7 +510,10 @@ export default function TeacherDashboard() {
       }
     });
 
-    const avgScorePct = totalScoredAttempts > 0 ? Math.round(totalScorePctSum / totalScoredAttempts) : 0;
+    const avgScorePct =
+      totalScoredAttempts > 0
+        ? Math.round(totalScorePctSum / totalScoredAttempts)
+        : 0;
 
     return {
       totalTests,
@@ -623,7 +652,11 @@ export default function TeacherDashboard() {
   });
 
   const aiEditMutation = useMutation({
-    mutationFn: async (data: { questionId: string; feedback: string; testId?: string | null }) => {
+    mutationFn: async (data: {
+      questionId: string;
+      feedback: string;
+      testId?: string | null;
+    }) => {
       if (!data.testId) {
         throw new Error("Missing test ID for AI edit");
       }
@@ -691,7 +724,8 @@ export default function TeacherDashboard() {
         toast({
           variant: "destructive",
           title: "Copy failed",
-          description: error?.message || "Unable to copy code. Please copy manually.",
+          description:
+            error?.message || "Unable to copy code. Please copy manually.",
         }),
       );
   }
@@ -720,7 +754,11 @@ export default function TeacherDashboard() {
           pdfData.test.class_number ||
           pdfData.test.class_level ||
           "—",
-        language: (pdfData.test.language || preferredLanguage || "english").toLowerCase(),
+        language: (
+          pdfData.test.language ||
+          preferredLanguage ||
+          "english"
+        ).toLowerCase(),
         title: pdfData.test.title || String(t("question_paper_title")),
       };
 
@@ -744,7 +782,12 @@ export default function TeacherDashboard() {
         title: pdfNormalizedTest.title,
         subject: getSubjectLabel(pdfNormalizedTest.subject, t),
         classLevel: pdfNormalizedTest.classLevel,
-        difficulty: String(t(`difficulty.${pdfNormalizedTest.difficulty}`, pdfNormalizedTest.difficulty)),
+        difficulty: String(
+          t(
+            `difficulty.${pdfNormalizedTest.difficulty}`,
+            pdfNormalizedTest.difficulty,
+          ),
+        ),
         language: pdfNormalizedTest.language,
         shareCode: pdfNormalizedTest.shareCode,
         fileName: `${pdfNormalizedTest.title.replace(/[\\/:*?"<>|]+/g, "-")}.pdf`,
@@ -777,7 +820,10 @@ export default function TeacherDashboard() {
         questions: (pdfData.questions || []).map((question: any) => ({
           question: question.question,
           options: normalizeOptions(question.options),
-          correctAnswer: getLocalizedText(question.correctAnswer || question.correctOption, pdfNormalizedTest.language),
+          correctAnswer: getLocalizedText(
+            question.correctAnswer || question.correctOption,
+            pdfNormalizedTest.language,
+          ),
           explanation: question.explanation,
         })),
       });
@@ -808,8 +854,12 @@ export default function TeacherDashboard() {
             <GraduationCap className="h-8 w-8" />
           </div>
           <div className="space-y-1">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">MCQGyaan AI</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Loading Educator Workspace...</p>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              MCQGyaan AI
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Loading Educator Workspace...
+            </p>
           </div>
           <Loader2 className="h-6 w-6 animate-spin text-blue-600 mx-auto" />
         </motion.div>
@@ -831,7 +881,10 @@ export default function TeacherDashboard() {
                 <span className="font-extrabold text-lg tracking-tight bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">
                   MCQGyaan AI
                 </span>
-                <Badge variant="outline" className="hidden sm:inline-flex bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800 text-[10px] uppercase font-bold tracking-wider rounded-full px-2 py-0.5">
+                <Badge
+                  variant="outline"
+                  className="hidden sm:inline-flex bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800 text-[10px] uppercase font-bold tracking-wider rounded-full px-2 py-0.5"
+                >
                   Educator Suite
                 </Badge>
               </div>
@@ -863,7 +916,9 @@ export default function TeacherDashboard() {
               data-testid="button-logout"
             >
               <LogOut className="h-4 w-4 sm:mr-2 text-slate-500 group-hover:text-red-600" />
-              <span className="hidden sm:inline">{t("teacherDashboard.logout")}</span>
+              <span className="hidden sm:inline">
+                {t("teacherDashboard.logout")}
+              </span>
             </Button>
           </div>
         </div>
@@ -871,16 +926,17 @@ export default function TeacherDashboard() {
 
       {/* --- MAIN WORKSPACE --- */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        
         {/* --- DASHBOARD HERO HEADER & STATS --- */}
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
-                {t("teacherDashboard.welcome")}, {teacherData?.fullName || "Educator"} 👋
+                {t("teacherDashboard.welcome")},{" "}
+                {teacherData?.fullName || "Educator"} 👋
               </h1>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Design AI assessments, manage custom tests, and review real-time student submissions.
+                Design AI assessments, manage custom tests, and review real-time
+                student submissions.
               </p>
             </div>
 
@@ -906,13 +962,19 @@ export default function TeacherDashboard() {
             >
               <div className="absolute -right-3 -top-3 w-16 h-16 rounded-full bg-blue-500/10 group-hover:scale-125 transition-all duration-300" />
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Total Tests</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  Total Tests
+                </span>
                 <div className="p-2.5 rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
                   <BookOpen className="w-5 h-5" />
                 </div>
               </div>
-              <div className="text-3xl font-black text-slate-900 dark:text-slate-50">{stats.totalTests}</div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">Created tests</p>
+              <div className="text-3xl font-black text-slate-900 dark:text-slate-50">
+                {stats.totalTests}
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">
+                Created tests
+              </p>
             </motion.div>
 
             <motion.div
@@ -922,13 +984,19 @@ export default function TeacherDashboard() {
             >
               <div className="absolute -right-3 -top-3 w-16 h-16 rounded-full bg-purple-500/10 group-hover:scale-125 transition-all duration-300" />
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Questions</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  Questions
+                </span>
                 <div className="p-2.5 rounded-2xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400">
                   <Sparkles className="w-5 h-5" />
                 </div>
               </div>
-              <div className="text-3xl font-black text-slate-900 dark:text-slate-50">{stats.totalQuestions}</div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">AI generated items</p>
+              <div className="text-3xl font-black text-slate-900 dark:text-slate-50">
+                {stats.totalQuestions}
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">
+                AI generated items
+              </p>
             </motion.div>
 
             <motion.div
@@ -938,13 +1006,19 @@ export default function TeacherDashboard() {
             >
               <div className="absolute -right-3 -top-3 w-16 h-16 rounded-full bg-emerald-500/10 group-hover:scale-125 transition-all duration-300" />
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Student Attempts</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  Student Attempts
+                </span>
                 <div className="p-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
                   <Users className="w-5 h-5" />
                 </div>
               </div>
-              <div className="text-3xl font-black text-slate-900 dark:text-slate-50">{stats.totalSubmissions}</div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium font-medium">Completed submissions</p>
+              <div className="text-3xl font-black text-slate-900 dark:text-slate-50">
+                {stats.totalSubmissions}
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">
+                Completed submissions
+              </p>
             </motion.div>
 
             <motion.div
@@ -954,7 +1028,9 @@ export default function TeacherDashboard() {
             >
               <div className="absolute -right-3 -top-3 w-16 h-16 rounded-full bg-amber-500/10 group-hover:scale-125 transition-all duration-300" />
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Avg Class Score</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  Avg Class Score
+                </span>
                 <div className="p-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400">
                   <Award className="w-5 h-5" />
                 </div>
@@ -962,7 +1038,9 @@ export default function TeacherDashboard() {
               <div className="text-3xl font-black text-slate-900 dark:text-slate-50">
                 {stats.avgScorePct > 0 ? `${stats.avgScorePct}%` : "—"}
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">Class accuracy average</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">
+                Class accuracy average
+              </p>
             </motion.div>
           </div>
         </div>
@@ -1009,8 +1087,12 @@ export default function TeacherDashboard() {
                       <span className="text-[10px] font-extrabold uppercase tracking-widest text-blue-600 dark:text-blue-400">
                         LIVE TEST PREVIEW CARD
                       </span>
-                      <Badge variant="secondary" className="bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-0 text-[10px] font-bold">
-                        {previewQuestions} {t("teacherDashboard.questions")} • {previewDuration} mins
+                      <Badge
+                        variant="secondary"
+                        className="bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border-0 text-[10px] font-bold"
+                      >
+                        {previewQuestions} {t("teacherDashboard.questions")} •{" "}
+                        {previewDuration} mins
                       </Badge>
                     </div>
 
@@ -1020,14 +1102,19 @@ export default function TeacherDashboard() {
                           {previewTitle}
                         </h3>
                         <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
-                          {previewSubject} • {t("teacherDashboard.class")} {previewClassLevel} • {previewDifficulty}
+                          {previewSubject} • {t("teacherDashboard.class")}{" "}
+                          {previewClassLevel} • {previewDifficulty}
                         </p>
                       </div>
 
                       <div className="flex flex-wrap gap-1.5">
                         {previewTopics.length > 0 ? (
                           previewTopics.map((topic) => (
-                            <Badge key={topic} variant="secondary" className="rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs px-2.5 py-0.5">
+                            <Badge
+                              key={topic}
+                              variant="secondary"
+                              className="rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs px-2.5 py-0.5"
+                            >
                               {topic}
                             </Badge>
                           ))
@@ -1043,7 +1130,10 @@ export default function TeacherDashboard() {
 
                 <CardContent className="p-6">
                   <Form {...form}>
-                    <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+                    <form
+                      onSubmit={form.handleSubmit(handleSubmit)}
+                      className="space-y-6"
+                    >
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                         <FormField
                           control={form.control}
@@ -1056,7 +1146,9 @@ export default function TeacherDashboard() {
                               <FormControl>
                                 <Input
                                   className="rounded-xl border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-blue-500/20"
-                                  placeholder={t("teacherDashboard.testTitlePlaceholder")}
+                                  placeholder={t(
+                                    "teacherDashboard.testTitlePlaceholder",
+                                  )}
                                   {...field}
                                   data-testid="input-title"
                                 />
@@ -1074,16 +1166,31 @@ export default function TeacherDashboard() {
                               <FormLabel className="font-bold text-xs uppercase tracking-wider text-slate-600 dark:text-slate-300">
                                 {t("teacherDashboard.subject")}
                               </FormLabel>
-                              <Select onValueChange={field.onChange} value={field.value}>
+                              <Select
+                                onValueChange={field.onChange}
+                                value={field.value}
+                              >
                                 <FormControl>
-                                  <SelectTrigger className="rounded-xl border-slate-200 dark:border-slate-700" data-testid="select-subject">
-                                    <SelectValue placeholder={t("teacherDashboard.selectSubject")} />
+                                  <SelectTrigger
+                                    className="rounded-xl border-slate-200 dark:border-slate-700"
+                                    data-testid="select-subject"
+                                  >
+                                    <SelectValue
+                                      placeholder={t(
+                                        "teacherDashboard.selectSubject",
+                                      )}
+                                    />
                                   </SelectTrigger>
                                 </FormControl>
                                 <SelectContent className="rounded-xl">
                                   {SUBJECTS.map((subject) => (
-                                    <SelectItem key={subject.value} value={subject.value}>
-                                      {t(`subjects.${subject.value.toLowerCase()}`)}
+                                    <SelectItem
+                                      key={subject.value}
+                                      value={subject.value}
+                                    >
+                                      {t(
+                                        `subjects.${subject.value.toLowerCase()}`,
+                                      )}
                                     </SelectItem>
                                   ))}
                                 </SelectContent>
@@ -1101,15 +1208,26 @@ export default function TeacherDashboard() {
                               <FormLabel className="font-bold text-xs uppercase tracking-wider text-slate-600 dark:text-slate-300">
                                 {t("teacherDashboard.classStandard")}
                               </FormLabel>
-                              <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value.toString()}>
+                              <Select
+                                onValueChange={(value) =>
+                                  field.onChange(parseInt(value))
+                                }
+                                value={field.value.toString()}
+                              >
                                 <FormControl>
-                                  <SelectTrigger className="rounded-xl border-slate-200 dark:border-slate-700" data-testid="select-class">
+                                  <SelectTrigger
+                                    className="rounded-xl border-slate-200 dark:border-slate-700"
+                                    data-testid="select-class"
+                                  >
                                     <SelectValue />
                                   </SelectTrigger>
                                 </FormControl>
                                 <SelectContent className="rounded-xl">
                                   {[6, 7, 8, 9, 10, 11, 12].map((cls) => (
-                                    <SelectItem key={cls} value={cls.toString()}>
+                                    <SelectItem
+                                      key={cls}
+                                      value={cls.toString()}
+                                    >
                                       {t("teacherDashboard.class")} {cls}
                                     </SelectItem>
                                   ))}
@@ -1128,16 +1246,28 @@ export default function TeacherDashboard() {
                               <FormLabel className="font-bold text-xs uppercase tracking-wider text-slate-600 dark:text-slate-300">
                                 {t("teacherDashboard.difficulty")}
                               </FormLabel>
-                              <Select onValueChange={field.onChange} value={field.value}>
+                              <Select
+                                onValueChange={field.onChange}
+                                value={field.value}
+                              >
                                 <FormControl>
-                                  <SelectTrigger className="rounded-xl border-slate-200 dark:border-slate-700" data-testid="select-difficulty">
+                                  <SelectTrigger
+                                    className="rounded-xl border-slate-200 dark:border-slate-700"
+                                    data-testid="select-difficulty"
+                                  >
                                     <SelectValue />
                                   </SelectTrigger>
                                 </FormControl>
                                 <SelectContent className="rounded-xl">
-                                  <SelectItem value="easy">{t("teacherDashboard.easy")}</SelectItem>
-                                  <SelectItem value="medium">{t("teacherDashboard.medium")}</SelectItem>
-                                  <SelectItem value="hard">{t("teacherDashboard.hard")}</SelectItem>
+                                  <SelectItem value="easy">
+                                    {t("teacherDashboard.easy")}
+                                  </SelectItem>
+                                  <SelectItem value="medium">
+                                    {t("teacherDashboard.medium")}
+                                  </SelectItem>
+                                  <SelectItem value="hard">
+                                    {t("teacherDashboard.hard")}
+                                  </SelectItem>
                                 </SelectContent>
                               </Select>
                               <FormMessage />
@@ -1153,15 +1283,26 @@ export default function TeacherDashboard() {
                               <FormLabel className="font-bold text-xs uppercase tracking-wider text-slate-600 dark:text-slate-300">
                                 Test Duration
                               </FormLabel>
-                              <Select onValueChange={(value) => field.onChange(parseInt(value))} value={field.value.toString()}>
+                              <Select
+                                onValueChange={(value) =>
+                                  field.onChange(parseInt(value))
+                                }
+                                value={field.value.toString()}
+                              >
                                 <FormControl>
-                                  <SelectTrigger className="rounded-xl border-slate-200 dark:border-slate-700" data-testid="select-duration">
+                                  <SelectTrigger
+                                    className="rounded-xl border-slate-200 dark:border-slate-700"
+                                    data-testid="select-duration"
+                                  >
                                     <SelectValue />
                                   </SelectTrigger>
                                 </FormControl>
                                 <SelectContent className="rounded-xl">
                                   {[10, 15, 30, 60].map((minutes) => (
-                                    <SelectItem key={minutes} value={minutes.toString()}>
+                                    <SelectItem
+                                      key={minutes}
+                                      value={minutes.toString()}
+                                    >
                                       {minutes} mins
                                     </SelectItem>
                                   ))}
@@ -1187,7 +1328,9 @@ export default function TeacherDashboard() {
                                   max={50}
                                   className="rounded-xl border-slate-200 dark:border-slate-700"
                                   {...field}
-                                  onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                  onChange={(e) =>
+                                    field.onChange(parseInt(e.target.value))
+                                  }
                                   data-testid="input-num-questions"
                                 />
                               </FormControl>
@@ -1204,16 +1347,28 @@ export default function TeacherDashboard() {
                               <FormLabel className="font-bold text-xs uppercase tracking-wider text-slate-600 dark:text-slate-300">
                                 {t("teacherDashboard.questionType")}
                               </FormLabel>
-                              <Select onValueChange={field.onChange} value={field.value}>
+                              <Select
+                                onValueChange={field.onChange}
+                                value={field.value}
+                              >
                                 <FormControl>
-                                  <SelectTrigger className="rounded-xl border-slate-200 dark:border-slate-700" data-testid="select-test-type">
+                                  <SelectTrigger
+                                    className="rounded-xl border-slate-200 dark:border-slate-700"
+                                    data-testid="select-test-type"
+                                  >
                                     <SelectValue />
                                   </SelectTrigger>
                                 </FormControl>
                                 <SelectContent className="rounded-xl">
-                                  <SelectItem value="mcq">{t("teacherDashboard.mcqOnly")}</SelectItem>
-                                  <SelectItem value="open-ended">{t("teacherDashboard.openEnded")}</SelectItem>
-                                  <SelectItem value="mixed">{t("teacherDashboard.mixed")}</SelectItem>
+                                  <SelectItem value="mcq">
+                                    {t("teacherDashboard.mcqOnly")}
+                                  </SelectItem>
+                                  <SelectItem value="open-ended">
+                                    {t("teacherDashboard.openEnded")}
+                                  </SelectItem>
+                                  <SelectItem value="mixed">
+                                    {t("teacherDashboard.mixed")}
+                                  </SelectItem>
                                 </SelectContent>
                               </Select>
                               <FormMessage />
@@ -1229,9 +1384,15 @@ export default function TeacherDashboard() {
                               <FormLabel className="font-bold text-xs uppercase tracking-wider text-slate-600 dark:text-slate-300">
                                 {t("teacherDashboard.gptModel")}
                               </FormLabel>
-                              <Select onValueChange={field.onChange} value={field.value}>
+                              <Select
+                                onValueChange={field.onChange}
+                                value={field.value}
+                              >
                                 <FormControl>
-                                  <SelectTrigger className="rounded-xl border-slate-200 dark:border-slate-700" data-testid="select-gpt-model">
+                                  <SelectTrigger
+                                    className="rounded-xl border-slate-200 dark:border-slate-700"
+                                    data-testid="select-gpt-model"
+                                  >
                                     <SelectValue />
                                   </SelectTrigger>
                                 </FormControl>
@@ -1270,7 +1431,9 @@ export default function TeacherDashboard() {
                                 <FormControl>
                                   <Input
                                     className="rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
-                                    placeholder={t("teacherDashboard.topicExample1")}
+                                    placeholder={t(
+                                      "teacherDashboard.topicExample1",
+                                    )}
                                     {...field}
                                     data-testid="input-topic1"
                                   />
@@ -1291,7 +1454,9 @@ export default function TeacherDashboard() {
                                 <FormControl>
                                   <Input
                                     className="rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
-                                    placeholder={t("teacherDashboard.topicExample2")}
+                                    placeholder={t(
+                                      "teacherDashboard.topicExample2",
+                                    )}
                                     {...field}
                                     data-testid="input-topic2"
                                   />
@@ -1312,7 +1477,9 @@ export default function TeacherDashboard() {
                                 <FormControl>
                                   <Input
                                     className="rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
-                                    placeholder={t("teacherDashboard.topicExample3")}
+                                    placeholder={t(
+                                      "teacherDashboard.topicExample3",
+                                    )}
                                     {...field}
                                     data-testid="input-topic3"
                                   />
@@ -1333,7 +1500,9 @@ export default function TeacherDashboard() {
                                 <FormControl>
                                   <Input
                                     className="rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
-                                    placeholder={t("teacherDashboard.topicExample4")}
+                                    placeholder={t(
+                                      "teacherDashboard.topicExample4",
+                                    )}
                                     {...field}
                                     data-testid="input-topic4"
                                   />
@@ -1356,7 +1525,9 @@ export default function TeacherDashboard() {
                             <FormControl>
                               <Textarea
                                 className="rounded-xl border-slate-200 dark:border-slate-700 min-h-[70px]"
-                                placeholder={t("teacherDashboard.instructionsPlaceholder")}
+                                placeholder={t(
+                                  "teacherDashboard.instructionsPlaceholder",
+                                )}
                                 {...field}
                                 data-testid="textarea-instructions"
                               />
@@ -1382,7 +1553,7 @@ export default function TeacherDashboard() {
                           ) : (
                             <>
                               <Sparkles className="h-4 w-4 mr-2" />
-                              {(t("teacherDashboard.generateTest") as string)}
+                              {t("teacherDashboard.generateTest") as string}
                             </>
                           )}
                         </Button>
@@ -1413,7 +1584,10 @@ export default function TeacherDashboard() {
               <h2 className="text-xl font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                 <FileText className="w-5 h-5 text-blue-600" />
                 {t("teacherDashboard.yourTests")}
-                <Badge variant="secondary" className="rounded-full font-bold text-xs bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                <Badge
+                  variant="secondary"
+                  className="rounded-full font-bold text-xs bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                >
                   {filteredTests.length}
                 </Badge>
               </h2>
@@ -1432,7 +1606,10 @@ export default function TeacherDashboard() {
                   />
                 </div>
 
-                <Select value={selectedSubjectFilter} onValueChange={setSelectedSubjectFilter}>
+                <Select
+                  value={selectedSubjectFilter}
+                  onValueChange={setSelectedSubjectFilter}
+                >
                   <SelectTrigger className="w-full sm:w-44 rounded-xl h-9 text-xs bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
                     <SelectValue placeholder="All Subjects" />
                   </SelectTrigger>
@@ -1453,7 +1630,9 @@ export default function TeacherDashboard() {
           {isLoading ? (
             <div className="flex flex-col items-center justify-center p-12 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800">
               <Loader2 className="h-8 w-8 animate-spin text-blue-600 mb-2" />
-              <p className="text-xs font-semibold text-slate-500">Fetching tests...</p>
+              <p className="text-xs font-semibold text-slate-500">
+                Fetching tests...
+              </p>
             </div>
           ) : orderedTests.length === 0 ? (
             <Card className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
@@ -1485,7 +1664,11 @@ export default function TeacherDashboard() {
           ) : (
             <div className="grid gap-5">
               {filteredTests.map((testItem: any) => {
-                const shareCode = testItem.shareCode || testItem.share_code || testItem.sharecode || "";
+                const shareCode =
+                  testItem.shareCode ||
+                  testItem.share_code ||
+                  testItem.sharecode ||
+                  "";
                 const isExpanded = openResultsId === testItem.id;
                 const submissionCount = testItem.submissions?.length || 0;
 
@@ -1505,10 +1688,15 @@ export default function TeacherDashboard() {
                           <div className="space-y-1.5">
                             <div className="flex items-center gap-2 flex-wrap">
                               <CardTitle className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                                {testItem.title || t("teacherDashboard.createCustomTest")}
+                                {testItem.title ||
+                                  t("teacherDashboard.createCustomTest")}
                               </CardTitle>
                               <Badge
-                                variant={testItem.status === "published" ? "default" : "secondary"}
+                                variant={
+                                  testItem.status === "published"
+                                    ? "default"
+                                    : "secondary"
+                                }
                                 className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
                                   testItem.status === "published"
                                     ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
@@ -1521,12 +1709,22 @@ export default function TeacherDashboard() {
 
                             <CardDescription className="text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-1">
                               <span className="font-semibold text-slate-700 dark:text-slate-300">
-                                {String(t(`subjects.${(testItem.subject || "").toLowerCase()}`, testItem.subject))}
+                                {String(
+                                  t(
+                                    `subjects.${(testItem.subject || "").toLowerCase()}`,
+                                    testItem.subject,
+                                  ),
+                                )}
                               </span>
                               <span>•</span>
-                              <span>{t("teacherDashboard.class")} {testItem.classLevel || "—"}</span>
+                              <span>
+                                {t("teacherDashboard.class")}{" "}
+                                {testItem.classLevel || "—"}
+                              </span>
                               <span>•</span>
-                              <span>{t(`difficulty.${testItem.difficulty}`)}</span>
+                              <span>
+                                {t(`difficulty.${testItem.difficulty}`)}
+                              </span>
                               <span>•</span>
                               <span className="flex items-center gap-1">
                                 <Clock3 className="w-3 h-3 text-slate-400" />
@@ -1539,13 +1737,19 @@ export default function TeacherDashboard() {
                           {shareCode && (
                             <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl px-3 py-1.5">
                               <div className="text-left">
-                                <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Share Code</p>
-                                <p className="text-xs font-mono font-bold text-slate-900 dark:text-slate-100">{shareCode}</p>
+                                <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                                  Share Code
+                                </p>
+                                <p className="text-xs font-mono font-bold text-slate-900 dark:text-slate-100">
+                                  {shareCode}
+                                </p>
                               </div>
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                onClick={() => copyShareCode(shareCode, testItem.id)}
+                                onClick={() =>
+                                  copyShareCode(shareCode, testItem.id)
+                                }
                                 className="h-7 w-7 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
                                 title="Copy Share Code"
                                 data-testid={`button-copy-${testItem.id}`}
@@ -1568,7 +1772,8 @@ export default function TeacherDashboard() {
                             <span className="font-bold text-slate-700 dark:text-slate-200 mr-1.5">
                               {t("teacherDashboard.topic")}:
                             </span>
-                            {testItem.syllabus} • {getQuestionCount(testItem)} {t("teacherDashboard.questions")}
+                            {testItem.syllabus} • {getQuestionCount(testItem)}{" "}
+                            {t("teacherDashboard.questions")}
                           </div>
                         )}
 
@@ -1603,7 +1808,9 @@ export default function TeacherDashboard() {
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => copyShareCode(shareCode, testItem.id)}
+                              onClick={() =>
+                                copyShareCode(shareCode, testItem.id)
+                              }
                               className="rounded-xl border-slate-200 dark:border-slate-800 text-xs font-semibold"
                             >
                               <Share2 className="h-3.5 w-3.5 mr-1.5 text-indigo-600" />
@@ -1612,9 +1819,13 @@ export default function TeacherDashboard() {
                           </div>
 
                           <Button
-                            variant={submissionCount > 0 ? "default" : "secondary"}
+                            variant={
+                              submissionCount > 0 ? "default" : "secondary"
+                            }
                             size="sm"
-                            onClick={() => setOpenResultsId(isExpanded ? null : testItem.id)}
+                            onClick={() =>
+                              setOpenResultsId(isExpanded ? null : testItem.id)
+                            }
                             className={`rounded-xl text-xs font-bold transition-all ${
                               submissionCount > 0
                                 ? "bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200 text-white"
@@ -1622,8 +1833,14 @@ export default function TeacherDashboard() {
                             }`}
                           >
                             <Users className="w-3.5 h-3.5 mr-1.5" />
-                            {isExpanded ? "Hide Student Results" : `Student Submissions (${submissionCount})`}
-                            {isExpanded ? <ChevronUp className="w-3.5 h-3.5 ml-1" /> : <ChevronDown className="w-3.5 h-3.5 ml-1" />}
+                            {isExpanded
+                              ? "Hide Student Results"
+                              : `Student Submissions (${submissionCount})`}
+                            {isExpanded ? (
+                              <ChevronUp className="w-3.5 h-3.5 ml-1" />
+                            ) : (
+                              <ChevronDown className="w-3.5 h-3.5 ml-1" />
+                            )}
                           </Button>
                         </div>
 
@@ -1646,14 +1863,20 @@ export default function TeacherDashboard() {
 
                               {submissionCount === 0 ? (
                                 <div className="p-4 text-center rounded-2xl bg-slate-50 dark:bg-slate-800/40 text-xs text-slate-400 italic">
-                                  No student has submitted answers for this test share code yet.
+                                  No student has submitted answers for this test
+                                  share code yet.
                                 </div>
                               ) : (
                                 <div className="space-y-2">
                                   {testItem.submissions.map((sub: any) => {
                                     const scoreVal = Number(sub.score) || 0;
-                                    const totalVal = Number(sub.total_questions) || getQuestionCount(testItem) || 1;
-                                    const pct = Math.round((scoreVal / totalVal) * 100);
+                                    const totalVal =
+                                      Number(sub.total_questions) ||
+                                      getQuestionCount(testItem) ||
+                                      1;
+                                    const pct = Math.round(
+                                      (scoreVal / totalVal) * 100,
+                                    );
 
                                     return (
                                       <div
@@ -1662,14 +1885,23 @@ export default function TeacherDashboard() {
                                       >
                                         <div className="flex items-center gap-3">
                                           <div className="h-8 w-8 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-bold flex items-center justify-center text-xs">
-                                            {(sub.student_name || "S")[0].toUpperCase()}
+                                            {(sub.student_name ||
+                                              "S")[0].toUpperCase()}
                                           </div>
                                           <div>
                                             <p className="font-bold text-slate-900 dark:text-slate-100">
                                               {sub.student_name || "Student"}
                                             </p>
                                             <p className="text-[10px] text-slate-400">
-                                              Submitted {sub.submitted_at ? new Date(sub.submitted_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "Recently"}
+                                              Submitted{" "}
+                                              {sub.submitted_at
+                                                ? new Date(
+                                                    sub.submitted_at,
+                                                  ).toLocaleTimeString([], {
+                                                    hour: "2-digit",
+                                                    minute: "2-digit",
+                                                  })
+                                                : "Recently"}
                                             </p>
                                           </div>
                                         </div>
@@ -1679,12 +1911,16 @@ export default function TeacherDashboard() {
                                             <span className="font-extrabold text-slate-900 dark:text-slate-100">
                                               {scoreVal} / {totalVal}
                                             </span>
-                                            <span className="text-[10px] text-slate-400 ml-1">({pct}%)</span>
+                                            <span className="text-[10px] text-slate-400 ml-1">
+                                              ({pct}%)
+                                            </span>
                                           </div>
 
                                           <div className="text-slate-500 font-medium text-[11px] flex items-center gap-1">
                                             <Clock3 className="w-3 h-3 text-slate-400" />
-                                            {formatTime(sub.time_taken_seconds || 0)}
+                                            {formatTime(
+                                              sub.time_taken_seconds || 0,
+                                            )}
                                           </div>
 
                                           <Badge
@@ -1721,7 +1957,10 @@ export default function TeacherDashboard() {
         <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto rounded-3xl p-6">
           <DialogHeader className="space-y-2 border-b border-slate-100 dark:border-slate-800 pb-4">
             <div className="flex items-center justify-between">
-              <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200 text-xs font-bold rounded-full">
+              <Badge
+                variant="outline"
+                className="bg-blue-50 text-blue-700 border-blue-200 text-xs font-bold rounded-full"
+              >
                 {questionCount} {t("teacherDashboard.questions")}
               </Badge>
             </div>
@@ -1729,7 +1968,10 @@ export default function TeacherDashboard() {
               {test?.title || t("teacherDashboard.createCustomTest")}
             </DialogTitle>
             <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">
-              {t(`subjects.${test?.subject?.toLowerCase()}`, test?.subject)} • {t("teacherDashboard.class")} {classNumber} • {t(`difficulty.${test?.difficulty}`)} • {test?.durationMinutes} mins
+              {t(`subjects.${test?.subject?.toLowerCase()}`, test?.subject)} •{" "}
+              {t("teacherDashboard.class")} {classNumber} •{" "}
+              {t(`difficulty.${test?.difficulty}`)} • {test?.durationMinutes}{" "}
+              mins
             </DialogDescription>
           </DialogHeader>
 
@@ -1748,10 +1990,16 @@ export default function TeacherDashboard() {
                 }
 
                 return (
-                  <Card key={q.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+                  <Card
+                    key={q.id}
+                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden"
+                  >
                     <CardHeader className="p-4 bg-slate-50/70 dark:bg-slate-850/50 border-b border-slate-100 dark:border-slate-800">
                       <div className="flex items-center justify-between">
-                        <Badge variant="secondary" className="rounded-xl text-xs font-bold">
+                        <Badge
+                          variant="secondary"
+                          className="rounded-xl text-xs font-bold"
+                        >
                           {t("teacherDashboard.question")} {idx + 1}
                         </Badge>
 
@@ -1799,17 +2047,30 @@ export default function TeacherDashboard() {
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {options.map((opt: string, optIdx: number) => {
-                              const optionLetter = String.fromCharCode(65 + optIdx);
-                              const cleanedOption = opt.replace(/^[A-D][.)]?\s*/i, "").trim();
-                              const correctOpt = (q.correctOption || "").toString().trim().toUpperCase();
-                              const correctAns = (q.correctAnswer || "").toString().trim();
+                              const optionLetter = String.fromCharCode(
+                                65 + optIdx,
+                              );
+                              const cleanedOption = opt
+                                .replace(/^[A-D][.)]?\s*/i, "")
+                                .trim();
+                              const correctOpt = (q.correctOption || "")
+                                .toString()
+                                .trim()
+                                .toUpperCase();
+                              const correctAns = (q.correctAnswer || "")
+                                .toString()
+                                .trim();
 
                               const isCorrect =
                                 (!!correctOpt && correctOpt === optionLetter) ||
                                 correctAns === optionLetter ||
-                                correctAns.toLowerCase() === cleanedOption.toLowerCase() ||
-                                correctAns.toLowerCase() === opt.toLowerCase() ||
-                                correctAns.toLowerCase().includes(cleanedOption.toLowerCase());
+                                correctAns.toLowerCase() ===
+                                  cleanedOption.toLowerCase() ||
+                                correctAns.toLowerCase() ===
+                                  opt.toLowerCase() ||
+                                correctAns
+                                  .toLowerCase()
+                                  .includes(cleanedOption.toLowerCase());
 
                               return (
                                 <div
@@ -1821,11 +2082,17 @@ export default function TeacherDashboard() {
                                   }`}
                                 >
                                   <span>
-                                    <strong className="mr-1.5">{optionLetter}.</strong> {cleanedOption}
+                                    <strong className="mr-1.5">
+                                      {optionLetter}.
+                                    </strong>{" "}
+                                    {cleanedOption}
                                   </span>
                                   {isCorrect && (
                                     <Badge className="bg-emerald-600 text-white text-[9px] font-bold rounded-full px-2 py-0.5 border-0">
-                                      {t("teacherDashboard.correctOptionLabel", { defaultValue: "Correct" })}
+                                      {t(
+                                        "teacherDashboard.correctOptionLabel",
+                                        { defaultValue: "Correct" },
+                                      )}
                                     </Badge>
                                   )}
                                 </div>
@@ -1841,7 +2108,9 @@ export default function TeacherDashboard() {
                           <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
                             {t("teacherDashboard.modelAnswer")}
                           </p>
-                          <p className="text-xs text-emerald-900 dark:text-emerald-200">{q.correctAnswer}</p>
+                          <p className="text-xs text-emerald-900 dark:text-emerald-200">
+                            {q.correctAnswer}
+                          </p>
                         </div>
                       )}
 
@@ -1851,7 +2120,9 @@ export default function TeacherDashboard() {
                           <p className="text-xs font-bold text-blue-800 dark:text-blue-300">
                             {t("teacherDashboard.explanation")}
                           </p>
-                          <p className="text-xs text-blue-900 dark:text-blue-200 leading-relaxed">{q.explanation}</p>
+                          <p className="text-xs text-blue-900 dark:text-blue-200 leading-relaxed">
+                            {q.explanation}
+                          </p>
                         </div>
                       )}
                     </CardContent>
@@ -1860,36 +2131,50 @@ export default function TeacherDashboard() {
               })}
 
               {/* Submissions Summary List Inside Dialog */}
-              {Array.isArray(testDetails?.submissions) && testDetails.submissions.length > 0 && (
-                <Card className="rounded-2xl border border-blue-200 dark:border-blue-900 bg-blue-50/40 dark:bg-blue-950/20">
-                  <CardHeader className="p-4 pb-2">
-                    <CardTitle className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
-                      <Users className="h-4 w-4 text-blue-600" />
-                      Student Attempts Log ({testDetails.submissions.length})
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-4 pt-0 space-y-2">
-                    {testDetails.submissions.map((submission: any) => (
-                      <div
-                        key={submission.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white dark:bg-slate-900 p-3 text-xs"
-                      >
-                        <div>
-                          <p className="font-bold text-slate-900 dark:text-slate-100">
-                            {submission.studentName || "Student"}
-                          </p>
-                          <p className="text-slate-500">
-                            Score: {submission.score}/{test?.numQuestions || 0} • Time: {Math.max(0, Math.floor((submission.timeTakenSeconds || 0) / 60))} min {Math.max(0, (submission.timeTakenSeconds || 0) % 60)} sec
-                          </p>
+              {Array.isArray(testDetails?.submissions) &&
+                testDetails.submissions.length > 0 && (
+                  <Card className="rounded-2xl border border-blue-200 dark:border-blue-900 bg-blue-50/40 dark:bg-blue-950/20">
+                    <CardHeader className="p-4 pb-2">
+                      <CardTitle className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-slate-100">
+                        <Users className="h-4 w-4 text-blue-600" />
+                        Student Attempts Log ({testDetails.submissions.length})
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-4 pt-0 space-y-2">
+                      {testDetails.submissions.map((submission: any) => (
+                        <div
+                          key={submission.id}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white dark:bg-slate-900 p-3 text-xs"
+                        >
+                          <div>
+                            <p className="font-bold text-slate-900 dark:text-slate-100">
+                              {submission.studentName || "Student"}
+                            </p>
+                            <p className="text-slate-500">
+                              Score: {submission.score}/
+                              {test?.numQuestions || 0} • Time:{" "}
+                              {Math.max(
+                                0,
+                                Math.floor(
+                                  (submission.timeTakenSeconds || 0) / 60,
+                                ),
+                              )}{" "}
+                              min{" "}
+                              {Math.max(
+                                0,
+                                (submission.timeTakenSeconds || 0) % 60,
+                              )}{" "}
+                              sec
+                            </p>
+                          </div>
+                          <Badge variant="secondary" className="font-bold">
+                            {submission.score} / {test?.numQuestions || 0}
+                          </Badge>
                         </div>
-                        <Badge variant="secondary" className="font-bold">
-                          {submission.score} / {test?.numQuestions || 0}
-                        </Badge>
-                      </div>
-                    ))}
-                  </CardContent>
-                </Card>
-              )}
+                      ))}
+                    </CardContent>
+                  </Card>
+                )}
             </div>
           ) : (
             <div className="flex justify-center p-12">
@@ -1901,10 +2186,15 @@ export default function TeacherDashboard() {
 
       {/* --- MANUAL EDIT QUESTION DIALOG --- */}
       {editingQuestion && (
-        <Dialog open={showManualEditDialog} onOpenChange={setShowManualEditDialog}>
+        <Dialog
+          open={showManualEditDialog}
+          onOpenChange={setShowManualEditDialog}
+        >
           <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto rounded-3xl p-6">
             <DialogHeader>
-              <DialogTitle className="text-lg font-bold">{t("teacherDashboard.editQuestion")}</DialogTitle>
+              <DialogTitle className="text-lg font-bold">
+                {t("teacherDashboard.editQuestion")}
+              </DialogTitle>
               <DialogDescription className="text-xs text-slate-500">
                 {t("teacherDashboard.manualEditDesc")}
               </DialogDescription>
@@ -1918,7 +2208,8 @@ export default function TeacherDashboard() {
                   toast({
                     variant: "destructive",
                     title: "Missing test ID",
-                    description: "Please reopen the test and try editing again.",
+                    description:
+                      "Please reopen the test and try editing again.",
                   });
                   return;
                 }
@@ -1958,7 +2249,9 @@ export default function TeacherDashboard() {
                 <p className="font-bold text-slate-700 dark:text-slate-300 mb-1">
                   {t("teacherDashboard.currentQuestion")}
                 </p>
-                <p className="text-slate-600 dark:text-slate-400">{editingQuestion.question}</p>
+                <p className="text-slate-600 dark:text-slate-400">
+                  {editingQuestion.question}
+                </p>
               </div>
 
               <div className="space-y-1.5">
@@ -1982,16 +2275,19 @@ export default function TeacherDashboard() {
                       toast({
                         variant: "destructive",
                         title: "Feedback too short",
-                        description: "Please provide at least 10 characters of feedback",
+                        description:
+                          "Please provide at least 10 characters of feedback",
                       });
                       return;
                     }
-                    const activeTestId = selectedTestId || testDetails?.test?.id;
+                    const activeTestId =
+                      selectedTestId || testDetails?.test?.id;
                     if (!activeTestId) {
                       toast({
                         variant: "destructive",
                         title: "Missing test ID",
-                        description: "Please reopen the test and try AI edit again.",
+                        description:
+                          "Please reopen the test and try AI edit again.",
                       });
                       return;
                     }
@@ -2001,7 +2297,10 @@ export default function TeacherDashboard() {
                       feedback: aiEditFeedback,
                     });
                   }}
-                  disabled={aiEditMutation.isPending || aiEditFeedback.trim().length < 10}
+                  disabled={
+                    aiEditMutation.isPending ||
+                    aiEditFeedback.trim().length < 10
+                  }
                   className="bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-bold text-xs"
                   data-testid="button-ai-improve"
                 >
@@ -2054,7 +2353,9 @@ function ManualEditForm({
   const { t } = useTranslation();
   const [questionText, setQuestionText] = useState(question.question);
   const [options, setOptions] = useState(question.options || ["", "", "", ""]);
-  const [correctOption, setCorrectOption] = useState(question.correctOption || "A");
+  const [correctOption, setCorrectOption] = useState(
+    question.correctOption || "A",
+  );
   const [correctAnswer, setCorrectAnswer] = useState(question.correctAnswer);
   const [explanation, setExplanation] = useState(question.explanation);
 
@@ -2106,7 +2407,10 @@ function ManualEditForm({
               {t("teacherDashboard.correctOption")}
             </label>
             <Select value={correctOption} onValueChange={setCorrectOption}>
-              <SelectTrigger className="rounded-xl border-slate-200 dark:border-slate-800 text-xs" data-testid="select-correct-option">
+              <SelectTrigger
+                className="rounded-xl border-slate-200 dark:border-slate-800 text-xs"
+                data-testid="select-correct-option"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="rounded-xl text-xs">
@@ -2174,7 +2478,12 @@ function ManualEditForm({
           )}
         </Button>
 
-        <Button variant="outline" onClick={onCancel} disabled={isLoading} className="rounded-xl text-xs">
+        <Button
+          variant="outline"
+          onClick={onCancel}
+          disabled={isLoading}
+          className="rounded-xl text-xs"
+        >
           {t("teacherDashboard.cancel")}
         </Button>
       </div>

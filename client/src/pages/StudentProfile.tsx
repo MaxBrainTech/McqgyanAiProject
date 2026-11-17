@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getAuth, onAuthStateChanged, updateProfile, User } from "firebase/auth";
+import {
+  getAuth,
+  onAuthStateChanged,
+  updateProfile,
+  User,
+} from "firebase/auth";
 import {
   ArrowLeft,
   BookOpen,
@@ -26,7 +31,13 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { getStoredAuthRole } from "@/lib/authSession";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -228,7 +239,9 @@ export default function StudentProfile() {
     state: "",
     city: "",
   });
-  const [initialProfile, setInitialProfile] = useState<ProfileForm | null>(null);
+  const [initialProfile, setInitialProfile] = useState<ProfileForm | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -291,13 +304,16 @@ export default function StudentProfile() {
       [...scoreHistory]
         .map(normalizeScoreEntry)
         .filter((entry) => doesAttemptMatchClass(entry, activeClassLevel))
-        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
-    [scoreHistory, activeClassLevel]
+        .sort(
+          (a, b) =>
+            new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+        ),
+    [scoreHistory, activeClassLevel],
   );
 
   const scoreSummary = useMemo(
     () => buildScoreSummary(filteredScoreHistory),
-    [filteredScoreHistory]
+    [filteredScoreHistory],
   );
 
   useEffect(() => {
@@ -340,12 +356,15 @@ export default function StudentProfile() {
       setError("");
 
       try {
-        const res = await fetch(`/api/student-profile?userId=${encodeURIComponent(user.uid)}`, {
-          credentials: "include",
-          headers: {
-            "Accept": "application/json",
+        const res = await fetch(
+          `/api/student-profile?userId=${encodeURIComponent(user.uid)}`,
+          {
+            credentials: "include",
+            headers: {
+              Accept: "application/json",
+            },
           },
-        });
+        );
 
         if (res.status === 404) {
           const fallbackProfile = createProfileState({});
@@ -457,10 +476,12 @@ export default function StudentProfile() {
 
       const savedProfile = await res.json();
       const updatedProfile: ProfileForm = {
-        fullName: savedProfile.fullName ?? savedProfile.displayName ?? profile.fullName,
+        fullName:
+          savedProfile.fullName ?? savedProfile.displayName ?? profile.fullName,
         emailAddress: savedProfile.emailAddress ?? profile.emailAddress,
         classLevel:
-          savedProfile.classLevel !== null && savedProfile.classLevel !== undefined
+          savedProfile.classLevel !== null &&
+          savedProfile.classLevel !== undefined
             ? String(savedProfile.classLevel)
             : profile.classLevel,
         school: savedProfile.school ?? profile.school,
@@ -499,12 +520,30 @@ export default function StudentProfile() {
           <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center p-4">
             <Card className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-lg dark:border-slate-800 dark:bg-slate-900">
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400">
-                <svg className="h-6 w-6 animate-spin" viewBox="0 0 24 24" fill="none">
-                  <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" opacity="0.25" />
-                  <path d="M22 12a10 10 0 00-10-10" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+                <svg
+                  className="h-6 w-6 animate-spin"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                >
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    opacity="0.25"
+                  />
+                  <path
+                    d="M22 12a10 10 0 00-10-10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                  />
                 </svg>
               </div>
-              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{t("loading_profile")}</p>
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                {t("loading_profile")}
+              </p>
             </Card>
           </div>
         ) : !user ? (
@@ -554,7 +593,13 @@ export default function StudentProfile() {
               </Button>
 
               <div className="flex items-center gap-2">
-                <Badge className={profileComplete ? "bg-emerald-50 text-emerald-700 border-emerald-200 font-semibold text-xs" : "bg-amber-50 text-amber-700 border-amber-200 font-semibold text-xs"}>
+                <Badge
+                  className={
+                    profileComplete
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200 font-semibold text-xs"
+                      : "bg-amber-50 text-amber-700 border-amber-200 font-semibold text-xs"
+                  }
+                >
                   <Sparkles className="mr-1.5 h-3.5 w-3.5" />
                   {completionStats.percentage}% Profile Complete
                 </Badge>
@@ -576,7 +621,9 @@ export default function StudentProfile() {
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      (profile.fullName || user.displayName || "S").charAt(0).toUpperCase()
+                      (profile.fullName || user.displayName || "S")
+                        .charAt(0)
+                        .toUpperCase()
                     )}
                   </div>
                   <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 ring-4 ring-slate-950 text-white">
@@ -621,7 +668,10 @@ export default function StudentProfile() {
 
               {/* Completion Progress Bar */}
               <div className="mt-6 pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-300">
-                <span>Profile completion status ({completionStats.filled} of {completionStats.total} fields filled)</span>
+                <span>
+                  Profile completion status ({completionStats.filled} of{" "}
+                  {completionStats.total} fields filled)
+                </span>
                 <div className="w-full sm:w-48 h-2 rounded-full bg-white/10 overflow-hidden">
                   <div
                     className="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 rounded-full transition-all duration-500"
@@ -642,10 +692,12 @@ export default function StudentProfile() {
                       <div>
                         <CardTitle className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                           <BarChart3 className="h-4 w-4 text-blue-600" />
-                          {t("score_history")} & Performance
+                          {t("score_history")}
                         </CardTitle>
                         <CardDescription className="text-xs text-slate-500 mt-0.5">
-                          {scoreSummary.attempts > 0 ? scoreSummary.trendLabel : t("score_history_empty_hint")}
+                          {scoreSummary.attempts > 0
+                            ? scoreSummary.trendLabel
+                            : t("score_history_empty_hint")}
                         </CardDescription>
                       </div>
 
@@ -666,31 +718,45 @@ export default function StudentProfile() {
                       <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
                         <div className="flex items-center gap-2 text-slate-500 mb-1">
                           <Trophy className="h-3.5 w-3.5 text-amber-500" />
-                          <p className="text-[10px] font-bold uppercase tracking-wider">{t("attempts")}</p>
+                          <p className="text-[10px] font-bold uppercase tracking-wider">
+                            {t("attempts")}
+                          </p>
                         </div>
-                        <p className="text-2xl font-black text-slate-900 dark:text-white">{scoreSummary.attempts}</p>
+                        <p className="text-2xl font-black text-slate-900 dark:text-white">
+                          {scoreSummary.attempts}
+                        </p>
                       </div>
 
                       <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
                         <div className="flex items-center gap-2 text-slate-500 mb-1">
                           <TrendingUp className="h-3.5 w-3.5 text-emerald-500" />
-                          <p className="text-[10px] font-bold uppercase tracking-wider">{t("average_score")}</p>
+                          <p className="text-[10px] font-bold uppercase tracking-wider">
+                            {t("average_score")}
+                          </p>
                         </div>
-                        <p className="text-2xl font-black text-emerald-600">{scoreSummary.averagePercentage}%</p>
+                        <p className="text-2xl font-black text-emerald-600">
+                          {scoreSummary.averagePercentage}%
+                        </p>
                       </div>
 
                       <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
                         <div className="flex items-center gap-2 text-slate-500 mb-1">
                           <Target className="h-3.5 w-3.5 text-blue-500" />
-                          <p className="text-[10px] font-bold uppercase tracking-wider">{t("best_score")}</p>
+                          <p className="text-[10px] font-bold uppercase tracking-wider">
+                            {t("best_score")}
+                          </p>
                         </div>
-                        <p className="text-2xl font-black text-blue-600">{scoreSummary.bestPercentage}%</p>
+                        <p className="text-2xl font-black text-blue-600">
+                          {scoreSummary.bestPercentage}%
+                        </p>
                       </div>
 
                       <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
                         <div className="flex items-center gap-2 text-slate-500 mb-1">
                           <BookOpen className="h-3.5 w-3.5 text-violet-500" />
-                          <p className="text-[10px] font-bold uppercase tracking-wider">{t("latest_score")}</p>
+                          <p className="text-[10px] font-bold uppercase tracking-wider">
+                            {t("latest_score")}
+                          </p>
                         </div>
                         <p className="text-2xl font-black text-violet-600">
                           {filteredScoreHistory[0]
@@ -707,10 +773,10 @@ export default function StudentProfile() {
                   <CardHeader className="border-b border-slate-100 bg-slate-50/50 p-5 dark:border-slate-800 dark:bg-slate-950/50">
                     <CardTitle className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                       <GraduationCap className="h-4 w-4 text-cyan-600" />
-                      Academic Details & Location
+                      {t("academic_detail")}
                     </CardTitle>
                     <CardDescription className="text-xs text-slate-500">
-                      Detailed view of your enrolled academic track and regional details.
+                      {t("academic_description")}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="p-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -719,7 +785,9 @@ export default function StudentProfile() {
                         <GraduationCap className="h-3.5 w-3.5 text-cyan-500" />
                         {t("class_level")}
                       </p>
-                      <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white">{getClassLabel(profile.classLevel, t)}</p>
+                      <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white">
+                        {getClassLabel(profile.classLevel, t)}
+                      </p>
                     </div>
 
                     <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
@@ -727,7 +795,9 @@ export default function StudentProfile() {
                         <Building2 className="h-3.5 w-3.5 text-blue-500" />
                         {t("school")}
                       </p>
-                      <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white truncate">{formatValue(profile.school)}</p>
+                      <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white truncate">
+                        {formatValue(profile.school)}
+                      </p>
                     </div>
 
                     <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
@@ -735,7 +805,9 @@ export default function StudentProfile() {
                         <Globe2 className="h-3.5 w-3.5 text-violet-500" />
                         {t("medium")}
                       </p>
-                      <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white">{getMediumLabel(profile.medium, t)}</p>
+                      <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white">
+                        {getMediumLabel(profile.medium, t)}
+                      </p>
                     </div>
 
                     <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
@@ -743,7 +815,9 @@ export default function StudentProfile() {
                         <BookOpen className="h-3.5 w-3.5 text-indigo-500" />
                         {t("education_board")}
                       </p>
-                      <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white">{getBoardLabel(profile.board, t)}</p>
+                      <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white">
+                        {getBoardLabel(profile.board, t)}
+                      </p>
                     </div>
 
                     <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
@@ -751,7 +825,9 @@ export default function StudentProfile() {
                         <Compass className="h-3.5 w-3.5 text-emerald-500" />
                         {t("country")}
                       </p>
-                      <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white truncate">{formatValue(profile.country)}</p>
+                      <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white truncate">
+                        {formatValue(profile.country)}
+                      </p>
                     </div>
 
                     <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
@@ -760,7 +836,9 @@ export default function StudentProfile() {
                         State & City
                       </p>
                       <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white truncate">
-                        {[profile.city, profile.state].filter(Boolean).join(", ") || "Not set"}
+                        {[profile.city, profile.state]
+                          .filter(Boolean)
+                          .join(", ") || "Not set"}
                       </p>
                     </div>
                   </CardContent>
@@ -797,13 +875,19 @@ export default function StudentProfile() {
                   <div className="space-y-3.5">
                     {/* Full Name */}
                     <div className="space-y-1.5">
-                      <Label htmlFor="fullName" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        {t("full_name")} <span className="text-rose-500">*</span>
+                      <Label
+                        htmlFor="fullName"
+                        className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                      >
+                        {t("full_name")}{" "}
+                        <span className="text-rose-500">*</span>
                       </Label>
                       <Input
                         id="fullName"
                         value={profile.fullName}
-                        onChange={(e) => handleChange("fullName", e.target.value)}
+                        onChange={(e) =>
+                          handleChange("fullName", e.target.value)
+                        }
                         disabled={loading}
                         placeholder="Enter full name"
                         className="h-10 rounded-xl border-slate-200 bg-slate-50/50 text-sm focus-visible:bg-white focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-800"
@@ -813,12 +897,18 @@ export default function StudentProfile() {
                     {/* Class Level & Medium */}
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5">
-                        <Label htmlFor="classLevel" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          {t("class_level")} <span className="text-rose-500">*</span>
+                        <Label
+                          htmlFor="classLevel"
+                          className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                        >
+                          {t("class_level")}{" "}
+                          <span className="text-rose-500">*</span>
                         </Label>
                         <Select
                           value={String(profile.classLevel ?? "")}
-                          onValueChange={(value) => handleChange("classLevel", value)}
+                          onValueChange={(value) =>
+                            handleChange("classLevel", value)
+                          }
                           disabled={loading}
                         >
                           <SelectTrigger className="h-10 rounded-xl border-slate-200 bg-slate-50/50 text-sm focus-visible:bg-white focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-800">
@@ -835,20 +925,32 @@ export default function StudentProfile() {
                       </div>
 
                       <div className="space-y-1.5">
-                        <Label htmlFor="medium" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        <Label
+                          htmlFor="medium"
+                          className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                        >
                           {t("medium")} <span className="text-rose-500">*</span>
                         </Label>
                         <Select
                           value={profile.medium}
-                          onValueChange={(value) => handleChange("medium", value)}
+                          onValueChange={(value) =>
+                            handleChange("medium", value)
+                          }
                           disabled={loading}
                         >
-                          <SelectTrigger id="medium" className="h-10 rounded-xl border-slate-200 bg-slate-50/50 text-sm focus-visible:bg-white focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-800">
+                          <SelectTrigger
+                            id="medium"
+                            className="h-10 rounded-xl border-slate-200 bg-slate-50/50 text-sm focus-visible:bg-white focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                          >
                             <SelectValue placeholder={t("select_medium")} />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="English">{t("medium_english")}</SelectItem>
-                            <SelectItem value="Hindi">{t("medium_hindi")}</SelectItem>
+                            <SelectItem value="English">
+                              {t("medium_english")}
+                            </SelectItem>
+                            <SelectItem value="Hindi">
+                              {t("medium_hindi")}
+                            </SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -856,7 +958,10 @@ export default function StudentProfile() {
 
                     {/* School Name */}
                     <div className="space-y-1.5">
-                      <Label htmlFor="school" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      <Label
+                        htmlFor="school"
+                        className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                      >
                         {t("school")} <span className="text-rose-500">*</span>
                       </Label>
                       <Input
@@ -871,29 +976,47 @@ export default function StudentProfile() {
 
                     {/* Board */}
                     <div className="space-y-1.5">
-                      <Label htmlFor="board" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        {t("education_board")} <span className="text-rose-500">*</span>
+                      <Label
+                        htmlFor="board"
+                        className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                      >
+                        {t("education_board")}{" "}
+                        <span className="text-rose-500">*</span>
                       </Label>
                       <Select
                         value={profile.board}
                         onValueChange={(value) => handleChange("board", value)}
                         disabled={loading}
                       >
-                        <SelectTrigger id="board" className="h-10 rounded-xl border-slate-200 bg-slate-50/50 text-sm focus-visible:bg-white focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-800">
+                        <SelectTrigger
+                          id="board"
+                          className="h-10 rounded-xl border-slate-200 bg-slate-50/50 text-sm focus-visible:bg-white focus-visible:ring-blue-500 dark:border-slate-700 dark:bg-slate-800"
+                        >
                           <SelectValue placeholder={t("select_board")} />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="CBSE">{t("board_cbse")}</SelectItem>
-                          <SelectItem value="RBSE">{t("board_rbse")}</SelectItem>
-                          <SelectItem value="ICSE">{t("board_icse")}</SelectItem>
-                          <SelectItem value="State Board">{t("board_state")}</SelectItem>
+                          <SelectItem value="CBSE">
+                            {t("board_cbse")}
+                          </SelectItem>
+                          <SelectItem value="RBSE">
+                            {t("board_rbse")}
+                          </SelectItem>
+                          <SelectItem value="ICSE">
+                            {t("board_icse")}
+                          </SelectItem>
+                          <SelectItem value="State Board">
+                            {t("board_state")}
+                          </SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
 
                     {/* Country Selector */}
                     <div className="space-y-1.5">
-                      <Label htmlFor="country" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      <Label
+                        htmlFor="country"
+                        className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                      >
                         {t("country")} <span className="text-rose-500">*</span>
                       </Label>
                       <Popover open={countryOpen} onOpenChange={setCountryOpen}>
@@ -915,7 +1038,10 @@ export default function StudentProfile() {
                               onValueChange={setCountrySearch}
                               autoComplete="off"
                             />
-                            <CommandList ref={countryListRef} className="max-h-56 overflow-auto">
+                            <CommandList
+                              ref={countryListRef}
+                              className="max-h-56 overflow-auto"
+                            >
                               <CommandEmpty>No Country Found.</CommandEmpty>
                               <CommandGroup>
                                 {filteredCountries.map((country) => (
@@ -941,7 +1067,10 @@ export default function StudentProfile() {
                     <div className="grid grid-cols-2 gap-3">
                       {/* State Selector */}
                       <div className="space-y-1.5">
-                        <Label htmlFor="state" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        <Label
+                          htmlFor="state"
+                          className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                        >
                           {t("state")} <span className="text-rose-500">*</span>
                         </Label>
                         <Popover open={stateOpen} onOpenChange={setStateOpen}>
@@ -950,7 +1079,9 @@ export default function StudentProfile() {
                               variant="outline"
                               className="h-10 w-full justify-start rounded-xl border-slate-200 bg-slate-50/50 text-sm font-normal dark:border-slate-700 dark:bg-slate-800"
                             >
-                              <span className="truncate">{profile.state || "Select State"}</span>
+                              <span className="truncate">
+                                {profile.state || "Select State"}
+                              </span>
                             </Button>
                           </PopoverTrigger>
 
@@ -962,7 +1093,10 @@ export default function StudentProfile() {
                                 onValueChange={setStateSearch}
                                 autoComplete="off"
                               />
-                              <CommandList ref={stateListRef} className="max-h-56 overflow-auto">
+                              <CommandList
+                                ref={stateListRef}
+                                className="max-h-56 overflow-auto"
+                              >
                                 <CommandEmpty>No State Found.</CommandEmpty>
                                 <CommandGroup>
                                   {filteredStates.map((state) => (
@@ -986,7 +1120,10 @@ export default function StudentProfile() {
 
                       {/* City Selector */}
                       <div className="space-y-1.5">
-                        <Label htmlFor="city" className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                        <Label
+                          htmlFor="city"
+                          className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                        >
                           {t("city")} <span className="text-rose-500">*</span>
                         </Label>
                         <Popover open={cityOpen} onOpenChange={setCityOpen}>
@@ -995,7 +1132,9 @@ export default function StudentProfile() {
                               variant="outline"
                               className="h-10 w-full justify-start rounded-xl border-slate-200 bg-slate-50/50 text-sm font-normal dark:border-slate-700 dark:bg-slate-800"
                             >
-                              <span className="truncate">{profile.city || "Select City"}</span>
+                              <span className="truncate">
+                                {profile.city || "Select City"}
+                              </span>
                             </Button>
                           </PopoverTrigger>
 
@@ -1007,7 +1146,10 @@ export default function StudentProfile() {
                                 onValueChange={setCitySearch}
                                 autoComplete="off"
                               />
-                              <CommandList ref={cityListRef} className="max-h-56 overflow-auto">
+                              <CommandList
+                                ref={cityListRef}
+                                className="max-h-56 overflow-auto"
+                              >
                                 <CommandEmpty>No City Found.</CommandEmpty>
                                 <CommandGroup>
                                   {filteredCities.map((city) => (
@@ -1061,9 +1203,25 @@ export default function StudentProfile() {
                     >
                       {saving ? (
                         <>
-                          <svg className="mr-2 h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                            <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" opacity="0.25" />
-                            <path d="M22 12a10 10 0 00-10-10" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+                          <svg
+                            className="mr-2 h-4 w-4 animate-spin"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                          >
+                            <circle
+                              cx="12"
+                              cy="12"
+                              r="10"
+                              stroke="currentColor"
+                              strokeWidth="4"
+                              opacity="0.25"
+                            />
+                            <path
+                              d="M22 12a10 10 0 00-10-10"
+                              stroke="currentColor"
+                              strokeWidth="4"
+                              strokeLinecap="round"
+                            />
                           </svg>
                           {t("saving")}
                         </>
