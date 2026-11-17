@@ -4473,7 +4473,7 @@ const CHAPTERS: Record<
             difficulty: safeDifficulty,
             chapterTitle: chapterTitle || req.body?.topic,
             testLength: Number(testLength) || 10,
-            gptModel: req.body?.gptModel || "gpt-6.1-sol",
+            gptModel: process.env.OPENAI_QUESTION_MODEL || req.body?.gptModel || "gpt-6.1-sol",
           });
 
           batchQuestions = Array.isArray(batchResult) ? batchResult : (batchResult?.questions || []);
@@ -4481,7 +4481,7 @@ const CHAPTERS: Record<
           const completionTokens = batchResult?.completionTokens || 0;
           const totalTokens = batchResult?.totalTokens || (promptTokens + completionTokens);
           const generationTimeMs = batchResult?.generationTimeMs || 0;
-          const modelUsed = batchResult?.modelUsed || (req.body?.gptModel || "gpt-6.1-sol");
+          const modelUsed = batchResult?.modelUsed || process.env.OPENAI_QUESTION_MODEL || (req.body?.gptModel || "gpt-6.1-sol");
 
           if (batchQuestions.length > 0) {
             await storage.updateTestSession(session.id, {

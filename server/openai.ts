@@ -20,6 +20,7 @@ export const openai = new OpenAI({
 
 export const AI_CONFIG = {
   temperature: 0.85,
+  max_completion_tokens: 2500,
   max_tokens: 2500,
   verificationTemperature: 0.1,
   evaluationTemperature: 0.2,
@@ -110,12 +111,17 @@ export const GPT_MODELS = {
 } as const;
 
 export function resolveSafeModel(modelToUse?: string): string {
-  if (!modelToUse) return "gpt-4o";
-  const lower = modelToUse.toLowerCase();
-  if (lower.includes("gpt-6") || lower.includes("sol") || lower.includes("gpt-5")) {
-    return "gpt-4o";
+  // If OPENAI_QUESTION_MODEL is set in .env, prioritize it
+  if (process.env.OPENAI_QUESTION_MODEL) {
+    return process.env.OPENAI_QUESTION_MODEL.trim();
   }
+  if (!modelToUse) return "gpt-6.1-sol";
   return modelToUse;
+}
+
+export function isReasoningOrFixedTempModel(model: string): boolean {
+  const m = (model || "").toLowerCase();
+  return m.startsWith("o1") || m.startsWith("o3") || m.includes("sol") || m.includes("gpt-6");
 }
 
 // const response = await openai.chat.completions.create({
@@ -124,7 +130,7 @@ export function resolveSafeModel(modelToUse?: string): string {
 // });
 
 // Current model in use - Change this to switch models globally  
-const CURRENT_MODEL = "gpt-4o-mini";  // Using gpt-4o-mini as default (o1 models used for verification)
+const CURRENT_MODEL = process.env.OPENAI_QUESTION_MODEL || "gpt-6.1-sol";
 
 // CBSE Blueprint Metadata - Defines age-appropriate expectations for each class level
 const CBSE_CLASS_GUIDELINES = {
@@ -284,7 +290,7 @@ Return JSON format:
       model: SAFE_MODEL,
       messages: [{ role: "user", content: prompt }],
       temperature: AI_CONFIG.verificationTemperature ?? 0.1,
-      max_tokens: AI_CONFIG.max_tokens,
+      max_completion_tokens: AI_CONFIG.max_completion_tokens,
     };
 
 
@@ -408,7 +414,7 @@ Return JSON:
       model: SAFE_MODEL,
       messages: [{ role: "user", content: prompt }],
       temperature: AI_CONFIG.evaluationTemperature ?? 0.2,
-      max_tokens: AI_CONFIG.max_tokens,
+      max_completion_tokens: AI_CONFIG.max_completion_tokens,
     };
 
 
@@ -523,7 +529,7 @@ export async function generateMCQs(
         model,
         messages: [{ role: "user", content: prompt }],
         temperature: TEMPERATURE,
-        max_tokens: MAX_TOKENS,
+        max_completion_tokens: MAX_TOKENS,
       });
 
       content = response.choices[0]?.message?.content ?? undefined;
@@ -772,17 +778,16 @@ Make the question challenging but fair for Class ${classLevel} CBSE level (age $
 
   try {
     const isO1Model = modelToUse.startsWith("o1");
-      const SAFE_MODEL =
-    modelToUse && modelToUse.startsWith("gpt-5")
-    ? "gpt-4o"
-    : modelToUse;
+      const SAFE_MODEL = resolveSafeModel(modelToUse);
     // ✅ ONE requestConfig only
     const requestConfig: any = {
       model: SAFE_MODEL,
       messages: [{ role: "user", content: prompt }],
-      temperature: AI_CONFIG.temperature,
-      max_tokens: AI_CONFIG.max_tokens,
+      max_completion_tokens: AI_CONFIG.max_completion_tokens || 2500,
     };
+    if (!isReasoningOrFixedTempModel(SAFE_MODEL)) {
+      requestConfig.temperature = AI_CONFIG.temperature;
+    }
 
     console.log("\n=== [OPENAI SCIENCE REQUEST] ===", JSON.stringify(requestConfig, null, 2));
     const response = await openai.chat.completions.create(requestConfig);
@@ -1027,17 +1032,16 @@ Make the question challenging but fair for Class ${classLevel} CBSE level (age $
 
   try {
     const isO1Model = modelToUse.startsWith("o1");
-      const SAFE_MODEL =
-    modelToUse && modelToUse.startsWith("gpt-5")
-    ? "gpt-4o"
-    : modelToUse;
+      const SAFE_MODEL = resolveSafeModel(modelToUse);
     // ✅ ONE requestConfig only
     const requestConfig: any = {
       model: SAFE_MODEL,
       messages: [{ role: "user", content: prompt }],
-      temperature: AI_CONFIG.temperature,
-      max_tokens: AI_CONFIG.max_tokens,
+      max_completion_tokens: AI_CONFIG.max_completion_tokens || 2500,
     };
+    if (!isReasoningOrFixedTempModel(SAFE_MODEL)) {
+      requestConfig.temperature = AI_CONFIG.temperature;
+    }
 
     console.log("\n=== [OPENAI LANGUAGE REQUEST] ===", JSON.stringify(requestConfig, null, 2));
     const response = await openai.chat.completions.create(requestConfig);
@@ -1343,17 +1347,16 @@ Make the question challenging but fair for Class ${classLevel} CBSE students. En
 
   try {
     const isO1Model = modelToUse.startsWith("o1");
-    const SAFE_MODEL =
-    modelToUse && modelToUse.startsWith("gpt-5")
-    ? "gpt-4o"
-    : modelToUse;
+    const SAFE_MODEL = resolveSafeModel(modelToUse);
     // ✅ ONE requestConfig only
     const requestConfig: any = {
       model: SAFE_MODEL,
       messages: [{ role: "user", content: prompt }],
-      temperature: AI_CONFIG.temperature,
-      max_tokens: AI_CONFIG.max_tokens,
+      max_completion_tokens: AI_CONFIG.max_completion_tokens || 2500,
     };
+    if (!isReasoningOrFixedTempModel(SAFE_MODEL)) {
+      requestConfig.temperature = AI_CONFIG.temperature;
+    }
 
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
     console.log("\n=== [OPENAI CUSTOM REQUEST] ===", JSON.stringify(requestConfig, null, 2));
@@ -1565,17 +1568,16 @@ Return in this exact JSON format:
 
   try {
     const isO1Model = modelToUse.startsWith("o1");
-    const SAFE_MODEL =
-    modelToUse && modelToUse.startsWith("gpt-5")
-    ? "gpt-4o"
-    : modelToUse;
+    const SAFE_MODEL = resolveSafeModel(modelToUse);
     // ✅ ONE requestConfig only
     const requestConfig: any = {
       model: SAFE_MODEL,
       messages: [{ role: "user", content: prompt }],
-      temperature: AI_CONFIG.evaluationTemperature ?? 0.2,
-      max_tokens: AI_CONFIG.max_tokens,
+      max_completion_tokens: 1500,
     };
+    if (!isReasoningOrFixedTempModel(SAFE_MODEL)) {
+      requestConfig.temperature = AI_CONFIG.evaluationTemperature ?? 0.2;
+    }
 
     console.log("\n=== [OPENAI EVALUATE REQUEST] ===", JSON.stringify(requestConfig, null, 2));
     const response = await openai.chat.completions.create(requestConfig);
@@ -1666,17 +1668,16 @@ ${isMCQ ? `{
 
   try {
     const isO1Model = modelToUse.startsWith("o1");
-      const SAFE_MODEL =
-      modelToUse && modelToUse.startsWith("gpt-5")
-      ? "gpt-4o"
-      : modelToUse;
+    const SAFE_MODEL = resolveSafeModel(modelToUse);
     // ✅ ONE requestConfig only
     const requestConfig: any = {
       model: SAFE_MODEL,
       messages: [{ role: "user", content: prompt }],
-      temperature: AI_CONFIG.evaluationTemperature ?? 0.2,
-      max_tokens: AI_CONFIG.max_tokens,
+      max_completion_tokens: 1500,
     };
+    if (!isReasoningOrFixedTempModel(SAFE_MODEL)) {
+      requestConfig.temperature = AI_CONFIG.evaluationTemperature ?? 0.2;
+    }
 
     console.log("\n=== [OPENAI EVALUATE REQUEST] ===", JSON.stringify(requestConfig, null, 2));
     const response = await openai.chat.completions.create(requestConfig);
@@ -1789,10 +1790,12 @@ Return ONLY a valid JSON object in this exact format:
   const requestConfig: any = {
     model: SAFE_MODEL,
     messages: [{ role: "user", content: prompt }],
-    temperature: 0.7,
-    max_tokens: Math.min(Math.max(count * 200, 2000), 16000),
+    max_completion_tokens: Math.min(Math.max(count * 200, 2000), 16000),
     response_format: { type: "json_object" },
   };
+  if (!isReasoningOrFixedTempModel(SAFE_MODEL)) {
+    requestConfig.temperature = 0.7;
+  }
 
   console.log(`\n=== [OPENAI BATCH REQUEST (${count} questions)] ===`, JSON.stringify(requestConfig, null, 2));
   const startTime = Date.now();
@@ -1806,7 +1809,7 @@ Return ONLY a valid JSON object in this exact format:
   const totalTokens = response.usage?.total_tokens ?? (promptTokens + completionTokens);
 
   console.log(`\n=== [OPENAI BATCH RESPONSE in ${elapsed}s (${generationTimeMs}ms)] ===`, content);
-  console.log(`📊 [OPENAI USAGE] Prompt/Input Tokens: ${promptTokens} | Completion/Output Tokens: ${completionTokens} | Total Tokens: ${totalTokens} | Generation Time: ${generationTimeMs}ms | Model: ${SAFE_MODEL} (Requested: ${modelToUse})`);
+  console.log(`📊 [OPENAI USAGE] Prompt/Input Tokens: ${promptTokens} | Completion/Output Tokens: ${completionTokens} | Total Tokens: ${totalTokens} | Generation Time: ${generationTimeMs}ms | Model: ${response.model || SAFE_MODEL}`);
 
   if (!content) {
     throw new Error("AI returned empty batch response");
@@ -1853,6 +1856,6 @@ Return ONLY a valid JSON object in this exact format:
     completionTokens,
     totalTokens,
     generationTimeMs,
-    modelUsed: `${SAFE_MODEL} (${modelToUse})`,
+    modelUsed: response.model || SAFE_MODEL,
   };
 }
