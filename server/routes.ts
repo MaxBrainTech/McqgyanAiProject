@@ -4451,6 +4451,7 @@ const CHAPTERS: Record<
 
         // 🚀 BATCH QUESTION GENERATION: Generate all questions upfront in 1 single shot
         let batchQuestions: any[] = [];
+        let batchResult: any = null;
         try {
           const subjectKey =
             resolvedMode === "science"
@@ -4464,7 +4465,7 @@ const CHAPTERS: Record<
               ? (chapterObj?.title?.hindi || chapterObj?.title?.english)
               : (chapterObj?.title?.english || chapterObj?.title?.hindi);
 
-          const batchResult = await generateTestQuestionsBatch({
+          batchResult = await generateTestQuestionsBatch({
             scienceCategory: session.scienceCategory ?? undefined,
             subject: session.scienceCategory || resolvedSubjectLanguage || session.language || "science",
             language: resolvedTestLanguage,
