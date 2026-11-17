@@ -4510,7 +4510,7 @@ const CHAPTERS: Record<
                 medium: resolvedTestLanguage,
                 board: "CBSE",
                 difficulty: safeDifficulty,
-                testType: safeTestType,
+                testType: session.testType || "MCQ",
                 testMode: session.mode,
                 questionCount: batchQuestions.length,
               }, formattedQuestions);
