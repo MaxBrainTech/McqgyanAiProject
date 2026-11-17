@@ -504,7 +504,7 @@ export default function TeacherDashboard() {
         t.submissions.forEach((s: any) => {
           const qCount = Number(s.total_questions) || getQuestionCount(t) || 1;
           const score = Number(s.score) || 0;
-          totalScorePctSum += (score / qCount) * 100;
+          totalScorePctSum += (score / qCount) * 10;
           totalScoredAttempts += 1;
         });
       }
