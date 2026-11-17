@@ -15,6 +15,7 @@ import { buildServerAppUrl, getServerAppUrl } from "./lib/appUrl";
     getEmbedding,
     cosineSimilarity,
     verifyAnswer,
+    generateTestQuestionsBatch,
   } from "./openai";
   import { generateFromHF } from "./services/huggingface";
   // import type {  Request, Response } from "express";
@@ -4440,7 +4441,7 @@ const CHAPTERS: Record<
 
           testType: testType || "mcq-only",
           chapter: safeChapter,
-          testLength: testLength || 10,
+          testLength: Number(testLength) || 10,
 
           currentQuestion: 0,
           totalScore: 0,
@@ -4448,11 +4449,51 @@ const CHAPTERS: Record<
           conversationHistory: "[]",
         });
 
+        // 🚀 BATCH QUESTION GENERATION: Generate all questions upfront in 1 single shot
+        let batchQuestions: any[] = [];
+        try {
+          const subjectKey =
+            resolvedMode === "science"
+              ? resolveChapterSubjectKey(session.scienceCategory || "general")
+              : (resolvedSubjectLanguage || resolvedTestLanguage || "french").toLowerCase();
+
+          const chapters = CHAPTERS[subjectKey] || [];
+          const chapterObj = chapters.find((c) => c.id === session.chapter);
+          const chapterTitle =
+            session.language === "hindi"
+              ? (chapterObj?.title?.hindi || chapterObj?.title?.english)
+              : (chapterObj?.title?.english || chapterObj?.title?.hindi);
+
+          batchQuestions = await generateTestQuestionsBatch({
+            scienceCategory: session.scienceCategory ?? undefined,
+            subject: session.scienceCategory || resolvedSubjectLanguage || session.language || "science",
+            language: resolvedTestLanguage,
+            classLevel: safeClassLevel,
+            difficulty: safeDifficulty,
+            chapterTitle: chapterTitle || req.body?.topic,
+            testLength: Number(testLength) || 10,
+            gptModel: req.body?.gptModel || "gpt-6.1-sol",
+          });
+
+          if (batchQuestions.length > 0) {
+            await storage.updateTestSession(session.id, {
+              conversationHistory: JSON.stringify(batchQuestions),
+              testLength: batchQuestions.length,
+            });
+            console.log(`[TEST START BATCH] Generated ${batchQuestions.length} questions upfront for session ${session.id}`);
+          }
+        } catch (batchErr) {
+          console.error("[TEST START BATCH] Error generating batch questions:", batchErr);
+        }
+
         console.log(
           `[SESSION CREATED] mode=${session.mode}, language=${session.language}, subjectLanguage=${session.subjectLanguage}, scienceCategory=${session.scienceCategory}`,
         );
 
-        res.json(session);
+        res.json({
+          ...session,
+          questions: batchQuestions,
+        });
       } catch (error) {
         console.error("Error starting test:", error);
         res.status(500).json({ error: "Failed to start test" });
@@ -4481,6 +4522,26 @@ const CHAPTERS: Record<
         }
 
         const history = JSON.parse(session.conversationHistory || "[]");
+
+        // 🚀 INSTANT CHECK: If batch questions were generated upfront, serve instantly without OpenAI call
+        if (Array.isArray(history) && history.length > 0 && history[0].options && history[0].question) {
+          const currentIdx = Math.max(0, Number(session.currentQuestion) || 0);
+          const qData = history[currentIdx] || history[history.length - 1];
+          const nextQuestionNumber = currentIdx + 1;
+
+          await storage.updateTestSession(sessionId, {
+            currentQuestion: nextQuestionNumber,
+          });
+
+          return res.json({
+            question: qData.question,
+            questionType: qData.questionType || "mcq",
+            options: qData.options,
+            questionNumber: nextQuestionNumber,
+            totalQuestions: history.length,
+          });
+        }
+
         const currentSessionQuestions = history.map((h: any) => h.question).filter(Boolean);
 
         // Fetch past questions from previous test sessions and mcqs database for this chapter

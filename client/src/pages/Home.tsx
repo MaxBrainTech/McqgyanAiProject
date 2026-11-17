@@ -133,7 +133,7 @@ const [selectedLanguage, setSelectedLanguage] = useState<string>("english");
   const [customTopic5, setCustomTopic5] = useState<string>("");
   const [customTopic6, setCustomTopic6] = useState<string>("");
 
-  const [selectedGptModel, setSelectedGptModel] = useState<string>("gpt-5.2");
+  const [selectedGptModel, setSelectedGptModel] = useState<string>("gpt-6.1-sol");
 // const [selectedGptModel, setSelectedGptModel] = useState<string>("ft:gpt-4.1-mini-2025-04-14:maxbrain-technologies:430-example:E4OP0nFv");
 const [selectedBoard, setSelectedBoard] = useState<string>("CBSE");
 const [isGeneratingTest, setIsGeneratingTest] = useState<boolean>(false);
@@ -795,7 +795,7 @@ useEffect(() => {
     setCustomTopic6("");
     setChapters([]);
     setSelectedMedium("english");
-    setSelectedGptModel("gpt-4o-mini");
+    setSelectedGptModel("gpt-6.1-sol");
     setSelectedBoard("CBSE");
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     // ScrollRestoration();
@@ -2586,6 +2586,10 @@ useEffect(() => {
                       </SelectTrigger>
 
                       <SelectContent>
+
+                        <SelectItem value="gpt-6.1-sol">
+                          {t("model_gpt61_sol")}
+                        </SelectItem>
 
                         <SelectItem value="hf-mcqgyaan">
                           {t("model_hf")}

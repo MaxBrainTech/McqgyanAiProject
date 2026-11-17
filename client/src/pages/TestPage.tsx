@@ -174,6 +174,17 @@ export default function TestPage() {
         const data = await response.json();
 
         setSessionId(data.id);
+
+        // 🚀 BATCH LOAD: If backend returned pre-generated questions upfront, load them immediately
+        if (Array.isArray(data.questions) && data.questions.length > 0) {
+          setCustomQuestions(data.questions);
+          setTotalQuestions(data.questions.length);
+          const first = data.questions[0];
+          setCurrentQuestion(first.question);
+          setQuestionType(normalizeQuestionType(first.questionType, first.options));
+          setQuestionOptions(first.options || []);
+          setQuestionNumber(1);
+        }
       } catch (error) {
         console.error("START TEST ERROR:", error);
 
@@ -209,12 +220,12 @@ export default function TestPage() {
     },
   });
 
-  // Load first question when session is ready
+  // Load first question when session is ready (only if questions not already loaded from start)
   useEffect(() => {
-    if (sessionId && !currentQuestion && !showSummary) {
+    if (sessionId && !currentQuestion && !showSummary && customQuestions.length === 0) {
       generateQuestionMutation.mutate();
     }
-  }, [sessionId]);
+  }, [sessionId, customQuestions.length]);
 
   // Evaluate answer mutation
   const evaluateAnswerMutation = useMutation({
@@ -262,36 +273,40 @@ export default function TestPage() {
   });
 
   const handleSubmitAnswer = (answer: string) => {
-    if (isCustomStudentTest) {
+    if (isCustomStudentTest || customQuestions.length > 0) {
       // Prevent duplicate submissions
       if (showFeedback) {
         return;
       }
 
-      // Local evaluation for custom tests
+      // Local evaluation for pre-generated batch questions
       const currentQ = customQuestions[currentQuestionIndex];
-      // const isCorrect = currentQ.questionType === "mcq"
-      //   ? answer === currentQ.correctOption
-      //   // : answer.trim().toLowerCase() === (currentQ.correctAnswer || "").trim().toLowerCase();
-      //   : normalizeAnswer(answer) === normalizeAnswer(currentQ.correctAnswer);
-      //   currentQ.correctAnswer || currentQ.correctOption
-
-      const correctAnswer =
-        currentQ.correctAnswer || currentQ.correctOption;
+      const correctOptionLetter = (currentQ?.correctOption || "").toString().trim().toUpperCase();
+      const correctAnswer = currentQ?.correctAnswer || currentQ?.correctOption || "";
 
       let submittedAnswer = answer;
+      let submittedLetter = "";
 
-      // If MCQ options exist, map letter (A/B/...) to option text for fair comparison
+      if (typeof answer === "string") {
+        const trimmed = answer.trim();
+        if (/^[A-Da-d]$/.test(trimmed)) {
+          submittedLetter = trimmed.toUpperCase();
+        }
+      }
+
       if (
         (questionType === "mcq" || questionOptions.length > 0) &&
-        typeof answer === "string" &&
-        answer.length === 1
+        submittedLetter
       ) {
-        const optionIndex = answer.toUpperCase().charCodeAt(0) - 65;
+        const optionIndex = submittedLetter.charCodeAt(0) - 65;
         submittedAnswer = questionOptions[optionIndex] || answer;
       }
 
-      const isCorrect = normalizeAnswer(submittedAnswer) === normalizeAnswer(correctAnswer);
+      // Strict letter check if both letters known, otherwise normalize answer
+      const isCorrect =
+        submittedLetter && correctOptionLetter
+          ? submittedLetter === correctOptionLetter
+          : normalizeAnswer(submittedAnswer) === normalizeAnswer(correctAnswer);
 
       const pointsEarned = isCorrect ? 10 : 0;
       const newScore = totalScore + pointsEarned;
@@ -336,8 +351,8 @@ export default function TestPage() {
   const handleNext = () => {
     setShowFeedback(false);
     if (questionNumber < totalQuestions) {
-      if (isCustomStudentTest) {
-        // Load next pre-generated question
+      if (isCustomStudentTest || customQuestions.length > 0) {
+        // Load next pre-generated question instantly with ZERO API delay
         const nextIndex = currentQuestionIndex + 1;
         if (nextIndex < customQuestions.length) {
           const nextQuestion = customQuestions[nextIndex];
@@ -421,8 +436,8 @@ export default function TestPage() {
     );
   }
 
-  // Skip session check for custom student tests
-  if (!isCustomStudentTest && (!sessionId || generateQuestionMutation.isPending)) {
+  // Skip session check for custom student tests or tests where batch questions are already loaded
+  if (!isCustomStudentTest && customQuestions.length === 0 && (!sessionId || generateQuestionMutation.isPending)) {
     return (
       <div className="min-h-[calc(100vh-72px)] bg-background flex items-center justify-center px-4 py-8">
         <div className="w-full max-w-md rounded-3xl border bg-card/95 p-8 text-center shadow-2xl">

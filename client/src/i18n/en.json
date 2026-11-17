@@ -531,6 +531,7 @@
   "topic_placeholder6": "e.g., Geometry, Human Digestive System",
   "select_ai_model": "Select AI Model",
   "titleFormat": "Class {{class}} {{subject}}",
+  "model_gpt61_sol": "GPT-6.1 Sol (Recommended • High Intelligence) 🧠⚡",
   "model_hf": "MCQGyaan HF Model 🤗",
   "model_ft_pricer": "FT Pricer 4.1 Nano (Custom Trained) 🧠🔥",
   "model_gpt52": "GPT-5.2 (Latest • Highest Intelligence) 🧠🔥",

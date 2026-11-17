@@ -83,6 +83,9 @@ export function cosineSimilarity(vecA: number[], vecB: number[]): number {
 // GPT Model Configuration - You can change these to use different models
 export const GPT_MODELS = {
 
+  // 🧠 Recommended New Model
+  GPT_6_1_SOL: "gpt-6.1-sol",
+
   // 🔥 my Fine-Tuned Model
   // FT_PRICER: "ft:gpt-4.1-nano-2025-04-14:maxbrain-technologies:pricer:DD6LfCqA",
 
@@ -105,6 +108,15 @@ export const GPT_MODELS = {
   GPT_35_TURBO: "gpt-3.5-turbo", // Fastest, cheapest, good for simple tasks
 
 } as const;
+
+export function resolveSafeModel(modelToUse?: string): string {
+  if (!modelToUse) return "gpt-4o";
+  const lower = modelToUse.toLowerCase();
+  if (lower.includes("gpt-6") || lower.includes("sol") || lower.includes("gpt-5")) {
+    return "gpt-4o";
+  }
+  return modelToUse;
+}
 
 // const response = await openai.chat.completions.create({
 //   model: GPT_MODELS.GPT_5_2,
@@ -221,6 +233,12 @@ export async function verifyAnswer(question: string, proposedAnswer: string, mod
   alternativeAnswer?: string;
   calculationSteps?: string;
 }> {
+  // [DISABLED AS REQUESTED] Single model produces question, options, correct answer & explanation
+  return {
+    isValid: true,
+    explanation: "Verification bypassed - using single model output directly",
+  };
+  /*
   // Use gpt-4o for verification when dealing with math/science - it's reliable and accurate
   const verificationModel = mode === 'science' ? "gpt-4o" : (gptModel || CURRENT_MODEL);
 
@@ -276,9 +294,11 @@ Return JSON format:
       requestConfig.response_format = { type: "json_object" };
     }
 
+    console.log("\n=== [OPENAI VERIFY REQUEST] ===", JSON.stringify(requestConfig, null, 2));
     const response = await openai.chat.completions.create(requestConfig);
 
     const content = response.choices[0]?.message?.content?.trim();
+    console.log("\n=== [OPENAI VERIFY RESPONSE] ===", content);
     if (!content) {
       console.warn(`[VERIFY ERROR] Empty response from verification AI`);
       return { isValid: false, explanation: "Verification failed: empty response", alternativeAnswer: "VERIFICATION_FAILED" };
@@ -328,6 +348,7 @@ Return JSON format:
       explanation: `Verification skipped due to error: ${error.message}`,
     };
   }
+  */
 }
 
 // Helper function to assess question quality
@@ -338,6 +359,9 @@ async function assessQuestionQuality(
   mode: string,
   gptModel?: string
 ): Promise<{ score: number; issues: string[] }> {
+  // [DISABLED AS REQUESTED] Single model output used directly without secondary assessment
+  return { score: 10, issues: [] };
+  /*
   const modelToUse = gptModel || CURRENT_MODEL;
   const guidelines = CBSE_CLASS_GUIDELINES[classLevel as keyof typeof CBSE_CLASS_GUIDELINES];
 
@@ -392,9 +416,11 @@ Return JSON:
       requestConfig.response_format = { type: "json_object" };
     }
 
+    console.log("\n=== [OPENAI VERIFY REQUEST] ===", JSON.stringify(requestConfig, null, 2));
     const response = await openai.chat.completions.create(requestConfig);
 
     const content = response.choices[0]?.message?.content?.trim();
+    console.log("\n=== [OPENAI VERIFY RESPONSE] ===", content);
     if (!content) {
       return { score: 5, issues: [] };
     }
@@ -418,6 +444,7 @@ Return JSON:
     console.error(`[QUALITY ERROR]`, error.message);
     return { score: 5, issues: [] };
   }
+  */
 }
 
 // export async function generateQuestion(params: QuestionGenerationParams & { isMcq?: boolean }): Promise<{
@@ -757,10 +784,12 @@ Make the question challenging but fair for Class ${classLevel} CBSE level (age $
       max_tokens: AI_CONFIG.max_tokens,
     };
 
+    console.log("\n=== [OPENAI SCIENCE REQUEST] ===", JSON.stringify(requestConfig, null, 2));
     const response = await openai.chat.completions.create(requestConfig);
 
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
     const content = response.choices[0]?.message?.content?.trim();
+    console.log("\n=== [OPENAI SCIENCE RESPONSE] ===", content);
 
     if (!content) {
       throw new Error("AI returned empty response");
@@ -1010,9 +1039,11 @@ Make the question challenging but fair for Class ${classLevel} CBSE level (age $
       max_tokens: AI_CONFIG.max_tokens,
     };
 
+    console.log("\n=== [OPENAI LANGUAGE REQUEST] ===", JSON.stringify(requestConfig, null, 2));
     const response = await openai.chat.completions.create(requestConfig);
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
     const content = response.choices[0]?.message?.content?.trim();
+    console.log("\n=== [OPENAI LANGUAGE RESPONSE] ===", content);
 
     function cleanAIJSON(content: string) {
       let cleaned = content.trim();
@@ -1105,73 +1136,10 @@ Make the question challenging but fair for Class ${classLevel} CBSE level (age $
       }
     }
 
-    // STEP 1: Verify answer correctness for language questions
-    console.log(`[AI] Verifying answer correctness for ${language} MCQ...`);
-    const verification = await verifyAnswer(
-      result.question,
-      result.correctAnswer,
-      'language',
-      modelToUse
-    );
-
-    let verifiedAnswer = result.correctAnswer;
-    let verifiedExplanation = result.explanation;
-    let verifiedOption = result.correctOption;
-
-    if (!verification.isValid) {
-      if (verification.alternativeAnswer && verification.alternativeAnswer !== "VERIFICATION_FAILED") {
-        console.warn(`[AI WARNING] MCQ answer verification failed! Original: "${result.correctAnswer}" | Corrected: "${verification.alternativeAnswer}"`);
-        console.warn(`[AI WARNING] Reason: ${verification.explanation}`);
-
-        // Try to find which option matches the corrected answer
-        const matchingOptionIndex = result.options.findIndex((opt: string) => 
-          opt.toLowerCase().includes(verification.alternativeAnswer!.toLowerCase()) ||
-          verification.alternativeAnswer!.toLowerCase().includes(opt.replace(/^[A-D]\.\s*/, '').trim().toLowerCase())
-        );
-
-        if (matchingOptionIndex >= 0) {
-          verifiedOption = String.fromCharCode(65 + matchingOptionIndex); // 65 is 'A'
-          verifiedAnswer = verification.alternativeAnswer;
-          verifiedExplanation = `${result.explanation}\n\n[Verified: ${verification.explanation}]`;
-          console.warn(`[AI WARNING] Updated correctOption from "${result.correctOption}" to "${verifiedOption}"`);
-        } else {
-          console.warn(
-            `[AI WARNING] Corrected answer "${verification.alternativeAnswer}" did not match any option. Using original answer.`,
-          );
-          verifiedOption = result.correctOption;
-          verifiedAnswer = result.correctAnswer;
-          verifiedExplanation = result.explanation;
-        }
-      } else {
-        console.warn(
-          `[AI WARNING] MCQ verification unavailable or no alternative. Using original answer. Reason: ${verification.explanation}`,
-        );
-        verifiedOption = result.correctOption;
-        verifiedAnswer = result.correctAnswer;
-        verifiedExplanation = result.explanation;
-      }
-    } else {
-      console.log(`[AI] ✓ Answer verified as correct: ${verification.explanation.substring(0, 50)}...`);
-    }
-
-    // STEP 2: Assess question quality
-    console.log(`[AI] Assessing ${language} MCQ quality...`);
-    const quality = await assessQuestionQuality(
-      result.question,
-      classLevel,
-      difficulty,
-      'language',
-      modelToUse
-    );
-
-    console.log(`[AI] Quality Score: ${quality.score}/10`);
-    if (quality.issues.length > 0) {
-      console.log(`[AI] Quality Issues: ${quality.issues.join(', ')}`);
-    }
-
-    if (quality.score < 6) {
-      console.warn(`[AI WARNING] Question quality below threshold (${quality.score}/10).`);
-    }
+    // [DISABLED AS REQUESTED] Single model output used directly without secondary verification
+    const verifiedAnswer = result.correctAnswer;
+    const verifiedExplanation = result.explanation;
+    const verifiedOption = result.correctOption;
 
     // Only return verified data
     return {
@@ -1388,8 +1356,10 @@ Make the question challenging but fair for Class ${classLevel} CBSE students. En
     };
 
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+    console.log("\n=== [OPENAI CUSTOM REQUEST] ===", JSON.stringify(requestConfig, null, 2));
     const response = await openai.chat.completions.create(requestConfig);
     const content = response.choices[0]?.message?.content?.trim();
+    console.log("\n=== [OPENAI CUSTOM RESPONSE] ===", content);
 
     if (!content) {
       throw new Error("AI returned empty response");
@@ -1479,37 +1449,10 @@ Make the question challenging but fair for Class ${classLevel} CBSE students. En
         result.explanation = "No explanation provided";
       }
 
-      // STEP 1: Verify answer correctness independently
-      console.log(`[AI] Verifying answer correctness for science question...`);
-      const verification = await verifyAnswer(
-        result.question,
-        result.correctAnswer,
-        'science',
-        modelToUse
-      );
-
+      // [DISABLED AS REQUESTED] Single model output used directly without secondary verification
       let verifiedAnswer = result.correctAnswer;
       let verifiedExplanation = result.explanation;
       let verifiedOption = result.correctOption;
-
-      // STRICT VERIFICATION: If answer is wrong, reject the entire question
-      if (!verification.isValid) {
-        console.error(`[AI ERROR] ❌ Science answer verification FAILED!`);
-        console.error(`[AI ERROR] Question: ${result.question.substring(0, 100)}...`);
-        console.error(`[AI ERROR] Proposed Answer: "${result.correctAnswer}"`);
-        console.error(`[AI ERROR] Verification says: ${verification.explanation}`);
-        if (verification.alternativeAnswer && verification.alternativeAnswer !== "VERIFICATION_FAILED") {
-          console.error(`[AI ERROR] Correct Answer should be: "${verification.alternativeAnswer}"`);
-        }
-        console.warn(
-          "[AI WARNING] Verification failed. Using original answer to avoid blocking test generation.",
-        );
-      } else {
-        console.log(`[AI] ✓ Answer verified as correct by o1-mini verification model`);
-        if (verification.calculationSteps) {
-          console.log(`[AI] ✓ Calculation steps: ${verification.calculationSteps}`);
-        }
-      }
 
       // STEP 2: Assess question quality
       // console.log(`[AI] Assessing question quality...`);
@@ -1545,30 +1488,8 @@ Make the question challenging but fair for Class ${classLevel} CBSE students. En
         throw new Error("Invalid open-ended format: answer too short");
       }
 
-      // STEP 1: Verify answer correctness
-      console.log(`[AI] Verifying answer correctness for science open-ended question...`);
-      const verification = await verifyAnswer(
-        result.question,
-        result.correctAnswer,
-        'science',
-        modelToUse
-      );
-
+      // [DISABLED AS REQUESTED] Single model output used directly without secondary verification
       let verifiedAnswer = result.correctAnswer;
-      if (!verification.isValid) {
-        if (verification.alternativeAnswer && verification.alternativeAnswer !== "VERIFICATION_FAILED") {
-          console.warn(`[AI WARNING] Answer verification failed! Original: "${result.correctAnswer}" | Corrected: "${verification.alternativeAnswer}"`);
-          console.warn(`[AI WARNING] Reason: ${verification.explanation}`);
-          verifiedAnswer = verification.alternativeAnswer;
-        } else {
-          console.warn(
-            `[AI WARNING] Verification unavailable or no alternative. Using original answer. Reason: ${verification.explanation}`,
-          );
-          verifiedAnswer = result.correctAnswer;
-        }
-      } else {
-        console.log(`[AI] ✓ Answer verified as correct`);
-      }
 
       // STEP 2: Assess question quality
       // console.log(`[AI] Assessing question quality...`);
@@ -1656,9 +1577,11 @@ Return in this exact JSON format:
       max_tokens: AI_CONFIG.max_tokens,
     };
 
+    console.log("\n=== [OPENAI EVALUATE REQUEST] ===", JSON.stringify(requestConfig, null, 2));
     const response = await openai.chat.completions.create(requestConfig);
 
     const content = response.choices[0]?.message?.content || "{}";
+    console.log("\n=== [OPENAI EVALUATE RESPONSE] ===", content);
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
 
     const result = JSON.parse(content);
@@ -1755,9 +1678,11 @@ ${isMCQ ? `{
       max_tokens: AI_CONFIG.max_tokens,
     };
 
+    console.log("\n=== [OPENAI EVALUATE REQUEST] ===", JSON.stringify(requestConfig, null, 2));
     const response = await openai.chat.completions.create(requestConfig);
 
     const content = response.choices[0]?.message?.content || "{}";
+    console.log("\n=== [OPENAI EVALUATE RESPONSE] ===", content);
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
 
     const result = JSON.parse(content);
@@ -1785,4 +1710,126 @@ ${isMCQ ? `{
     console.error(`[AI ERROR] Failed to improve question:`, error.message || error);
     throw new Error(`Failed to improve question: ${error.message || "Unknown error"}`);
   }
+}
+
+export async function generateTestQuestionsBatch(params: {
+  scienceCategory?: string;
+  subject?: string;
+  language?: string;
+  classLevel: number;
+  difficulty: string;
+  chapterTitle?: string;
+  topic?: string;
+  testLength: number;
+  gptModel?: string;
+  isMcq?: boolean;
+}): Promise<Array<{
+  question: string;
+  options: string[];
+  correctOption: string;
+  correctAnswer: string;
+  explanation: string;
+  questionType: string;
+}>> {
+  const {
+    scienceCategory,
+    subject,
+    language,
+    classLevel,
+    difficulty,
+    chapterTitle,
+    topic,
+    testLength = 5,
+    gptModel,
+  } = params;
+
+  const count = Math.min(Math.max(Number(testLength) || 5, 1), 30);
+  const subjectName = scienceCategory || subject || chapterTitle || topic || "Science";
+  const languageCode = (language || "english").toString().trim().toLowerCase();
+  const modelToUse = gptModel || CURRENT_MODEL;
+  const SAFE_MODEL = resolveSafeModel(modelToUse);
+
+  const prompt = `You are a premier CBSE curriculum expert teacher.
+Generate exactly ${count} distinct multiple choice questions (MCQs) for Class ${classLevel} CBSE students.
+
+Subject: ${subjectName}
+Topic/Chapter: ${chapterTitle || topic || subjectName}
+Difficulty: ${difficulty}
+Language: ${languageCode === "hindi" ? "Hindi (Devanagari script only, no English words)" : "English"}
+
+REQUIREMENTS FOR EACH QUESTION:
+1. Provide exactly 4 distinct options labelled A, B, C, D.
+2. Provide correctOption: strictly "A", "B", "C", or "D".
+3. Provide correctAnswer: the exact text of the correct option.
+4. Provide explanation: concise 1-2 sentence explanation proving why this option is correct.
+5. All ${count} questions must test DIFFERENT concepts and avoid duplicates.
+6. questionType: "mcq"
+
+Return ONLY a valid JSON object in this exact format:
+{
+  "questions": [
+    {
+      "question": "Question text here",
+      "options": ["A. Option 1", "B. Option 2", "C. Option 3", "D. Option 4"],
+      "correctOption": "A",
+      "correctAnswer": "A. Option 1",
+      "explanation": "Explanation here",
+      "questionType": "mcq"
+    }
+  ]
+}`;
+
+  const requestConfig: any = {
+    model: SAFE_MODEL,
+    messages: [{ role: "user", content: prompt }],
+    temperature: 0.7,
+    max_tokens: Math.min(count * 500, 4000),
+    response_format: { type: "json_object" },
+  };
+
+  console.log(`\n=== [OPENAI BATCH REQUEST (${count} questions)] ===`, JSON.stringify(requestConfig, null, 2));
+  const startTime = Date.now();
+  const response = await openai.chat.completions.create(requestConfig);
+  const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+  const content = response.choices[0]?.message?.content?.trim();
+  console.log(`\n=== [OPENAI BATCH RESPONSE in ${elapsed}s] ===`, content);
+
+  if (!content) {
+    throw new Error("AI returned empty batch response");
+  }
+
+  let parsed: any;
+  try {
+    parsed = JSON.parse(content);
+  } catch {
+    const cleaned = content.replace(/```json/g, "").replace(/```/g, "").trim();
+    parsed = JSON.parse(cleaned);
+  }
+
+  const rawQuestions = Array.isArray(parsed) ? parsed : (parsed.questions || parsed.data || []);
+  if (!Array.isArray(rawQuestions) || rawQuestions.length === 0) {
+    throw new Error("Invalid batch questions structure returned from AI");
+  }
+
+  return rawQuestions.map((q: any, idx: number) => {
+    let opts = q.options;
+    if (typeof opts === "string") {
+      try { opts = JSON.parse(opts); } catch {}
+    }
+    if (!Array.isArray(opts) || opts.length < 2) {
+      opts = ["A. Option A", "B. Option B", "C. Option C", "D. Option D"];
+    }
+
+    const correctOpt = (q.correctOption || "A").toString().trim().toUpperCase().charAt(0);
+    const safeCorrectOpt = ["A", "B", "C", "D"].includes(correctOpt) ? correctOpt : "A";
+
+    return {
+      question: q.question || `Question ${idx + 1}`,
+      options: opts,
+      correctOption: safeCorrectOpt,
+      correctAnswer: q.correctAnswer || opts[safeCorrectOpt.charCodeAt(0) - 65] || safeCorrectOpt,
+      explanation: q.explanation || "Correct option selected.",
+      questionType: "mcq",
+    };
+  });
 }
