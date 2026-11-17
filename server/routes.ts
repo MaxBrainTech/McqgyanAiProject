@@ -4481,6 +4481,43 @@ const CHAPTERS: Record<
               testLength: batchQuestions.length,
             });
             console.log(`[TEST START BATCH] Generated ${batchQuestions.length} questions upfront for session ${session.id}`);
+
+            // 💾 IMMEDIATELY SAVE QUESTIONS TO DATABASE (generated_tests & generated_test_questions)
+            try {
+              const formattedQuestions = batchQuestions.map((q: any, idx: number) => {
+                const parsed = parseQuestionOptionsAndAnswers(q);
+                return {
+                  questionNumber: idx + 1,
+                  question: q.question || "",
+                  optionA: parsed.optionA,
+                  optionB: parsed.optionB,
+                  optionC: parsed.optionC,
+                  optionD: parsed.optionD,
+                  correctOption: parsed.correctOption,
+                  correctAnswer: parsed.correctAnswer,
+                  explanation: q.explanation || "",
+                };
+              });
+
+              await storage.createGeneratedTest({
+                id: session.id,
+                studentId: String(req.body?.studentId || (req.user as any)?.uid || (req.user as any)?.id || "student-anonymous"),
+                studentName: String(req.body?.studentName || (req.user as any)?.displayName || "Student"),
+                studentEmail: req.body?.studentEmail || (req.user as any)?.email || null,
+                classLevel: safeClassLevel,
+                subject: session.scienceCategory || resolvedSubjectLanguage || session.language || "science",
+                chapterTopic: chapterTitle || req.body?.topic || "General",
+                medium: resolvedTestLanguage,
+                board: "CBSE",
+                difficulty: safeDifficulty,
+                testType: safeTestType,
+                testMode: session.mode,
+                questionCount: batchQuestions.length,
+              }, formattedQuestions);
+              console.log(`💾 [DB SAVED] Successfully stored ${formattedQuestions.length} questions in generated_test_questions for session ${session.id}`);
+            } catch (dbErr: any) {
+              console.error("⚠️ [DB SAVE ERROR] Failed to store generated questions in generated_test_questions:", dbErr?.message || dbErr);
+            }
           }
         } catch (batchErr) {
           console.error("[TEST START BATCH] Error generating batch questions:", batchErr);
