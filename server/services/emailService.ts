@@ -5,6 +5,7 @@ import { buildAppUrl } from "@shared/appUrl";
  * Configure Nodemailer Transporter.
  * Uses Gmail SMTP when EMAIL_USER/EMAIL_PASS are set.
  */
+
 export const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
@@ -89,7 +90,7 @@ export async function sendTeacherVerificationEmail(
   email: string,
   fullName: string,
   token: string,
-  appUrl?: string
+  appUrl?: string,
 ) {
   const verificationUrl = buildAppUrl(
     appUrl ?? process.env.APP_URL ?? process.env.BASE_URL ?? "",
@@ -322,7 +323,7 @@ export async function sendPasswordResetEmail(
   fullName: string,
   token: string,
   role: "teacher" | "student",
-  appUrl?: string
+  appUrl?: string,
 ) {
   const resetUrl = buildAppUrl(
     appUrl ?? process.env.APP_URL ?? process.env.BASE_URL ?? "",
@@ -364,17 +365,24 @@ function escapeHtml(str: string): string {
     .replace(/'/g, "&#039;");
 }
 
-export async function verifyTransporterConnection(): Promise<{ ok: boolean; message: string }> {
+export async function verifyTransporterConnection(): Promise<{
+  ok: boolean;
+  message: string;
+}> {
   if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
     return {
       ok: false,
-      message: "SMTP credentials (EMAIL_USER / EMAIL_PASS) are missing in server environment.",
+      message:
+        "SMTP credentials (EMAIL_USER / EMAIL_PASS) are missing in server environment.",
     };
   }
 
   try {
     await transporter.verify();
-    return { ok: true, message: "SMTP server connection verified successfully." };
+    return {
+      ok: true,
+      message: "SMTP server connection verified successfully.",
+    };
   } catch (err: any) {
     console.error("[SMTP VERIFY ERROR]", err?.message || err);
     return {
@@ -397,7 +405,7 @@ export async function sendAdminPersonalEmail({
 }) {
   if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
     console.warn(
-      "[ADMIN EMAIL] Warning: EMAIL_USER or EMAIL_PASS environment variables are missing."
+      "[ADMIN EMAIL] Warning: EMAIL_USER or EMAIL_PASS environment variables are missing.",
     );
   }
 
@@ -406,7 +414,7 @@ export async function sendAdminPersonalEmail({
     .split("\n\n")
     .map(
       (p) =>
-        `<p style="margin-bottom:12px; line-height:1.6; color:#334155;">${escapeHtml(p).replace(/\n/g, "<br/>")}</p>`
+        `<p style="margin-bottom:12px; line-height:1.6; color:#334155;">${escapeHtml(p).replace(/\n/g, "<br/>")}</p>`,
     )
     .join("");
 
@@ -436,7 +444,9 @@ export async function sendAdminPersonalEmail({
     </div>
   `;
 
-  console.log(`[ADMIN EMAIL SERVICE] Sending email to "${to}" with subject: "${subject.trim()}"`);
+  console.log(
+    `[ADMIN EMAIL SERVICE] Sending email to "${to}" with subject: "${subject.trim()}"`,
+  );
 
   await transporter.sendMail({
     from,
@@ -448,5 +458,69 @@ export async function sendAdminPersonalEmail({
     html,
   });
 
-  console.log(`[ADMIN EMAIL SERVICE] Nodemailer sendMail completed for "${to}"`);
+  console.log(
+    `[ADMIN EMAIL SERVICE] Nodemailer sendMail completed for "${to}"`,
+  );
+}
+
+//contact page form
+export async function sendContactEmail({
+  fullName,
+  email,
+  phoneNumber,
+  category,
+  subject,
+  message,
+}: {
+  fullName: string;
+  email: string;
+  phoneNumber?: string;
+  category: string;
+  subject: string;
+  message: string;
+}) {
+  const recipient = process.env.EMAIL_USER?.trim();
+
+  if (!recipient) {
+    throw new Error("EMAIL_USER is not configured");
+  }
+
+  const safeName = escapeHtml(fullName);
+  const safeEmail = escapeHtml(email);
+  const safePhone = escapeHtml(phoneNumber || "Not provided");
+  const safeCategory = escapeHtml(category);
+  const safeSubject = escapeHtml(subject);
+  const safeMessage = escapeHtml(message).replace(/\n/g, "<br/>");
+
+  await transporter.sendMail({
+    from: getSenderAddress(),
+    to: recipient,
+    replyTo: email,
+    headers: getStandardHeaders(),
+    subject: `Contact Form: ${subject.replace(/[\r\n]/g, " ")}`,
+    text: `
+Name: ${fullName}
+Email: ${email}
+Phone: ${phoneNumber || "Not provided"}
+Category: ${category}
+
+Subject: ${subject}
+
+Message:
+${message}
+    `,
+    html: `
+      <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;">
+        <h2>New Contact Form Message - MCQGyaan AI</h2>
+        <p><strong>Name:</strong> ${safeName}</p>
+        <p><strong>Email:</strong> ${safeEmail}</p>
+        <p><strong>Phone:</strong> ${safePhone}</p>
+        <p><strong>Category:</strong> ${safeCategory}</p>
+        <p><strong>Subject:</strong> ${safeSubject}</p>
+        <hr/>
+        <p><strong>Message:</strong></p>
+        <p>${safeMessage}</p>
+      </div>
+    `,
+  });
 }

@@ -1,13 +1,21 @@
-import dotenv from "dotenv";
-dotenv.config({ override: true });
+// import dotenv from "dotenv";
+// import path from "path";
+
+// const envResult = dotenv.config({
+//   path: path.resolve(process.cwd(), ".env"),
+// });
+
+// console.log("ENV FILE PATH:", path.resolve(process.cwd(), ".env"));
+// console.log("ENV FILE ERROR:", envResult.error);
+// console.log("EMAIL_USER loaded:", Boolean(process.env.EMAIL_USER));
+// console.log("EMAIL_PASS loaded:", Boolean(process.env.EMAIL_PASS));
+import "dotenv/config";
 import express, { type Request, Response, NextFunction } from "express";
 import session from "express-session";
 import MemoryStoreFactory from "memorystore";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { ensureBaseTables } from "./db";
-
-dotenv.config();
 
 console.log("DATABASE_URL:", process.env.DATABASE_URL);
 
@@ -61,7 +69,9 @@ app.use((req, res, next) => {
 (async () => {
   await ensureBaseTables();
   const server = await registerRoutes(app);
-  log("✔ Registered admin email routes: POST /api/admin/send-email, GET /api/admin/email-health");
+  log(
+    "✔ Registered admin email routes: POST /api/admin/send-email, GET /api/admin/email-health",
+  );
 
   app.use((err: any, req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
@@ -73,7 +83,10 @@ app.use((req, res, next) => {
     res.status(status).json({ message });
   });
 
-  if (process.env.NODE_ENV === "production" || app.get("env") === "production") {
+  if (
+    process.env.NODE_ENV === "production" ||
+    app.get("env") === "production"
+  ) {
     serveStatic(app);
   } else {
     await setupVite(app, server);
