@@ -34,6 +34,11 @@ const normalizeTestSession = (row: any) => {
     conversationHistory: row.conversation_history ?? row.conversationHistory,
     createdAt: row.created_at ?? row.createdAt,
     mcqTestId: row.mcq_test_id ?? row.mcqTestId ?? null,
+    promptTokens: Number(row.prompt_tokens ?? row.promptTokens ?? 0),
+    completionTokens: Number(row.completion_tokens ?? row.completionTokens ?? 0),
+    totalTokens: Number(row.total_tokens ?? row.totalTokens ?? 0),
+    generationTimeMs: Number(row.generation_time_ms ?? row.generationTimeMs ?? 0),
+    modelUsed: row.model_used ?? row.modelUsed ?? null,
   };
 };
 
@@ -435,6 +440,11 @@ export class Storage {
       correctAnswers: "correct_answers",
       conversationHistory: "conversation_history",
       mcqTestId: "mcq_test_id",
+      promptTokens: "prompt_tokens",
+      completionTokens: "completion_tokens",
+      totalTokens: "total_tokens",
+      generationTimeMs: "generation_time_ms",
+      modelUsed: "model_used",
     };
 
     const entries = Object.entries(sanitizedUpdates).filter(([, v]) => v !== undefined);
@@ -1105,11 +1115,11 @@ async clearTeacherResetToken(
 
       const testId = (testData as any).id || undefined;
       const testCols = testId
-        ? `id, student_id, student_name, student_email, class_level, subject, chapter_topic, medium, board, difficulty, test_type, test_mode, question_count`
-        : `student_id, student_name, student_email, class_level, subject, chapter_topic, medium, board, difficulty, test_type, test_mode, question_count`;
+        ? `id, student_id, student_name, student_email, class_level, subject, chapter_topic, medium, board, difficulty, test_type, test_mode, question_count, prompt_tokens, completion_tokens, total_tokens, generation_time_ms, model_used`
+        : `student_id, student_name, student_email, class_level, subject, chapter_topic, medium, board, difficulty, test_type, test_mode, question_count, prompt_tokens, completion_tokens, total_tokens, generation_time_ms, model_used`;
       const testVals = testId
-        ? `$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13`
-        : `$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12`;
+        ? `$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18`
+        : `$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17`;
 
       const params = testId
         ? [
@@ -1126,6 +1136,11 @@ async clearTeacherResetToken(
             testData.testType || "MCQ",
             testData.testMode || "Practice",
             questions.length,
+            Number(testData.promptTokens || 0),
+            Number(testData.completionTokens || 0),
+            Number(testData.totalTokens || 0),
+            Number(testData.generationTimeMs || 0),
+            testData.modelUsed || null,
           ]
         : [
             testData.studentId || "student-1",
@@ -1140,6 +1155,11 @@ async clearTeacherResetToken(
             testData.testType || "MCQ",
             testData.testMode || "Practice",
             questions.length,
+            Number(testData.promptTokens || 0),
+            Number(testData.completionTokens || 0),
+            Number(testData.totalTokens || 0),
+            Number(testData.generationTimeMs || 0),
+            testData.modelUsed || null,
           ];
 
       const testResult = await client.query(
@@ -1376,6 +1396,11 @@ const normalizeGeneratedTest = (row: any): GeneratedTest => {
     testType: row.test_type ?? row.testType ?? null,
     testMode: row.test_mode ?? row.testMode ?? null,
     questionCount: Number(row.question_count ?? row.questionCount ?? 0),
+    promptTokens: Number(row.prompt_tokens ?? row.promptTokens ?? 0),
+    completionTokens: Number(row.completion_tokens ?? row.completionTokens ?? 0),
+    totalTokens: Number(row.total_tokens ?? row.totalTokens ?? 0),
+    generationTimeMs: Number(row.generation_time_ms ?? row.generationTimeMs ?? 0),
+    modelUsed: row.model_used ?? row.modelUsed ?? null,
     createdAt: row.created_at ?? row.createdAt,
   };
 };

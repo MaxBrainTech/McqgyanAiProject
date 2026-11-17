@@ -1723,14 +1723,21 @@ export async function generateTestQuestionsBatch(params: {
   testLength: number;
   gptModel?: string;
   isMcq?: boolean;
-}): Promise<Array<{
-  question: string;
-  options: string[];
-  correctOption: string;
-  correctAnswer: string;
-  explanation: string;
-  questionType: string;
-}>> {
+}): Promise<{
+  questions: Array<{
+    question: string;
+    options: string[];
+    correctOption: string;
+    correctAnswer: string;
+    explanation: string;
+    questionType: string;
+  }>;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  generationTimeMs: number;
+  modelUsed: string;
+}> {
   const {
     scienceCategory,
     subject,
@@ -1790,9 +1797,16 @@ Return ONLY a valid JSON object in this exact format:
   console.log(`\n=== [OPENAI BATCH REQUEST (${count} questions)] ===`, JSON.stringify(requestConfig, null, 2));
   const startTime = Date.now();
   const response = await openai.chat.completions.create(requestConfig);
-  const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+  const generationTimeMs = Date.now() - startTime;
+  const elapsed = (generationTimeMs / 1000).toFixed(1);
   const content = response.choices[0]?.message?.content?.trim();
-  console.log(`\n=== [OPENAI BATCH RESPONSE in ${elapsed}s] ===`, content);
+
+  const promptTokens = response.usage?.prompt_tokens ?? 0;
+  const completionTokens = response.usage?.completion_tokens ?? 0;
+  const totalTokens = response.usage?.total_tokens ?? (promptTokens + completionTokens);
+
+  console.log(`\n=== [OPENAI BATCH RESPONSE in ${elapsed}s (${generationTimeMs}ms)] ===`, content);
+  console.log(`📊 [OPENAI USAGE] Prompt/Input Tokens: ${promptTokens} | Completion/Output Tokens: ${completionTokens} | Total Tokens: ${totalTokens} | Generation Time: ${generationTimeMs}ms | Model: ${SAFE_MODEL} (Requested: ${modelToUse})`);
 
   if (!content) {
     throw new Error("AI returned empty batch response");
@@ -1811,7 +1825,7 @@ Return ONLY a valid JSON object in this exact format:
     throw new Error("Invalid batch questions structure returned from AI");
   }
 
-  return rawQuestions.map((q: any, idx: number) => {
+  const mappedQuestions = rawQuestions.map((q: any, idx: number) => {
     let opts = q.options;
     if (typeof opts === "string") {
       try { opts = JSON.parse(opts); } catch {}
@@ -1832,4 +1846,13 @@ Return ONLY a valid JSON object in this exact format:
       questionType: "mcq",
     };
   });
+
+  return {
+    questions: mappedQuestions,
+    promptTokens,
+    completionTokens,
+    totalTokens,
+    generationTimeMs,
+    modelUsed: `${SAFE_MODEL} (${modelToUse})`,
+  };
 }

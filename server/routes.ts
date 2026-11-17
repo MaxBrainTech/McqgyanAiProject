@@ -4464,7 +4464,7 @@ const CHAPTERS: Record<
               ? (chapterObj?.title?.hindi || chapterObj?.title?.english)
               : (chapterObj?.title?.english || chapterObj?.title?.hindi);
 
-          batchQuestions = await generateTestQuestionsBatch({
+          const batchResult = await generateTestQuestionsBatch({
             scienceCategory: session.scienceCategory ?? undefined,
             subject: session.scienceCategory || resolvedSubjectLanguage || session.language || "science",
             language: resolvedTestLanguage,
@@ -4475,12 +4475,25 @@ const CHAPTERS: Record<
             gptModel: req.body?.gptModel || "gpt-6.1-sol",
           });
 
+          batchQuestions = Array.isArray(batchResult) ? batchResult : (batchResult?.questions || []);
+          const promptTokens = batchResult?.promptTokens || 0;
+          const completionTokens = batchResult?.completionTokens || 0;
+          const totalTokens = batchResult?.totalTokens || (promptTokens + completionTokens);
+          const generationTimeMs = batchResult?.generationTimeMs || 0;
+          const modelUsed = batchResult?.modelUsed || (req.body?.gptModel || "gpt-6.1-sol");
+
           if (batchQuestions.length > 0) {
             await storage.updateTestSession(session.id, {
               conversationHistory: JSON.stringify(batchQuestions),
               testLength: batchQuestions.length,
+              promptTokens,
+              completionTokens,
+              totalTokens,
+              generationTimeMs,
+              modelUsed,
             });
-            console.log(`[TEST START BATCH] Generated ${batchQuestions.length} questions upfront for session ${session.id}`);
+            console.log(`[TEST START BATCH] Generated ${batchQuestions.length} questions upfront for session ${session.id} in ${generationTimeMs}ms (${(generationTimeMs / 1000).toFixed(1)}s)`);
+            console.log(`📊 [AI USAGE LOG] Model: ${modelUsed} | Input Tokens: ${promptTokens} | Output Tokens: ${completionTokens} | Total Tokens: ${totalTokens} | Generation Time: ${generationTimeMs}ms (${(generationTimeMs / 1000).toFixed(1)}s)`);
 
             // 💾 IMMEDIATELY SAVE QUESTIONS TO DATABASE (generated_tests & generated_test_questions)
             try {
@@ -4513,8 +4526,13 @@ const CHAPTERS: Record<
                 testType: session.testType || "MCQ",
                 testMode: session.mode,
                 questionCount: batchQuestions.length,
+                promptTokens,
+                completionTokens,
+                totalTokens,
+                generationTimeMs,
+                modelUsed,
               }, formattedQuestions);
-              console.log(`💾 [DB SAVED] Successfully stored ${formattedQuestions.length} questions in generated_test_questions for session ${session.id}`);
+              console.log(`💾 [DB SAVED] Successfully stored ${formattedQuestions.length} questions, token usage (in: ${promptTokens}, out: ${completionTokens}), and time (${generationTimeMs}ms) in DB for session ${session.id}`);
             } catch (dbErr: any) {
               console.error("⚠️ [DB SAVE ERROR] Failed to store generated questions in generated_test_questions:", dbErr?.message || dbErr);
             }
@@ -4530,6 +4548,11 @@ const CHAPTERS: Record<
         res.json({
           ...session,
           questions: batchQuestions,
+          promptTokens: batchResult?.promptTokens || 0,
+          completionTokens: batchResult?.completionTokens || 0,
+          totalTokens: batchResult?.totalTokens || 0,
+          generationTimeMs: batchResult?.generationTimeMs || 0,
+          modelUsed: batchResult?.modelUsed || (req.body?.gptModel || "gpt-6.1-sol"),
         });
       } catch (error) {
         console.error("Error starting test:", error);

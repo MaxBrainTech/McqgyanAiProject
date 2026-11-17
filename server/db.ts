@@ -300,6 +300,19 @@ export async function ensureBaseTables() {
     await safeAddColumn("teachers", '"is_approved" text DEFAULT \'false\' NOT NULL');
     await safeAddColumn("student_score_history", '"class_level" integer');
 
+    // Token & generation time tracking columns
+    await safeAddColumn("test_sessions", '"prompt_tokens" integer DEFAULT 0');
+    await safeAddColumn("test_sessions", '"completion_tokens" integer DEFAULT 0');
+    await safeAddColumn("test_sessions", '"total_tokens" integer DEFAULT 0');
+    await safeAddColumn("test_sessions", '"generation_time_ms" integer DEFAULT 0');
+    await safeAddColumn("test_sessions", '"model_used" text');
+
+    await safeAddColumn("generated_tests", '"prompt_tokens" integer DEFAULT 0');
+    await safeAddColumn("generated_tests", '"completion_tokens" integer DEFAULT 0');
+    await safeAddColumn("generated_tests", '"total_tokens" integer DEFAULT 0');
+    await safeAddColumn("generated_tests", '"generation_time_ms" integer DEFAULT 0');
+    await safeAddColumn("generated_tests", '"model_used" text');
+
     // 12. generated_tests
     await safeCreateTable(
       "generated_tests",
@@ -317,6 +330,11 @@ export async function ensureBaseTables() {
         "test_type" text,
         "test_mode" text,
         "question_count" integer DEFAULT 0 NOT NULL,
+        "prompt_tokens" integer DEFAULT 0,
+        "completion_tokens" integer DEFAULT 0,
+        "total_tokens" integer DEFAULT 0,
+        "generation_time_ms" integer DEFAULT 0,
+        "model_used" text,
         "created_at" timestamp DEFAULT now() NOT NULL
       );`
     );
