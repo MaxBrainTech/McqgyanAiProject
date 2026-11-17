@@ -1743,7 +1743,7 @@ export async function generateTestQuestionsBatch(params: {
     gptModel,
   } = params;
 
-  const count = Math.min(Math.max(Number(testLength) || 5, 1), 30);
+  const count = Math.min(Math.max(Number(testLength) || 5, 1), 100);
   const subjectName = scienceCategory || subject || chapterTitle || topic || "Science";
   const languageCode = (language || "english").toString().trim().toLowerCase();
   const modelToUse = gptModel || CURRENT_MODEL;
@@ -1783,7 +1783,7 @@ Return ONLY a valid JSON object in this exact format:
     model: SAFE_MODEL,
     messages: [{ role: "user", content: prompt }],
     temperature: 0.7,
-    max_tokens: Math.min(count * 500, 4000),
+    max_tokens: Math.min(Math.max(count * 200, 2000), 16000),
     response_format: { type: "json_object" },
   };
 
