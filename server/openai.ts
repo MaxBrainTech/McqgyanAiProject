@@ -110,13 +110,21 @@ export const GPT_MODELS = {
 
 } as const;
 
-export function resolveSafeModel(modelToUse?: string): string {
-  // If OPENAI_QUESTION_MODEL is set in .env, prioritize it
-  if (process.env.OPENAI_QUESTION_MODEL) {
-    return process.env.OPENAI_QUESTION_MODEL.trim();
+export function getModelForDifficulty(difficulty?: string, explicitModel?: string): string {
+  // If user or caller explicitly requested a specific model (other than default placeholders)
+  if (explicitModel && explicitModel !== "default" && explicitModel !== "gpt-6.1-sol" && explicitModel !== "gpt-4o" && explicitModel !== "gpt-4o-mini") {
+    return explicitModel;
   }
-  if (!modelToUse) return "gpt-6.1-sol";
-  return modelToUse;
+  const diff = (difficulty || "medium").toString().trim().toLowerCase();
+  if (diff === "hard") {
+    return process.env.OPENAI_HARD_MODEL || process.env.OPENAI_QUESTION_MODEL || "gpt-6.1-sol";
+  }
+  // For 'easy' and 'medium', use fast gpt-4o (~25-35s)
+  return process.env.OPENAI_EASY_MEDIUM_MODEL || "gpt-4o";
+}
+
+export function resolveSafeModel(modelToUse?: string, difficulty?: string): string {
+  return getModelForDifficulty(difficulty, modelToUse);
 }
 
 export function isReasoningOrFixedTempModel(model: string): boolean {
@@ -778,12 +786,12 @@ Make the question challenging but fair for Class ${classLevel} CBSE level (age $
 
   try {
     const isO1Model = modelToUse.startsWith("o1");
-      const SAFE_MODEL = resolveSafeModel(modelToUse);
+    const SAFE_MODEL = resolveSafeModel(modelToUse, difficulty);
     // ✅ ONE requestConfig only
     const requestConfig: any = {
       model: SAFE_MODEL,
       messages: [{ role: "user", content: prompt }],
-      max_completion_tokens: AI_CONFIG.max_completion_tokens || 2500,
+      max_completion_tokens: isReasoningOrFixedTempModel(SAFE_MODEL) ? 4000 : (AI_CONFIG.max_completion_tokens || 2500),
     };
     if (!isReasoningOrFixedTempModel(SAFE_MODEL)) {
       requestConfig.temperature = AI_CONFIG.temperature;
@@ -1032,12 +1040,12 @@ Make the question challenging but fair for Class ${classLevel} CBSE level (age $
 
   try {
     const isO1Model = modelToUse.startsWith("o1");
-      const SAFE_MODEL = resolveSafeModel(modelToUse);
+    const SAFE_MODEL = resolveSafeModel(modelToUse, difficulty);
     // ✅ ONE requestConfig only
     const requestConfig: any = {
       model: SAFE_MODEL,
       messages: [{ role: "user", content: prompt }],
-      max_completion_tokens: AI_CONFIG.max_completion_tokens || 2500,
+      max_completion_tokens: isReasoningOrFixedTempModel(SAFE_MODEL) ? 4000 : (AI_CONFIG.max_completion_tokens || 2500),
     };
     if (!isReasoningOrFixedTempModel(SAFE_MODEL)) {
       requestConfig.temperature = AI_CONFIG.temperature;
@@ -1347,12 +1355,12 @@ Make the question challenging but fair for Class ${classLevel} CBSE students. En
 
   try {
     const isO1Model = modelToUse.startsWith("o1");
-    const SAFE_MODEL = resolveSafeModel(modelToUse);
+    const SAFE_MODEL = resolveSafeModel(modelToUse, difficulty);
     // ✅ ONE requestConfig only
     const requestConfig: any = {
       model: SAFE_MODEL,
       messages: [{ role: "user", content: prompt }],
-      max_completion_tokens: AI_CONFIG.max_completion_tokens || 2500,
+      max_completion_tokens: isReasoningOrFixedTempModel(SAFE_MODEL) ? 4000 : (AI_CONFIG.max_completion_tokens || 2500),
     };
     if (!isReasoningOrFixedTempModel(SAFE_MODEL)) {
       requestConfig.temperature = AI_CONFIG.temperature;
@@ -1427,8 +1435,6 @@ Make the question challenging but fair for Class ${classLevel} CBSE students. En
 
     // const result = JSON.parse(cleanContent);
     // console.log(`[AI] Science ${isMcq ? 'MCQ' : 'open-ended'} generated in ${elapsed}s using ${modelToUse}: ${result.question.substring(0, 50)}...`);
-    const { difficulty, questionNumber, scienceCategory, chapterTitle,language } = params;
-    const category = scienceCategory || chapterTitle || "general science";
 
     if (isMcq) {
       // Validate MCQ format
@@ -1754,15 +1760,51 @@ export async function generateTestQuestionsBatch(params: {
   const count = Math.min(Math.max(Number(testLength) || 5, 1), 100);
   const subjectName = scienceCategory || subject || chapterTitle || topic || "Science";
   const languageCode = (language || "english").toString().trim().toLowerCase();
-  const modelToUse = gptModel || CURRENT_MODEL;
-  const SAFE_MODEL = resolveSafeModel(modelToUse);
+  const diff = (difficulty || "medium").toString().trim().toLowerCase();
+  const isHard = diff === "hard";
 
-  const prompt = `You are a premier CBSE curriculum expert teacher.
+  // Dynamic Model Selection:
+  // - "hard" -> gpt-6.1-sol (Deep reasoning HOTS model)
+  // - "easy" / "medium" -> gpt-4o (Ultra-fast direct generation ~25-35s for 50 questions)
+  const SAFE_MODEL = getModelForDifficulty(diff, gptModel);
+
+  // Dynamic Prompt Selection:
+  const prompt = isHard
+    ? `You are a premier CBSE curriculum expert teacher.
+Generate exactly ${count} challenging, higher-order thinking (HOTS) multiple choice questions (MCQs) for Class ${classLevel} CBSE students.
+
+Subject: ${subjectName}
+Topic/Chapter: ${chapterTitle || topic || subjectName}
+Difficulty: HARD (Conceptual depth, analytical problem solving, application of principles)
+Language: ${languageCode === "hindi" ? "Hindi (Devanagari script only, no English words)" : "English"}
+
+REQUIREMENTS FOR EACH QUESTION:
+1. Provide exactly 4 distinct options labelled A, B, C, D.
+2. Provide correctOption: strictly "A", "B", "C", or "D".
+3. Provide correctAnswer: the exact text of the correct option.
+4. Provide explanation: concise 1-2 sentence explanation proving why this option is correct.
+5. All ${count} questions must test DIFFERENT concepts and avoid duplicates.
+6. questionType: "mcq"
+
+Return ONLY a valid JSON object in this exact format:
+{
+  "questions": [
+    {
+      "question": "Question text here",
+      "options": ["A. Option 1", "B. Option 2", "C. Option 3", "D. Option 4"],
+      "correctOption": "A",
+      "correctAnswer": "A. Option 1",
+      "explanation": "Concise explanation here",
+      "questionType": "mcq"
+    }
+  ]
+}`
+    : `You are a premier CBSE curriculum expert teacher.
 Generate exactly ${count} distinct multiple choice questions (MCQs) for Class ${classLevel} CBSE students.
 
 Subject: ${subjectName}
 Topic/Chapter: ${chapterTitle || topic || subjectName}
-Difficulty: ${difficulty}
+Difficulty: ${diff.toUpperCase()}
 Language: ${languageCode === "hindi" ? "Hindi (Devanagari script only, no English words)" : "English"}
 
 REQUIREMENTS FOR EACH QUESTION:
@@ -1790,11 +1832,16 @@ Return ONLY a valid JSON object in this exact format:
   const requestConfig: any = {
     model: SAFE_MODEL,
     messages: [{ role: "user", content: prompt }],
-    max_completion_tokens: Math.min(Math.max(count * 200, 2000), 16000),
     response_format: { type: "json_object" },
   };
-  if (!isReasoningOrFixedTempModel(SAFE_MODEL)) {
+
+  if (isReasoningOrFixedTempModel(SAFE_MODEL)) {
+    // Reasoning models (e.g. gpt-6.1-sol) require ample headroom for internal thought tokens
+    requestConfig.max_completion_tokens = 16000;
+  } else {
+    // Fast generation for gpt-4o (~25-35s for 50 questions)
     requestConfig.temperature = 0.7;
+    requestConfig.max_completion_tokens = Math.min(Math.max(count * 150, 2000), 8000);
   }
 
   console.log(`\n=== [OPENAI BATCH REQUEST (${count} questions)] ===`, JSON.stringify(requestConfig, null, 2));
