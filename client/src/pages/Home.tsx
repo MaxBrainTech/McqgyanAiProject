@@ -132,6 +132,9 @@ export default function Home() {
   const [studentProfile, setStudentProfile] =
     useState<StudentProfileData | null>(null);
   const [profileLoading, setProfileLoading] = useState<boolean>(false);
+  const [authResolved, setAuthResolved] = useState<boolean>(false);
+  const [profileLoaded, setProfileLoaded] = useState<boolean>(false);
+  const [pendingMode, setPendingMode] = useState<string | null>(null);
   const storedAuthRole = getStoredAuthRole();
   const storedTeacherId = getStoredTeacherId();
   const isTeacherSession =
@@ -175,7 +178,8 @@ export default function Home() {
   const [customTopic5, setCustomTopic5] = useState<string>("");
   const [customTopic6, setCustomTopic6] = useState<string>("");
 
-  const [selectedGptModel, setSelectedGptModel] = useState<string>("gpt-6.1-sol");
+  const [selectedGptModel, setSelectedGptModel] =
+    useState<string>("gpt-6.1-sol");
   // const [selectedGptModel, setSelectedGptModel] = useState<string>("ft:gpt-4.1-mini-2025-04-14:maxbrain-technologies:430-example:E4OP0nFv");
   const [selectedBoard, setSelectedBoard] = useState<string>("CBSE");
   const [isGeneratingTest, setIsGeneratingTest] = useState<boolean>(false);
@@ -314,6 +318,8 @@ export default function Home() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(getAuth(), (user) => {
       setCurrentUser(user);
+      setAuthResolved(true);
+      setProfileLoaded(!user);
     });
 
     return () => unsubscribe();
@@ -346,12 +352,16 @@ export default function Home() {
     if (!currentUser) {
       setStudentProfile(null);
       setProfileLoading(false);
+      setProfileLoaded(true);
       return;
     }
 
     let cancelled = false;
+
     const loadProfile = async () => {
       setProfileLoading(true);
+      setProfileLoaded(false);
+
       try {
         const res = await fetch(
           `/api/student-profile?userId=${encodeURIComponent(currentUser.uid)}`,
@@ -366,16 +376,19 @@ export default function Home() {
             setSelectedBoard("CBSE");
             return;
           }
+
           throw new Error(`Failed to load profile: ${res.status}`);
         }
 
         const profile = await res.json();
         if (cancelled) return;
+
         setStudentProfile(profile);
         setSelectedClass(Number(profile?.classLevel) || 6);
         setSelectedBoard(String(profile?.board || "CBSE"));
       } catch (error) {
         console.error("Failed to load student profile:", error);
+
         if (!cancelled) {
           setStudentProfile(null);
           setSelectedClass(6);
@@ -384,6 +397,7 @@ export default function Home() {
       } finally {
         if (!cancelled) {
           setProfileLoading(false);
+          setProfileLoaded(true);
         }
       }
     };
@@ -611,23 +625,30 @@ export default function Home() {
   // };
 
   const handleModeSelect = (mode: string) => {
-    const auth = getAuth();
-    const user = auth.currentUser;
+    const isProfileBasedMode = mode === "science" || mode === "language";
 
-    // 🔒 Login required only for these
-    if (mode === "language" || mode === "science") {
-      if (!user) {
-        navigate("/login");
-        return;
-      }
+    // Login is required for Language Learning and All Questions.
+    if (isProfileBasedMode && !authResolved) {
+      setPendingMode(mode);
+      return;
     }
 
+    if (isProfileBasedMode && !currentUser) {
+      navigate("/login");
+      return;
+    }
+
+    // Do not decide whether to skip the class/profile step until the
+    // authenticated user's profile request has completed.
+    if (isProfileBasedMode && !profileLoaded) {
+      setPendingMode(mode);
+      return;
+    }
+
+    setPendingMode(null);
     setSelectedMode(mode);
 
-    if (
-      (mode === "science" || mode === "language") &&
-      !studentProfileComplete
-    ) {
+    if (isProfileBasedMode && !studentProfileComplete) {
       setStep("class");
       return;
     }
@@ -638,6 +659,34 @@ export default function Home() {
       setStep("subject");
     }
   };
+
+  useEffect(() => {
+    if (!pendingMode || !authResolved) return;
+
+    if (!currentUser) {
+      setPendingMode(null);
+      navigate("/login");
+      return;
+    }
+
+    if (!profileLoaded) return;
+
+    setPendingMode(null);
+    setSelectedMode(pendingMode);
+
+    if (!studentProfileComplete) {
+      setStep("class");
+    } else {
+      setStep("subject");
+    }
+  }, [
+    pendingMode,
+    authResolved,
+    currentUser,
+    profileLoaded,
+    studentProfileComplete,
+    navigate,
+  ]);
 
   const handleMediumSelect = (medium: "english" | "hindi") => {
     setSelectedMedium(medium);
@@ -2920,7 +2969,7 @@ export default function Home() {
                     ? `हिंदी - कक्षा ${selectedClass} - माध्यम - ${
                         selectedTestType === "mcq-only" ? "एमसीक्यू" : "मिक्स्ड"
                       } - ${selectedTestLength} प्रश्न`
-                    : `English - Class ${selectedClass} - Medium - ${
+                    : ` Class ${selectedClass} - ${
                         selectedTestType === "mcq-only" ? "MCQ" : "Mixed"
                       } - ${selectedTestLength}Q`}
                 </h2>

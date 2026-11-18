@@ -114,7 +114,7 @@ const SUBJECTS = [
   { value: "German", label: "German" },
   { value: "Spanish", label: "Spanish" },
   { value: "General", label: "General Science" },
-  { value: "Social Studies", label: "Social Studies" },
+  { value: "Social_Studies", label: "Social_Studies" },
 ];
 
 const normalizeTeacherTest = (test: any = {}) => ({
@@ -1397,9 +1397,15 @@ export default function TeacherDashboard() {
                                   </SelectTrigger>
                                 </FormControl>
                                 <SelectContent className="rounded-xl">
-                                  <SelectItem value="gpt-6.1-sol">GPT-6.1 Sol (Recommended) 🧠⚡</SelectItem>
-                                  <SelectItem value="gpt-4o">{t("teacherDashboard.gpt4o")}</SelectItem>
-                                  <SelectItem value="gpt-4o-mini">{t("teacherDashboard.gpt4omini")}</SelectItem>
+                                  <SelectItem value="gpt-6.1-sol">
+                                    GPT-6.1 Sol (Recommended) 🧠⚡
+                                  </SelectItem>
+                                  <SelectItem value="gpt-4o">
+                                    {t("teacherDashboard.gpt4o")}
+                                  </SelectItem>
+                                  <SelectItem value="gpt-4o-mini">
+                                    {t("teacherDashboard.gpt4omini")}
+                                  </SelectItem>
                                 </SelectContent>
                               </Select>
                               <FormMessage />
