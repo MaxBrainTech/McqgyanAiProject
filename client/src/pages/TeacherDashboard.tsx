@@ -503,8 +503,8 @@ export default function TeacherDashboard() {
       if (Array.isArray(t.submissions)) {
         t.submissions.forEach((s: any) => {
           const qCount = Number(s.total_questions) || getQuestionCount(t) || 1;
-          const score = Number(s.score) || 0;
-          totalScorePctSum += (score / qCount) * 10;
+          const score = Number(s.score) / 10 || 0;
+          totalScorePctSum += (score / qCount) * 100;
           totalScoredAttempts += 1;
         });
       }
@@ -1875,7 +1875,8 @@ export default function TeacherDashboard() {
                               ) : (
                                 <div className="space-y-2">
                                   {testItem.submissions.map((sub: any) => {
-                                    const scoreVal = Number(sub.score) || 0;
+                                    const scoreVal =
+                                      Number(sub.score) / 10 || 0;
                                     const totalVal =
                                       Number(sub.total_questions) ||
                                       getQuestionCount(testItem) ||
