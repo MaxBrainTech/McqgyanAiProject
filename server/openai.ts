@@ -2,6 +2,8 @@ import dotenv from "dotenv";
 dotenv.config({ override: true });
 import OpenAI from "openai";
 import { generateFromHF } from "./services/huggingface";
+import { z } from "zod";
+import { zodResponseFormat } from "openai/helpers/zod";
 // import { GPT_MODELS } from "./gptModels";
 
 
@@ -1719,6 +1721,54 @@ ${isMCQ ? `{
   }
 }
 
+export const MCQItemSchema = z.object({
+  question: z.string().describe("The complete, clear multiple choice question text"),
+  options: z.array(z.string()).describe("Array of exactly 4 distinct options labelled A, B, C, D"),
+  correctOption: z.enum(["A", "B", "C", "D"]).describe("The letter of the correct option"),
+  correctAnswer: z.string().describe("The exact text of the correct option matching correctOption"),
+  explanation: z.string().describe("Concise 1-2 sentence factual explanation proving why this option is correct"),
+  questionType: z.literal("mcq").describe("Must strictly be 'mcq'"),
+});
+
+export const MCQBatchResponseSchema = z.object({
+  questions: z.array(MCQItemSchema).describe("List of distinct multiple choice questions"),
+});
+
+// Bounded Concurrency Helper (Deadlock-free, preserves order)
+async function runWithBoundedConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  task: (item: T, index: number) => Promise<R>
+): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let currentIndex = 0;
+
+  async function worker() {
+    while (currentIndex < items.length) {
+      const idx = currentIndex++;
+      results[idx] = await task(items[idx], idx);
+    }
+  }
+
+  const workerCount = Math.min(limit, items.length);
+  const workers = Array.from({ length: workerCount }, () => worker());
+  await Promise.all(workers);
+  return results;
+}
+
+const BATCH_DIVERSITY_ANGLES = [
+  "Core fundamental concepts, governing laws, and primary definitions.",
+  "Practical everyday applications, real-life scenarios, and environmental observations.",
+  "Quantitative problem-solving, formula applications, numerical calculations, and proportionality.",
+  "Cause-and-effect reasoning, analytical comparisons, and differentiation between related concepts.",
+  "Common exceptions, edge cases, typical misconceptions, and experimental observations.",
+  "Structure-function relationships, diagrammatic concepts, and systematic classifications.",
+  "Contemporary innovations, modern technological applications, and safety practices.",
+  "Deductive scenarios, multi-concept synthesis, and predictive outcomes.",
+  "Historical experiments, fundamental discoveries, and scientific methodology.",
+  "Comprehensive mixed-concept integration and advanced critical thinking."
+];
+
 export async function generateTestQuestionsBatch(params: {
   scienceCategory?: string;
   subject?: string;
@@ -1730,6 +1780,7 @@ export async function generateTestQuestionsBatch(params: {
   testLength: number;
   gptModel?: string;
   isMcq?: boolean;
+  signal?: AbortSignal;
 }): Promise<{
   questions: Array<{
     question: string;
@@ -1744,6 +1795,8 @@ export async function generateTestQuestionsBatch(params: {
   totalTokens: number;
   generationTimeMs: number;
   modelUsed: string;
+  batchCount: number;
+  retries: number;
 }> {
   const {
     scienceCategory,
@@ -1755,154 +1808,186 @@ export async function generateTestQuestionsBatch(params: {
     topic,
     testLength = 5,
     gptModel,
+    signal,
   } = params;
 
-  const count = Math.min(Math.max(Number(testLength) || 5, 1), 100);
+  const totalCount = Math.min(Math.max(Number(testLength) || 5, 1), 100);
   const subjectName = scienceCategory || subject || chapterTitle || topic || "Science";
   const languageCode = (language || "english").toString().trim().toLowerCase();
   const diff = (difficulty || "medium").toString().trim().toLowerCase();
   const isHard = diff === "hard";
-
-  // Dynamic Model Selection:
-  // - "hard" -> gpt-6.1-sol (Deep reasoning HOTS model)
-  // - "easy" / "medium" -> gpt-4o (Ultra-fast direct generation ~25-35s for 50 questions)
   const SAFE_MODEL = getModelForDifficulty(diff, gptModel);
 
-  // Dynamic Prompt Selection:
-  const prompt = isHard
-    ? `You are a premier CBSE curriculum expert teacher.
-Generate exactly ${count} challenging, higher-order thinking (HOTS) multiple choice questions (MCQs) for Class ${classLevel} CBSE students.
+  // Divide into chunks of 10 questions each (e.g., 50 -> [10, 10, 10, 10, 10])
+  const CHUNK_SIZE = 10;
+  const chunks: number[] = [];
+  let remaining = totalCount;
+  while (remaining > 0) {
+    const nextChunk = Math.min(remaining, CHUNK_SIZE);
+    chunks.push(nextChunk);
+    remaining -= nextChunk;
+  }
+
+  const startTime = Date.now();
+  let totalPromptTokens = 0;
+  let totalCompletionTokens = 0;
+  let totalRetries = 0;
+
+  console.log(`\n🚀 [PARALLEL BATCH START] Generating ${totalCount} questions (${chunks.length} batches of up to ${CHUNK_SIZE}Q, Concurrency: 3) | Model: ${SAFE_MODEL} | Difficulty: ${diff.toUpperCase()}`);
+
+  // Worker for a single chunk with retry logic
+  async function generateChunk(chunkSize: number, chunkIndex: number): Promise<any[]> {
+    const conceptAngle = BATCH_DIVERSITY_ANGLES[chunkIndex % BATCH_DIVERSITY_ANGLES.length];
+
+    const chunkPrompt = isHard
+      ? `You are a premier CBSE curriculum expert teacher.
+Generate exactly ${chunkSize} challenging, higher-order thinking (HOTS) multiple choice questions (MCQs) for Class ${classLevel} CBSE students.
 
 Subject: ${subjectName}
 Topic/Chapter: ${chapterTitle || topic || subjectName}
 Difficulty: HARD (Conceptual depth, analytical problem solving, application of principles)
 Language: ${languageCode === "hindi" ? "Hindi (Devanagari script only, no English words)" : "English"}
+Batch Slice: ${chunkIndex + 1} of ${chunks.length}
+Concept Focus Area for this slice: ${conceptAngle}
 
-REQUIREMENTS FOR EACH QUESTION:
+CRITICAL RULES:
 1. Provide exactly 4 distinct options labelled A, B, C, D.
 2. Provide correctOption: strictly "A", "B", "C", or "D".
 3. Provide correctAnswer: the exact text of the correct option.
 4. Provide explanation: concise 1-2 sentence explanation proving why this option is correct.
-5. All ${count} questions must test DIFFERENT concepts and avoid duplicates.
-6. questionType: "mcq"
-
-Return ONLY a valid JSON object in this exact format:
-{
-  "questions": [
-    {
-      "question": "Question text here",
-      "options": ["A. Option 1", "B. Option 2", "C. Option 3", "D. Option 4"],
-      "correctOption": "A",
-      "correctAnswer": "A. Option 1",
-      "explanation": "Concise explanation here",
-      "questionType": "mcq"
-    }
-  ]
-}`
-    : `You are a premier CBSE curriculum expert teacher.
-Generate exactly ${count} distinct multiple choice questions (MCQs) for Class ${classLevel} CBSE students.
+5. All ${chunkSize} questions in this set must test DIFFERENT aspects within the focus area and avoid duplicates.
+6. questionType: "mcq"`
+      : `You are a premier CBSE curriculum expert teacher.
+Generate exactly ${chunkSize} distinct multiple choice questions (MCQs) for Class ${classLevel} CBSE students.
 
 Subject: ${subjectName}
 Topic/Chapter: ${chapterTitle || topic || subjectName}
 Difficulty: ${diff.toUpperCase()}
 Language: ${languageCode === "hindi" ? "Hindi (Devanagari script only, no English words)" : "English"}
+Batch Slice: ${chunkIndex + 1} of ${chunks.length}
+Concept Focus Area for this slice: ${conceptAngle}
 
-REQUIREMENTS FOR EACH QUESTION:
+CRITICAL RULES:
 1. Provide exactly 4 distinct options labelled A, B, C, D.
 2. Provide correctOption: strictly "A", "B", "C", or "D".
 3. Provide correctAnswer: the exact text of the correct option.
 4. Provide explanation: concise 1-2 sentence explanation proving why this option is correct.
-5. All ${count} questions must test DIFFERENT concepts and avoid duplicates.
-6. questionType: "mcq"
+5. All ${chunkSize} questions in this set must test DIFFERENT concepts and avoid duplicates.
+6. questionType: "mcq"`;
 
-Return ONLY a valid JSON object in this exact format:
-{
-  "questions": [
-    {
-      "question": "Question text here",
-      "options": ["A. Option 1", "B. Option 2", "C. Option 3", "D. Option 4"],
-      "correctOption": "A",
-      "correctAnswer": "A. Option 1",
-      "explanation": "Explanation here",
-      "questionType": "mcq"
+    const requestConfig: any = {
+      model: SAFE_MODEL,
+      messages: [{ role: "user", content: chunkPrompt }],
+      response_format: zodResponseFormat(MCQBatchResponseSchema, "mcq_batch"),
+    };
+
+    if (isReasoningOrFixedTempModel(SAFE_MODEL)) {
+      requestConfig.max_completion_tokens = Math.min(Math.max(chunkSize * 300, 3500), 6000);
+    } else {
+      requestConfig.temperature = 0.7;
+      requestConfig.max_completion_tokens = Math.min(Math.max(chunkSize * 150, 1500), 4000);
     }
-  ]
-}`;
 
-  const requestConfig: any = {
-    model: SAFE_MODEL,
-    messages: [{ role: "user", content: prompt }],
-    response_format: { type: "json_object" },
-  };
+    let attempts = 0;
+    const maxAttempts = 2;
+    while (attempts < maxAttempts) {
+      attempts++;
+      if (signal?.aborted) {
+        throw new Error("Batch generation aborted by client disconnect");
+      }
+      try {
+        const chunkStartTime = Date.now();
+        const response = await openai.chat.completions.create(requestConfig, { signal });
+        const chunkElapsed = ((Date.now() - chunkStartTime) / 1000).toFixed(1);
 
-  if (isReasoningOrFixedTempModel(SAFE_MODEL)) {
-    // Reasoning models (e.g. gpt-6.1-sol) require ample headroom for internal thought tokens
-    requestConfig.max_completion_tokens = 16000;
-  } else {
-    // Fast generation for gpt-4o (~25-35s for 50 questions)
-    requestConfig.temperature = 0.7;
-    requestConfig.max_completion_tokens = Math.min(Math.max(count * 150, 2000), 8000);
+        const pTokens = response.usage?.prompt_tokens ?? 0;
+        const cTokens = response.usage?.completion_tokens ?? 0;
+        totalPromptTokens += pTokens;
+        totalCompletionTokens += cTokens;
+
+        const rawContent = response.choices[0]?.message?.content?.trim();
+        if (!rawContent) {
+          throw new Error(`Empty content returned for chunk ${chunkIndex + 1}`);
+        }
+
+        const parsed = JSON.parse(rawContent);
+        const questionsList = Array.isArray(parsed) ? parsed : (parsed.questions || []);
+
+        console.log(`  ✔ [CHUNK ${chunkIndex + 1}/${chunks.length} COMPLETED] ${questionsList.length} questions in ${chunkElapsed}s | Tokens: ${pTokens + cTokens}`);
+        return questionsList;
+      } catch (err: any) {
+        if (signal?.aborted) throw err;
+        totalRetries++;
+        console.warn(`  ⚠️ [CHUNK ${chunkIndex + 1}/${chunks.length} RETRY ${attempts}] ${err?.message || err}`);
+        if (attempts >= maxAttempts) throw err;
+        await new Promise((r) => setTimeout(r, 1000 * attempts));
+      }
+    }
+    return [];
   }
 
-  console.log(`\n=== [OPENAI BATCH REQUEST (${count} questions)] ===`, JSON.stringify(requestConfig, null, 2));
-  const startTime = Date.now();
-  const response = await openai.chat.completions.create(requestConfig);
-  const generationTimeMs = Date.now() - startTime;
-  const elapsed = (generationTimeMs / 1000).toFixed(1);
-  const content = response.choices[0]?.message?.content?.trim();
+  // Execute chunks with bounded concurrency limit of 3
+  const CONCURRENCY_LIMIT = 3;
+  const chunkResults = await runWithBoundedConcurrency(chunks, CONCURRENCY_LIMIT, (chunkSize, idx) => {
+    return generateChunk(chunkSize, idx);
+  });
 
-  const promptTokens = response.usage?.prompt_tokens ?? 0;
-  const completionTokens = response.usage?.completion_tokens ?? 0;
-  const totalTokens = response.usage?.total_tokens ?? (promptTokens + completionTokens);
+  // Flatten and normalize all questions in original order
+  const allRawQuestions = chunkResults.flat();
+  const seenQuestionTexts = new Set<string>();
+  const normalizedQuestions: any[] = [];
 
-  console.log(`\n=== [OPENAI BATCH RESPONSE in ${elapsed}s (${generationTimeMs}ms)] ===`, content);
-  console.log(`📊 [OPENAI USAGE] Prompt/Input Tokens: ${promptTokens} | Completion/Output Tokens: ${completionTokens} | Total Tokens: ${totalTokens} | Generation Time: ${generationTimeMs}ms | Model: ${response.model || SAFE_MODEL}`);
+  for (let idx = 0; idx < allRawQuestions.length; idx++) {
+    const q = allRawQuestions[idx];
+    if (!q || !q.question) continue;
 
-  if (!content) {
-    throw new Error("AI returned empty batch response");
-  }
+    const normalizedText = q.question.trim().toLowerCase();
+    if (seenQuestionTexts.has(normalizedText)) {
+      continue; // Skip exact duplicate across chunks
+    }
+    seenQuestionTexts.add(normalizedText);
 
-  let parsed: any;
-  try {
-    parsed = JSON.parse(content);
-  } catch {
-    const cleaned = content.replace(/```json/g, "").replace(/```/g, "").trim();
-    parsed = JSON.parse(cleaned);
-  }
-
-  const rawQuestions = Array.isArray(parsed) ? parsed : (parsed.questions || parsed.data || []);
-  if (!Array.isArray(rawQuestions) || rawQuestions.length === 0) {
-    throw new Error("Invalid batch questions structure returned from AI");
-  }
-
-  const mappedQuestions = rawQuestions.map((q: any, idx: number) => {
     let opts = q.options;
     if (typeof opts === "string") {
       try { opts = JSON.parse(opts); } catch {}
     }
-    if (!Array.isArray(opts) || opts.length < 2) {
+    if (!Array.isArray(opts) || opts.length < 4) {
       opts = ["A. Option A", "B. Option B", "C. Option C", "D. Option D"];
     }
 
     const correctOpt = (q.correctOption || "A").toString().trim().toUpperCase().charAt(0);
     const safeCorrectOpt = ["A", "B", "C", "D"].includes(correctOpt) ? correctOpt : "A";
+    const optIdx = safeCorrectOpt.charCodeAt(0) - 65;
+    const finalAnswer = q.correctAnswer || opts[optIdx] || safeCorrectOpt;
 
-    return {
-      question: q.question || `Question ${idx + 1}`,
+    normalizedQuestions.push({
+      question: q.question,
       options: opts,
       correctOption: safeCorrectOpt,
-      correctAnswer: q.correctAnswer || opts[safeCorrectOpt.charCodeAt(0) - 65] || safeCorrectOpt,
+      correctAnswer: finalAnswer,
       explanation: q.explanation || "Correct option selected.",
       questionType: "mcq",
-    };
-  });
+    });
+
+    if (normalizedQuestions.length >= totalCount) {
+      break;
+    }
+  }
+
+  const generationTimeMs = Date.now() - startTime;
+  const elapsed = (generationTimeMs / 1000).toFixed(1);
+  const totalTokens = totalPromptTokens + totalCompletionTokens;
+
+  console.log(`\n🎉 [PARALLEL BATCH COMPLETE] Ready: ${normalizedQuestions.length}/${totalCount} questions in ${elapsed}s (${generationTimeMs}ms) | Total Tokens: ${totalTokens} | Model: ${SAFE_MODEL}`);
 
   return {
-    questions: mappedQuestions,
-    promptTokens,
-    completionTokens,
+    questions: normalizedQuestions,
+    promptTokens: totalPromptTokens,
+    completionTokens: totalCompletionTokens,
     totalTokens,
     generationTimeMs,
-    modelUsed: response.model || SAFE_MODEL,
+    modelUsed: SAFE_MODEL,
+    batchCount: chunks.length,
+    retries: totalRetries,
   };
 }
