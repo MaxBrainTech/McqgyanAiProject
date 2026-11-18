@@ -46,6 +46,11 @@ export const testSessions = pgTable("test_sessions", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 
    mcqTestId: integer("mcq_test_id"),
+   promptTokens: integer("prompt_tokens").default(0),
+   completionTokens: integer("completion_tokens").default(0),
+   totalTokens: integer("total_tokens").default(0),
+   generationTimeMs: integer("generation_time_ms").default(0),
+   modelUsed: text("model_used"),
 });
 
 export const insertTestSessionSchema = createInsertSchema(testSessions).omit({
@@ -281,6 +286,11 @@ export const generatedTests = pgTable(
     testType: text("test_type"),
     testMode: text("test_mode"),
     questionCount: integer("question_count").notNull().default(0),
+    promptTokens: integer("prompt_tokens").default(0),
+    completionTokens: integer("completion_tokens").default(0),
+    totalTokens: integer("total_tokens").default(0),
+    generationTimeMs: integer("generation_time_ms").default(0),
+    modelUsed: text("model_used"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (table) => ({

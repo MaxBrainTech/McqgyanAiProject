@@ -94,7 +94,7 @@ const testSchema = z.object({
   topic4: z.string().optional(),
   numQuestions: z.number().min(5).max(50),
   testType: z.enum(["mcq", "open-ended", "mixed"]),
-  gptModel: z.enum(["gpt-4o", "gpt-4o-mini"]),
+  gptModel: z.enum(["gpt-4o", "gpt-4o-mini", "gpt-6.1-sol"]),
   instructions: z.string().optional(),
 });
 
@@ -1397,12 +1397,9 @@ export default function TeacherDashboard() {
                                   </SelectTrigger>
                                 </FormControl>
                                 <SelectContent className="rounded-xl">
-                                  <SelectItem value="gpt-4o">
-                                    {t("teacherDashboard.gpt4o")}
-                                  </SelectItem>
-                                  <SelectItem value="gpt-4o-mini">
-                                    {t("teacherDashboard.gpt4omini")}
-                                  </SelectItem>
+                                  <SelectItem value="gpt-6.1-sol">GPT-6.1 Sol (Recommended) 🧠⚡</SelectItem>
+                                  <SelectItem value="gpt-4o">{t("teacherDashboard.gpt4o")}</SelectItem>
+                                  <SelectItem value="gpt-4o-mini">{t("teacherDashboard.gpt4omini")}</SelectItem>
                                 </SelectContent>
                               </Select>
                               <FormMessage />

@@ -17,6 +17,7 @@ import {
   getEmbedding,
   cosineSimilarity,
   verifyAnswer,
+  generateTestQuestionsBatch,
 } from "./openai";
 import { generateFromHF } from "./services/huggingface";
 // import type {  Request, Response } from "express";
@@ -4488,480 +4489,544 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/test/start", async (req, res) => {
-    try {
-      console.log("REQ BODY:", req.body); // 🔥 debug
+    app.post("/api/test/start", async (req, res) => {
+      try {
+        console.log("REQ BODY:", req.body); // 🔥 debug
 
-      const {
-        mode,
-        language,
-        testLanguage,
-        scienceCategory,
-        classLevel, // ✅ FIXED (no more class:)
-        class: legacyClass,
-        difficulty,
-        medium,
-        selectedMedium,
-        subjectLanguage,
-        languagePreference,
-        chapter,
-        chapterId,
-        testLength,
-        testType,
-      } = req.body;
+        const {
+          mode,
+          language,
+          testLanguage,
+          scienceCategory,
+          classLevel, // ✅ FIXED (no more class:)
+          class: legacyClass,
+          difficulty,
+          medium,
+          selectedMedium,
+          subjectLanguage,
+          languagePreference,
+          chapter,
+          chapterId,
+          testLength,
+          testType,
+        } = req.body;
 
-      const resolvedClassLevel = Number(classLevel ?? legacyClass);
-      const safeClassLevel =
-        Number.isFinite(resolvedClassLevel) && resolvedClassLevel > 0
-          ? resolvedClassLevel
-          : 6;
+        const resolvedClassLevel = Number(classLevel ?? legacyClass);
+        const safeClassLevel =
+          Number.isFinite(resolvedClassLevel) && resolvedClassLevel > 0
+            ? resolvedClassLevel
+            : 6;
 
-      const resolvedChapter = Number(
-        (chapter as any)?.id ?? chapter ?? chapterId,
-      );
-      const safeChapter =
-        Number.isFinite(resolvedChapter) && resolvedChapter > 0
-          ? resolvedChapter
-          : 1;
+        const resolvedChapter = Number(
+          (chapter as any)?.id ?? chapter ?? chapterId,
+        );
+        const safeChapter =
+          Number.isFinite(resolvedChapter) && resolvedChapter > 0
+            ? resolvedChapter
+            : 1;
 
-      const safeDifficulty = difficulty || "easy";
+        const safeDifficulty = difficulty || "easy";
 
-      const normalizeLanguage = (value?: string | null) => {
-        const lang = (value || "").toString().trim().toLowerCase();
-        if (["hi", "hin", "hindi"].includes(lang)) return "hindi";
-        if (["en", "eng", "english"].includes(lang)) return "english";
-        return lang || null;
-      };
+        const normalizeLanguage = (value?: string | null) => {
+          const lang = (value || "").toString().trim().toLowerCase();
+          if (["hi", "hin", "hindi"].includes(lang)) return "hindi";
+          if (["en", "eng", "english"].includes(lang)) return "english";
+          return lang || null;
+        };
 
-      const resolvedTestLanguage =
-        normalizeLanguage(testLanguage) ??
-        normalizeLanguage(language) ??
-        normalizeLanguage(selectedMedium) ??
-        normalizeLanguage(medium) ??
-        normalizeLanguage(languagePreference) ??
-        "english";
+        const resolvedTestLanguage =
+          normalizeLanguage(testLanguage) ??
+          normalizeLanguage(language) ??
+          normalizeLanguage(selectedMedium) ??
+          normalizeLanguage(medium) ??
+          normalizeLanguage(languagePreference) ??
+          "english";
 
-      // const resolvedMode = mode;
-      const resolvedMode = mode ?? req.body?.selectedMode ?? req.body?.testMode;
+        // const resolvedMode = mode;
+        const resolvedMode = mode ?? req.body?.selectedMode ?? req.body?.testMode;
 
-      const resolvedSubjectLanguage =
-        normalizeLanguage(subjectLanguage) ??
-        (resolvedMode === "language"
-          ? (normalizeLanguage(req.body?.subject) ??
-            normalizeLanguage(req.body?.selectedSubjectLanguage) ??
-            (typeof language === "string" ? language.toLowerCase() : null))
-          : null);
+        const resolvedSubjectLanguage =
+          normalizeLanguage(subjectLanguage) ??
+          (resolvedMode === "language"
+            ? normalizeLanguage(req.body?.subject) ??
+              normalizeLanguage(req.body?.selectedSubjectLanguage) ??
+              (typeof language === "string" ? language.toLowerCase() : null)
+            : null);
 
-      console.log(
-        `[TEST START] mode=${resolvedMode}, language=${resolvedTestLanguage}, subjectLanguage=${resolvedSubjectLanguage}, scienceCategory=${scienceCategory}, class=${safeClassLevel}, difficulty=${safeDifficulty}`,
-      );
+        console.log(
+          `[TEST START] mode=${resolvedMode}, language=${resolvedTestLanguage}, subjectLanguage=${resolvedSubjectLanguage}, scienceCategory=${scienceCategory}, class=${safeClassLevel}, difficulty=${safeDifficulty}`,
+        );
 
-      // ✅ SAFETY CHECK
-      if (!resolvedMode) {
-        return res.status(400).json({
-          error: "Missing required fields",
-        });
-      }
-
-      const session = await storage.createTestSession({
-        // mode,
-        mode: resolvedMode,
-
-        // ✅ fallback fix
-        language: resolvedTestLanguage,
-        subjectLanguage: resolvedSubjectLanguage,
-
-        scienceCategory:
-          resolvedMode === "science"
-            ? (scienceCategory ?? "physics") // 🔥 important
-            : null,
-
-        classLevel: safeClassLevel,
-        difficulty: safeDifficulty,
-
-        testType: testType || "mcq-only",
-        chapter: safeChapter,
-        testLength: testLength || 10,
-
-        currentQuestion: 0,
-        totalScore: 0,
-        correctAnswers: 0,
-        conversationHistory: "[]",
-      });
-
-      console.log(
-        `[SESSION CREATED] mode=${session.mode}, language=${session.language}, subjectLanguage=${session.subjectLanguage}, scienceCategory=${session.scienceCategory}`,
-      );
-
-      res.json(session);
-    } catch (error) {
-      console.error("Error starting test:", error);
-      res.status(500).json({ error: "Failed to start test" });
-    }
-  });
-
-  app.post("/api/test/:sessionId/question", async (req, res) => {
-    try {
-      const { sessionId } = req.params;
-      const session = await storage.getTestSession(sessionId);
-
-      if (!session) {
-        return res.status(404).json({ error: "Session not found" });
-      }
-
-      const subjectKey =
-        session.mode === "science"
-          ? resolveChapterSubjectKey(session.scienceCategory || "general")
-          : (
-              session.subjectLanguage ||
-              session.language ||
-              "french"
-            ).toLowerCase();
-
-      const chapters = CHAPTERS[subjectKey] || [];
-      const chapter = chapters.find((c) => c.id === session.chapter);
-
-      if (!chapter) {
-        return res.status(400).json({ error: "Invalid chapter" });
-      }
-
-      const history = JSON.parse(session.conversationHistory || "[]");
-      const currentSessionQuestions = history
-        .map((h: any) => h.question)
-        .filter(Boolean);
-
-      // Fetch past questions from previous test sessions and mcqs database for this chapter
-      const pastChapterQuestions = await getPastQuestionsForChapter(
-        session.chapter,
-        session.scienceCategory || session.subjectLanguage || session.language,
-        session.classLevel,
-        sessionId,
-        25,
-      );
-
-      // Combined previous questions: current session questions first, then historical questions
-      const combinedPreviousQuestions = [
-        ...currentSessionQuestions,
-        ...pastChapterQuestions,
-      ];
-
-      const isMcqOnly =
-        session.testType === "mcq-only" ||
-        session.testType === "mcq" ||
-        session.mode === "science";
-
-      const isMcq = isMcqOnly ? true : history.length % 2 === 0;
-
-      const chapterTitle =
-        session.language === "hindi"
-          ? chapter.title?.hindi || chapter.title?.english
-          : chapter.title?.english || chapter.title?.hindi;
-
-      const buildFallbackQuestion = () => {
-        const isHindi = (session.language || "").toLowerCase().startsWith("hi");
-        const safeTitle =
-          chapterTitle || (isHindi ? "इस अध्याय" : "this chapter");
-        const qNum = (session.currentQuestion ?? 0) + 1;
-
-        if (isMcq) {
-          const hindiTemplates = [
-            {
-              q: `निम्न में से कौन सी अवधारणा "${safeTitle}" के अध्ययन का मुख्य आधार है?`,
-              opts: [
-                `A. ${safeTitle} के मूल सिद्धांत`,
-                "B. असंबंधित अवधारणा",
-                "C. अन्य विषय",
-                "D. इनमें से कोई नहीं",
-              ],
-              ans: `${safeTitle} के मूल सिद्धांत`,
-            },
-            {
-              q: `दैनिक जीवन में "${safeTitle}" का प्रमुख अनुप्रयोग क्या है?`,
-              opts: [
-                `A. ${safeTitle} से जुड़े व्यावहारिक कार्य`,
-                "B. प्रकाश संश्लेषण",
-                "C. ध्वनि संचरण",
-                "D. इनमें से कोई नहीं",
-              ],
-              ans: `${safeTitle} से जुड़े व्यावहारिक कार्य`,
-            },
-            {
-              q: `"${safeTitle}" के संबंध में कौन सा कथन सबसे उपयुक्त है?`,
-              opts: [
-                `A. यह NCERT पाठ्यक्रम का एक महत्वपूर्ण भाग है`,
-                "B. इसका कोई व्यावहारिक महत्व नहीं है",
-                "C. यह केवल सिद्धांत है",
-                "D. उपरोक्त सभी गलत हैं",
-              ],
-              ans: "यह NCERT पाठ्यक्रम का एक महत्वपूर्ण भाग है",
-            },
-            {
-              q: `निम्न में से कौन सा "${safeTitle}" से सीधे संबंधित है?`,
-              opts: [
-                `A. ${safeTitle}`,
-                "B. असंबंधित अवधारणा",
-                "C. अलग विषय",
-                "D. उपरोक्त में से कोई नहीं",
-              ],
-              ans: safeTitle,
-            },
-          ];
-
-          const englishTemplates = [
-            {
-              q: `Which of the following is most directly related to the core concepts of "${safeTitle}"?`,
-              opts: [
-                `A. Fundamental principles of ${safeTitle}`,
-                "B. An unrelated concept",
-                "C. A different topic",
-                "D. None of the above",
-              ],
-              ans: `Fundamental principles of ${safeTitle}`,
-            },
-            {
-              q: `What is a primary practical application related to "${safeTitle}"?`,
-              opts: [
-                `A. Practical scenarios involving ${safeTitle}`,
-                "B. Unrelated industrial process",
-                "C. Random physical phenomenon",
-                "D. None of the above",
-              ],
-              ans: `Practical scenarios involving ${safeTitle}`,
-            },
-            {
-              q: `Which statement best describes an important aspect of "${safeTitle}"?`,
-              opts: [
-                `A. It forms a key part of the NCERT curriculum`,
-                "B. It has no physical significance",
-                "C. It applies only in vacuum",
-                "D. All options are incorrect",
-              ],
-              ans: "It forms a key part of the NCERT curriculum",
-            },
-            {
-              q: `Which of the following is most directly related to "${safeTitle}"?`,
-              opts: [
-                `A. ${safeTitle}`,
-                "B. An unrelated concept",
-                "C. A different topic",
-                "D. None of the above",
-              ],
-              ans: safeTitle,
-            },
-          ];
-
-          const templates = isHindi ? hindiTemplates : englishTemplates;
-          const chosen = templates[(qNum - 1) % templates.length];
-
-          return {
-            question: chosen.q,
-            options: chosen.opts,
-            correctOption: "A",
-            correctAnswer: chosen.ans,
-            explanation: isHindi
-              ? "यह एक बेसिक fallback प्रश्न है ताकि टेस्ट आगे बढ़ सके।"
-              : "This is a basic fallback question to keep the test flowing.",
-            questionType: "mcq",
-          };
+        // ✅ SAFETY CHECK
+        if (!resolvedMode) {
+          return res.status(400).json({
+            error: "Missing required fields",
+          });
         }
 
-        return {
-          question: isHindi
-            ? `"${safeTitle}" के मुख्य सिद्धांतों को संक्षेप में समझाइए।`
-            : `Briefly explain the key concepts of "${safeTitle}".`,
-          correctAnswer: isHindi
-            ? `"${safeTitle}" इस अध्याय का मुख्य विषय है।`
-            : `"${safeTitle}" is the main topic of this chapter.`,
-          explanation: isHindi
-            ? "यह एक बेसिक fallback उत्तर है।"
-            : "This is a basic fallback answer.",
-          questionType: "open-ended",
-        };
-      };
+        const session = await storage.createTestSession({
+          // mode,
+          mode: resolvedMode,
 
-      let questionData: any = null;
-      let attempts = 0;
-      const maxGenerationAttempts = 3;
+          // ✅ fallback fix
+          language: resolvedTestLanguage,
+          subjectLanguage: resolvedSubjectLanguage,
 
-      while (attempts < maxGenerationAttempts) {
-        attempts++;
+          scienceCategory:
+            resolvedMode === "science"
+              ? (scienceCategory ?? "physics") // 🔥 important
+              : null,
+
+          classLevel: safeClassLevel,
+          difficulty: safeDifficulty,
+
+          testType: testType || "mcq-only",
+          chapter: safeChapter,
+          testLength: Number(testLength) || 10,
+
+          currentQuestion: 0,
+          totalScore: 0,
+          correctAnswers: 0,
+          conversationHistory: "[]",
+        });
+
+        // 🚀 BATCH QUESTION GENERATION: Generate all questions upfront in 1 single shot
+        let batchQuestions: any[] = [];
+        let batchResult: any = null;
         try {
-          const targetSubjectLanguage =
-            session.mode === "language"
-              ? (
-                  session.subjectLanguage ||
-                  session.language ||
-                  "french"
-                ).toLowerCase()
-              : undefined;
+          const subjectKey =
+            resolvedMode === "science"
+              ? resolveChapterSubjectKey(session.scienceCategory || "general")
+              : (resolvedSubjectLanguage || resolvedTestLanguage || "french").toLowerCase();
 
-          const candidate = await generateQuestion({
-            mode: session.mode,
-            // ✅ ALWAYS SAFE LANGUAGE
-            language:
-              session.mode === "language"
-                ? targetSubjectLanguage
-                : (session.language ?? "english"),
-            subjectLanguage: targetSubjectLanguage,
-            medium: session.language ?? "english",
-            // ✅ SAFE SUBJECT HANDLING
-            scienceCategory:
-              session.mode === "science"
-                ? normalizeSchoolScienceSubjectKey(
-                    session.scienceCategory ?? "physics",
-                  )
-                : undefined,
-            // ✅ SAFE CLASS + DIFFICULTY
-            classLevel: session.classLevel ?? 6,
-            difficulty: session.difficulty ?? "easy",
-            chapter: session.chapter,
-            // ✅ UNIVERSAL TITLE FIX
-            chapterTitle,
-            // ✅ NaN FIX
-            questionNumber: (session.currentQuestion ?? 0) + 1,
-            previousQuestions: combinedPreviousQuestions,
-            // ✅ BOOLEAN SAFETY
-            isMcq: !!isMcq,
+          const chapters = CHAPTERS[subjectKey] || [];
+          const chapterObj = chapters.find((c) => c.id === session.chapter);
+          const chapterTitle =
+            session.language === "hindi"
+              ? (chapterObj?.title?.hindi || chapterObj?.title?.english)
+              : (chapterObj?.title?.english || chapterObj?.title?.hindi);
+
+          batchResult = await generateTestQuestionsBatch({
+            scienceCategory: session.scienceCategory ?? undefined,
+            subject: session.scienceCategory || resolvedSubjectLanguage || session.language || "science",
+            language: resolvedTestLanguage,
+            classLevel: safeClassLevel,
+            difficulty: safeDifficulty,
+            chapterTitle: chapterTitle || req.body?.topic,
+            testLength: Number(testLength) || 10,
+            gptModel: process.env.OPENAI_QUESTION_MODEL || req.body?.gptModel || "gpt-6.1-sol",
           });
 
-          if (!candidate || !candidate.question) {
-            continue;
-          }
+          batchQuestions = Array.isArray(batchResult) ? batchResult : (batchResult?.questions || []);
+          const promptTokens = batchResult?.promptTokens || 0;
+          const completionTokens = batchResult?.completionTokens || 0;
+          const totalTokens = batchResult?.totalTokens || (promptTokens + completionTokens);
+          const generationTimeMs = batchResult?.generationTimeMs || 0;
+          const modelUsed = batchResult?.modelUsed || process.env.OPENAI_QUESTION_MODEL || (req.body?.gptModel || "gpt-6.1-sol");
 
-          const candidateText = candidate.question.trim().toLowerCase();
-          const candidateSkeleton = normalizeQuestionForComparison(
-            candidate.question,
-          );
-
-          const isExactMatch = combinedPreviousQuestions.some(
-            (prev) => prev.trim().toLowerCase() === candidateText,
-          );
-          const isSkeletonMatch =
-            candidateSkeleton.length > 10 &&
-            combinedPreviousQuestions.some((prev) => {
-              const prevSkel = normalizeQuestionForComparison(prev);
-              return prevSkel.length > 10 && prevSkel === candidateSkeleton;
+          if (batchQuestions.length > 0) {
+            await storage.updateTestSession(session.id, {
+              conversationHistory: JSON.stringify(batchQuestions),
+              testLength: batchQuestions.length,
+              promptTokens,
+              completionTokens,
+              totalTokens,
+              generationTimeMs,
+              modelUsed,
             });
+            console.log(`[TEST START BATCH] Generated ${batchQuestions.length} questions upfront for session ${session.id} in ${generationTimeMs}ms (${(generationTimeMs / 1000).toFixed(1)}s)`);
+            console.log(`📊 [AI USAGE LOG] Model: ${modelUsed} | Input Tokens: ${promptTokens} | Output Tokens: ${completionTokens} | Total Tokens: ${totalTokens} | Generation Time: ${generationTimeMs}ms (${(generationTimeMs / 1000).toFixed(1)}s)`);
 
-          if (isExactMatch || isSkeletonMatch) {
-            console.warn(
-              `[TEST SESSION] Duplicate detected on attempt ${attempts} ("${candidate.question.substring(0, 50)}..."), regenerating...`,
-            );
-            combinedPreviousQuestions.push(candidate.question);
-            continue;
+            // 💾 IMMEDIATELY SAVE QUESTIONS TO DATABASE (generated_tests & generated_test_questions)
+            try {
+              const formattedQuestions = batchQuestions.map((q: any, idx: number) => {
+                const parsed = parseQuestionOptionsAndAnswers(q);
+                return {
+                  questionNumber: idx + 1,
+                  question: q.question || "",
+                  optionA: parsed.optionA,
+                  optionB: parsed.optionB,
+                  optionC: parsed.optionC,
+                  optionD: parsed.optionD,
+                  correctOption: parsed.correctOption,
+                  correctAnswer: parsed.correctAnswer,
+                  explanation: q.explanation || "",
+                };
+              });
+
+              await storage.createGeneratedTest({
+                id: session.id,
+                studentId: String(req.body?.studentId || (req.user as any)?.uid || (req.user as any)?.id || "student-anonymous"),
+                studentName: String(req.body?.studentName || (req.user as any)?.displayName || "Student"),
+                studentEmail: req.body?.studentEmail || (req.user as any)?.email || null,
+                classLevel: safeClassLevel,
+                subject: session.scienceCategory || resolvedSubjectLanguage || session.language || "science",
+                chapterTopic: chapterTitle || req.body?.topic || "General",
+                medium: resolvedTestLanguage,
+                board: "CBSE",
+                difficulty: safeDifficulty,
+                testType: session.testType || "MCQ",
+                testMode: session.mode,
+                questionCount: batchQuestions.length,
+                promptTokens,
+                completionTokens,
+                totalTokens,
+                generationTimeMs,
+                modelUsed,
+              }, formattedQuestions);
+              console.log(`💾 [DB SAVED] Successfully stored ${formattedQuestions.length} questions, token usage (in: ${promptTokens}, out: ${completionTokens}), and time (${generationTimeMs}ms) in DB for session ${session.id}`);
+            } catch (dbErr: any) {
+              console.error("⚠️ [DB SAVE ERROR] Failed to store generated questions in generated_test_questions:", dbErr?.message || dbErr);
+            }
           }
-
-          questionData = candidate;
-          break;
-        } catch (error) {
-          console.error(
-            `[TEST SESSION] AI generation attempt ${attempts} failed:`,
-            error,
-          );
+        } catch (batchErr) {
+          console.error("[TEST START BATCH] Error generating batch questions:", batchErr);
         }
-      }
 
-      if (!questionData) {
-        console.warn(
-          "[TEST SESSION] AI question generation attempts exhausted or failed. Using fallback.",
+        console.log(
+          `[SESSION CREATED] mode=${session.mode}, language=${session.language}, subjectLanguage=${session.subjectLanguage}, scienceCategory=${session.scienceCategory}`,
         );
-        questionData = buildFallbackQuestion();
+
+        res.json({
+          ...session,
+          questions: batchQuestions,
+          promptTokens: batchResult?.promptTokens || 0,
+          completionTokens: batchResult?.completionTokens || 0,
+          totalTokens: batchResult?.totalTokens || 0,
+          generationTimeMs: batchResult?.generationTimeMs || 0,
+          modelUsed: batchResult?.modelUsed || (req.body?.gptModel || "gpt-6.1-sol"),
+        });
+      } catch (error) {
+        console.error("Error starting test:", error);
+        res.status(500).json({ error: "Failed to start test" });
       }
-      let mcqTestId: number | null = null;
+    });
+
+     app.post("/api/test/:sessionId/question", async (req, res) => {
       try {
-        const result = await pool.query(
-          `SELECT mcq_test_id FROM test_sessions WHERE id = $1`,
-          [sessionId],
-        );
-        mcqTestId = result.rows[0]?.mcq_test_id ?? null;
-      } catch (error: any) {
-        if (error?.code === "42703") {
-          console.warn(
-            "[DB] mcq_test_id column missing in test_sessions. Skipping MCQ save.",
-          );
-        } else {
-          throw error;
+        const { sessionId } = req.params;
+        const session = await storage.getTestSession(sessionId);
+
+        if (!session) {
+          return res.status(404).json({ error: "Session not found" });
         }
-      }
 
-      if (!questionData) {
-        console.warn("Question generation returned null. Using fallback.");
-        questionData = buildFallbackQuestion();
-      }
+        const subjectKey =
+          session.mode === "science"
+            ? resolveChapterSubjectKey(session.scienceCategory || "general")
+            : (session.subjectLanguage || session.language || "french").toLowerCase();
 
-      // Ensure options consistency
-      const hasOptions =
-        Array.isArray(questionData.options) && questionData.options.length >= 2;
+        const chapters = CHAPTERS[subjectKey] || [];
+        const chapter = chapters.find((c) => c.id === session.chapter);
 
-      if (isMcq || questionData.questionType === "mcq") {
-        if (!hasOptions) {
-          if (!isMcq) {
-            questionData.questionType = "open-ended";
-            questionData.options = [];
-          } else {
-            const ans = questionData.correctAnswer || "Option A";
+        if (!chapter) {
+          return res.status(400).json({ error: "Invalid chapter" });
+        }
 
-            questionData.options = [
-              `A. ${ans}`,
-              `B. Alternative Option`,
-              `C. None of the above`,
-              `D. All of the above`,
+        const history = JSON.parse(session.conversationHistory || "[]");
+
+        // 🚀 INSTANT CHECK: If batch questions were generated upfront, serve instantly without OpenAI call
+        if (Array.isArray(history) && history.length > 0 && history[0].options && history[0].question) {
+          const currentIdx = Math.max(0, Number(session.currentQuestion) || 0);
+          const qData = history[currentIdx] || history[history.length - 1];
+          const nextQuestionNumber = currentIdx + 1;
+
+          await storage.updateTestSession(sessionId, {
+            currentQuestion: nextQuestionNumber,
+          });
+
+          return res.json({
+            question: qData.question,
+            questionType: qData.questionType || "mcq",
+            options: qData.options,
+            questionNumber: nextQuestionNumber,
+            totalQuestions: history.length,
+          });
+        }
+
+        const currentSessionQuestions = history.map((h: any) => h.question).filter(Boolean);
+
+        // Fetch past questions from previous test sessions and mcqs database for this chapter
+        const pastChapterQuestions = await getPastQuestionsForChapter(
+          session.chapter,
+          session.scienceCategory || session.subjectLanguage || session.language,
+          session.classLevel,
+          sessionId,
+          25
+        );
+
+        // Combined previous questions: current session questions first, then historical questions
+        const combinedPreviousQuestions = [
+          ...currentSessionQuestions,
+          ...pastChapterQuestions,
+        ];
+
+        const isMcqOnly =
+          session.testType === "mcq-only" ||
+          session.testType === "mcq" ||
+          session.mode === "science";
+
+        const isMcq = isMcqOnly
+          ? true
+          : history.length % 2 === 0;
+
+        const chapterTitle =
+          session.language === "hindi"
+            ? (chapter.title?.hindi || chapter.title?.english)
+            : (chapter.title?.english || chapter.title?.hindi);
+
+        const buildFallbackQuestion = () => {
+          const isHindi = (session.language || "").toLowerCase().startsWith("hi");
+          const safeTitle = chapterTitle || (isHindi ? "इस अध्याय" : "this chapter");
+          const qNum = (session.currentQuestion ?? 0) + 1;
+
+          if (isMcq) {
+            const hindiTemplates = [
+              {
+                q: `निम्न में से कौन सी अवधारणा "${safeTitle}" के अध्ययन का मुख्य आधार है?`,
+                opts: [`A. ${safeTitle} के मूल सिद्धांत`, "B. असंबंधित अवधारणा", "C. अन्य विषय", "D. इनमें से कोई नहीं"],
+                ans: `${safeTitle} के मूल सिद्धांत`,
+              },
+              {
+                q: `दैनिक जीवन में "${safeTitle}" का प्रमुख अनुप्रयोग क्या है?`,
+                opts: [`A. ${safeTitle} से जुड़े व्यावहारिक कार्य`, "B. प्रकाश संश्लेषण", "C. ध्वनि संचरण", "D. इनमें से कोई नहीं"],
+                ans: `${safeTitle} से जुड़े व्यावहारिक कार्य`,
+              },
+              {
+                q: `"${safeTitle}" के संबंध में कौन सा कथन सबसे उपयुक्त है?`,
+                opts: [`A. यह NCERT पाठ्यक्रम का एक महत्वपूर्ण भाग है`, "B. इसका कोई व्यावहारिक महत्व नहीं है", "C. यह केवल सिद्धांत है", "D. उपरोक्त सभी गलत हैं"],
+                ans: "यह NCERT पाठ्यक्रम का एक महत्वपूर्ण भाग है",
+              },
+              {
+                q: `निम्न में से कौन सा "${safeTitle}" से सीधे संबंधित है?`,
+                opts: [`A. ${safeTitle}`, "B. असंबंधित अवधारणा", "C. अलग विषय", "D. उपरोक्त में से कोई नहीं"],
+                ans: safeTitle,
+              },
             ];
 
-            questionData.correctOption = "A";
-            questionData.questionType = "mcq";
+            const englishTemplates = [
+              {
+                q: `Which of the following is most directly related to the core concepts of "${safeTitle}"?`,
+                opts: [`A. Fundamental principles of ${safeTitle}`, "B. An unrelated concept", "C. A different topic", "D. None of the above"],
+                ans: `Fundamental principles of ${safeTitle}`,
+              },
+              {
+                q: `What is a primary practical application related to "${safeTitle}"?`,
+                opts: [`A. Practical scenarios involving ${safeTitle}`, "B. Unrelated industrial process", "C. Random physical phenomenon", "D. None of the above"],
+                ans: `Practical scenarios involving ${safeTitle}`,
+              },
+              {
+                q: `Which statement best describes an important aspect of "${safeTitle}"?`,
+                opts: [`A. It forms a key part of the NCERT curriculum`, "B. It has no physical significance", "C. It applies only in vacuum", "D. All options are incorrect"],
+                ans: "It forms a key part of the NCERT curriculum",
+              },
+              {
+                q: `Which of the following is most directly related to "${safeTitle}"?`,
+                opts: [`A. ${safeTitle}`, "B. An unrelated concept", "C. A different topic", "D. None of the above"],
+                ans: safeTitle,
+              },
+            ];
+
+            const templates = isHindi ? hindiTemplates : englishTemplates;
+            const chosen = templates[(qNum - 1) % templates.length];
+
+            return {
+              question: chosen.q,
+              options: chosen.opts,
+              correctOption: "A",
+              correctAnswer: chosen.ans,
+              explanation: isHindi
+                ? "यह एक बेसिक fallback प्रश्न है ताकि टेस्ट आगे बढ़ सके।"
+                : "This is a basic fallback question to keep the test flowing.",
+              questionType: "mcq",
+            };
+          }
+
+          return {
+            question: isHindi
+              ? `"${safeTitle}" के मुख्य सिद्धांतों को संक्षेप में समझाइए।`
+              : `Briefly explain the key concepts of "${safeTitle}".`,
+            correctAnswer: isHindi
+              ? `"${safeTitle}" इस अध्याय का मुख्य विषय है।`
+              : `"${safeTitle}" is the main topic of this chapter.`,
+            explanation: isHindi
+              ? "यह एक बेसिक fallback उत्तर है।"
+              : "This is a basic fallback answer.",
+            questionType: "open-ended",
+          };
+        };
+
+        let questionData: any = null;
+        let attempts = 0;
+        const maxGenerationAttempts = 3;
+
+        while (attempts < maxGenerationAttempts) {
+          attempts++;
+          try {
+            const targetSubjectLanguage =
+              session.mode === "language"
+                ? (session.subjectLanguage || session.language || "french").toLowerCase()
+                : undefined;
+
+            const candidate = await generateQuestion({
+              mode: session.mode,
+              // ✅ ALWAYS SAFE LANGUAGE
+              language: session.mode === "language"
+                ? targetSubjectLanguage
+                : (session.language ?? "english"),
+              subjectLanguage: targetSubjectLanguage,
+              medium: session.language ?? "english",
+              // ✅ SAFE SUBJECT HANDLING
+              scienceCategory:
+                session.mode === "science"
+                  ? normalizeSchoolScienceSubjectKey(session.scienceCategory ?? "physics")
+                  : undefined,
+              // ✅ SAFE CLASS + DIFFICULTY
+              classLevel: session.classLevel ?? 6,
+              difficulty: session.difficulty ?? "easy",
+              chapter: session.chapter,
+              // ✅ UNIVERSAL TITLE FIX
+              chapterTitle,
+              // ✅ NaN FIX
+              questionNumber: (session.currentQuestion ?? 0) + 1,
+              previousQuestions: combinedPreviousQuestions,
+              // ✅ BOOLEAN SAFETY
+              isMcq: !!isMcq,
+            });
+
+            if (!candidate || !candidate.question) {
+              continue;
+            }
+
+            const candidateText = candidate.question.trim().toLowerCase();
+            const candidateSkeleton = normalizeQuestionForComparison(candidate.question);
+
+            const isExactMatch = combinedPreviousQuestions.some(
+              (prev) => prev.trim().toLowerCase() === candidateText
+            );
+            const isSkeletonMatch =
+              candidateSkeleton.length > 10 &&
+              combinedPreviousQuestions.some((prev) => {
+                const prevSkel = normalizeQuestionForComparison(prev);
+                return prevSkel.length > 10 && prevSkel === candidateSkeleton;
+              });
+
+            if (isExactMatch || isSkeletonMatch) {
+              console.warn(
+                `[TEST SESSION] Duplicate detected on attempt ${attempts} ("${candidate.question.substring(0, 50)}..."), regenerating...`
+              );
+              combinedPreviousQuestions.push(candidate.question);
+              continue;
+            }
+
+            questionData = candidate;
+            break;
+          } catch (error) {
+            console.error(`[TEST SESSION] AI generation attempt ${attempts} failed:`, error);
           }
         }
-      } else {
-        questionData.questionType = "open-ended";
-        questionData.options = [];
+
+        if (!questionData) {
+          console.warn("[TEST SESSION] AI question generation attempts exhausted or failed. Using fallback.");
+          questionData = buildFallbackQuestion();
+        }
+        let mcqTestId: number | null = null;
+        try {
+          const result = await pool.query(
+            `SELECT mcq_test_id FROM test_sessions WHERE id = $1`,
+            [sessionId]
+          );
+          mcqTestId = result.rows[0]?.mcq_test_id ?? null;
+        } catch (error: any) {
+          if (error?.code === "42703") {
+            console.warn(
+              "[DB] mcq_test_id column missing in test_sessions. Skipping MCQ save."
+            );
+          } else {
+            throw error;
+          }
+        }
+
+        if (!questionData) {
+          console.warn("Question generation returned null. Using fallback.");
+          questionData = buildFallbackQuestion();
+        }
+
+        // Ensure options consistency
+        const hasOptions =
+          Array.isArray(questionData.options) &&
+          questionData.options.length >= 2;
+
+        if (isMcq || questionData.questionType === "mcq") {
+          if (!hasOptions) {
+            if (!isMcq) {
+              questionData.questionType = "open-ended";
+              questionData.options = [];
+            } else {
+              const ans = questionData.correctAnswer || "Option A";
+
+              questionData.options = [
+                `A. ${ans}`,
+                `B. Alternative Option`,
+                `C. None of the above`,
+                `D. All of the above`,
+              ];
+
+              questionData.correctOption = "A";
+              questionData.questionType = "mcq";
+            }
+          }
+        } else {
+          questionData.questionType = "open-ended";
+          questionData.options = [];
+        }
+
+        const q = questionData;
+
+
+        // 🔥 Save MCQ (only if test linked)
+        if (questionData.questionType === "mcq" && mcqTestId) {
+          await saveMCQ(
+            questionData.question,
+            questionData.options || [],
+            questionData.correctAnswer,
+            mcqTestId
+          );
+        }
+
+        // const nextQuestionNumber = session.currentQuestion + 1;
+        const currentQuestionNumber = Number(session.currentQuestion);
+        const nextQuestionNumber = Number.isFinite(currentQuestionNumber)
+          ? currentQuestionNumber + 1
+          : 1;
+
+        history.push({
+          questionNumber: nextQuestionNumber,
+          question: questionData.question,
+          correctAnswer: questionData.correctAnswer,
+          questionType: questionData.questionType,
+          options: questionData.options,
+          correctOption: questionData.correctOption,
+          explanation: questionData.explanation,
+        });
+
+        await storage.updateTestSession(sessionId, {
+          conversationHistory: JSON.stringify(history),
+          currentQuestion: nextQuestionNumber,
+        });
+
+        res.json({
+          question: questionData.question,
+          questionType: questionData.questionType,
+          options: questionData.options,
+          questionNumber: nextQuestionNumber,
+          totalQuestions: session.testLength,
+        });
+      } catch (error) {
+        console.error("Error generating question:", error);
+        res.status(500).json({ error: "Failed to generate question" });
       }
-
-      const q = questionData;
-
-      // 🔥 Save MCQ (only if test linked)
-      if (questionData.questionType === "mcq" && mcqTestId) {
-        await saveMCQ(
-          questionData.question,
-          questionData.options || [],
-          questionData.correctAnswer,
-          mcqTestId,
-        );
-      }
-
-      // const nextQuestionNumber = session.currentQuestion + 1;
-      const currentQuestionNumber = Number(session.currentQuestion);
-      const nextQuestionNumber = Number.isFinite(currentQuestionNumber)
-        ? currentQuestionNumber + 1
-        : 1;
-
-      history.push({
-        questionNumber: nextQuestionNumber,
-        question: questionData.question,
-        correctAnswer: questionData.correctAnswer,
-        questionType: questionData.questionType,
-        options: questionData.options,
-        correctOption: questionData.correctOption,
-        explanation: questionData.explanation,
-      });
-
-      await storage.updateTestSession(sessionId, {
-        conversationHistory: JSON.stringify(history),
-        currentQuestion: nextQuestionNumber,
-      });
-
-      res.json({
-        question: questionData.question,
-        questionType: questionData.questionType,
-        options: questionData.options,
-        questionNumber: nextQuestionNumber,
-        totalQuestions: session.testLength,
-      });
-    } catch (error) {
-      console.error("Error generating question:", error);
-      res.status(500).json({ error: "Failed to generate question" });
-    }
-  });
+    });
 
   // Evaluate answer
   app.post("/api/test/:sessionId/evaluate", async (req, res) => {
