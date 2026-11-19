@@ -4489,254 +4489,218 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  const activeTestGenerations = new Set<string>();
-
   app.post("/api/test/start", async (req, res) => {
-    const clientKey = String(
-      req.body?.studentId ||
-      (req as any).user?.uid ||
-      (req as any).user?.id ||
-      req.ip ||
-      "student-anonymous"
-    );
-
-    if (activeTestGenerations.has(clientKey)) {
-      return res.status(429).json({
-        error: "A test generation is already in progress for this student. Please wait for it to complete.",
-      });
-    }
-    activeTestGenerations.add(clientKey);
-
-    const abortController = new AbortController();
-    res.on("close", () => {
-      if (!res.writableEnded) {
-        console.log(`[TEST START] Client disconnected. Aborting generation for ${clientKey}...`);
-        abortController.abort();
-      }
-    });
-
-    try {
-      console.log("REQ BODY:", req.body); // 🔥 debug
-
-      const {
-        mode,
-        language,
-        testLanguage,
-        scienceCategory,
-        classLevel, // ✅ FIXED (no more class:)
-        class: legacyClass,
-        difficulty,
-        medium,
-        selectedMedium,
-        subjectLanguage,
-        languagePreference,
-        chapter,
-        chapterId,
-        testLength,
-        testType,
-      } = req.body;
-
-      const rawTestLength = Number(testLength) || 10;
-      const safeTestLength = Math.min(Math.max(rawTestLength, 1), 50);
-
-      const resolvedClassLevel = Number(classLevel ?? legacyClass);
-      const safeClassLevel =
-        Number.isFinite(resolvedClassLevel) && resolvedClassLevel > 0
-          ? resolvedClassLevel
-          : 6;
-
-      const resolvedChapter = Number(
-        (chapter as any)?.id ?? chapter ?? chapterId,
-      );
-      const safeChapter =
-        Number.isFinite(resolvedChapter) && resolvedChapter > 0
-          ? resolvedChapter
-          : 1;
-
-      const safeDifficulty = difficulty || "easy";
-
-      const normalizeLanguage = (value?: string | null) => {
-        const lang = (value || "").toString().trim().toLowerCase();
-        if (["hi", "hin", "hindi"].includes(lang)) return "hindi";
-        if (["en", "eng", "english"].includes(lang)) return "english";
-        return lang || null;
-      };
-
-      const resolvedTestLanguage =
-        normalizeLanguage(testLanguage) ??
-        normalizeLanguage(language) ??
-        normalizeLanguage(selectedMedium) ??
-        normalizeLanguage(medium) ??
-        normalizeLanguage(languagePreference) ??
-        "english";
-
-      const resolvedMode = mode ?? req.body?.selectedMode ?? req.body?.testMode;
-
-      const resolvedSubjectLanguage =
-        normalizeLanguage(subjectLanguage) ??
-        (resolvedMode === "language"
-          ? normalizeLanguage(req.body?.subject) ??
-            normalizeLanguage(req.body?.selectedSubjectLanguage) ??
-            (typeof language === "string" ? language.toLowerCase() : null)
-          : null);
-
-      console.log(
-        `[TEST START] mode=${resolvedMode}, language=${resolvedTestLanguage}, subjectLanguage=${resolvedSubjectLanguage}, scienceCategory=${scienceCategory}, class=${safeClassLevel}, difficulty=${safeDifficulty}, questions=${safeTestLength}`,
-      );
-
-      // ✅ SAFETY CHECK
-      if (!resolvedMode) {
-        return res.status(400).json({
-          error: "Missing required fields",
-        });
-      }
-
-      const session = await storage.createTestSession({
-        mode: resolvedMode,
-        language: resolvedTestLanguage,
-        subjectLanguage: resolvedSubjectLanguage,
-        scienceCategory:
-          resolvedMode === "science"
-            ? (scienceCategory ?? "physics")
-            : null,
-        classLevel: safeClassLevel,
-        difficulty: safeDifficulty,
-        testType: testType || "mcq-only",
-        chapter: safeChapter,
-        testLength: safeTestLength,
-        currentQuestion: 0,
-        totalScore: 0,
-        correctAnswers: 0,
-        conversationHistory: "[]",
-      });
-
-      // 🚀 BATCH QUESTION GENERATION: Generate all questions upfront in 1 single shot
-      let batchQuestions: any[] = [];
-      let batchResult: any = null;
       try {
-        const subjectKey =
-          resolvedMode === "science"
-            ? resolveChapterSubjectKey(session.scienceCategory || "general")
-            : (resolvedSubjectLanguage || resolvedTestLanguage || "french").toLowerCase();
+        console.log("REQ BODY:", req.body); // 🔥 debug
 
-        const chapters = CHAPTERS[subjectKey] || [];
-        const chapterObj = chapters.find((c) => c.id === session.chapter);
-        const chapterTitle =
-          session.language === "hindi"
-            ? (chapterObj?.title?.hindi || chapterObj?.title?.english)
-            : (chapterObj?.title?.english || chapterObj?.title?.hindi);
+        const {
+          mode,
+          language,
+          testLanguage,
+          scienceCategory,
+          classLevel, // ✅ FIXED (no more class:)
+          class: legacyClass,
+          difficulty,
+          medium,
+          selectedMedium,
+          subjectLanguage,
+          languagePreference,
+          chapter,
+          chapterId,
+          testLength,
+          testType,
+        } = req.body;
 
-        batchResult = await generateTestQuestionsBatch({
-          scienceCategory: session.scienceCategory ?? undefined,
-          subject: session.scienceCategory || resolvedSubjectLanguage || session.language || "science",
+        const resolvedClassLevel = Number(classLevel ?? legacyClass);
+        const safeClassLevel =
+          Number.isFinite(resolvedClassLevel) && resolvedClassLevel > 0
+            ? resolvedClassLevel
+            : 6;
+
+        const resolvedChapter = Number(
+          (chapter as any)?.id ?? chapter ?? chapterId,
+        );
+        const safeChapter =
+          Number.isFinite(resolvedChapter) && resolvedChapter > 0
+            ? resolvedChapter
+            : 1;
+
+        const safeDifficulty = difficulty || "easy";
+
+        const normalizeLanguage = (value?: string | null) => {
+          const lang = (value || "").toString().trim().toLowerCase();
+          if (["hi", "hin", "hindi"].includes(lang)) return "hindi";
+          if (["en", "eng", "english"].includes(lang)) return "english";
+          return lang || null;
+        };
+
+        const resolvedTestLanguage =
+          normalizeLanguage(testLanguage) ??
+          normalizeLanguage(language) ??
+          normalizeLanguage(selectedMedium) ??
+          normalizeLanguage(medium) ??
+          normalizeLanguage(languagePreference) ??
+          "english";
+
+        // const resolvedMode = mode;
+        const resolvedMode = mode ?? req.body?.selectedMode ?? req.body?.testMode;
+
+        const resolvedSubjectLanguage =
+          normalizeLanguage(subjectLanguage) ??
+          (resolvedMode === "language"
+            ? normalizeLanguage(req.body?.subject) ??
+              normalizeLanguage(req.body?.selectedSubjectLanguage) ??
+              (typeof language === "string" ? language.toLowerCase() : null)
+            : null);
+
+        console.log(
+          `[TEST START] mode=${resolvedMode}, language=${resolvedTestLanguage}, subjectLanguage=${resolvedSubjectLanguage}, scienceCategory=${scienceCategory}, class=${safeClassLevel}, difficulty=${safeDifficulty}`,
+        );
+
+        // ✅ SAFETY CHECK
+        if (!resolvedMode) {
+          return res.status(400).json({
+            error: "Missing required fields",
+          });
+        }
+
+        const session = await storage.createTestSession({
+          // mode,
+          mode: resolvedMode,
+
+          // ✅ fallback fix
           language: resolvedTestLanguage,
+          subjectLanguage: resolvedSubjectLanguage,
+
+          scienceCategory:
+            resolvedMode === "science"
+              ? (scienceCategory ?? "physics") // 🔥 important
+              : null,
+
           classLevel: safeClassLevel,
           difficulty: safeDifficulty,
-          chapterTitle: chapterTitle || req.body?.topic,
-          testLength: safeTestLength,
-          gptModel: req.body?.gptModel,
-          signal: abortController.signal,
+
+          testType: testType || "mcq-only",
+          chapter: safeChapter,
+          testLength: Number(testLength) || 10,
+
+          currentQuestion: 0,
+          totalScore: 0,
+          correctAnswers: 0,
+          conversationHistory: "[]",
         });
 
-        batchQuestions = Array.isArray(batchResult) ? batchResult : (batchResult?.questions || []);
-        const promptTokens = batchResult?.promptTokens || 0;
-        const completionTokens = batchResult?.completionTokens || 0;
-        const totalTokens = batchResult?.totalTokens || (promptTokens + completionTokens);
-        const generationTimeMs = batchResult?.generationTimeMs || 0;
-        const modelUsed = batchResult?.modelUsed || getModelForDifficulty(safeDifficulty, req.body?.gptModel);
+        // 🚀 BATCH QUESTION GENERATION: Generate all questions upfront in 1 single shot
+        let batchQuestions: any[] = [];
+        let batchResult: any = null;
+        try {
+          const subjectKey =
+            resolvedMode === "science"
+              ? resolveChapterSubjectKey(session.scienceCategory || "general")
+              : (resolvedSubjectLanguage || resolvedTestLanguage || "french").toLowerCase();
 
-        if (batchQuestions.length > 0 && !abortController.signal.aborted) {
-          await storage.updateTestSession(session.id, {
-            conversationHistory: JSON.stringify(batchQuestions),
-            testLength: batchQuestions.length,
-            promptTokens,
-            completionTokens,
-            totalTokens,
-            generationTimeMs,
-            modelUsed,
+          const chapters = CHAPTERS[subjectKey] || [];
+          const chapterObj = chapters.find((c) => c.id === session.chapter);
+          const chapterTitle =
+            session.language === "hindi"
+              ? (chapterObj?.title?.hindi || chapterObj?.title?.english)
+              : (chapterObj?.title?.english || chapterObj?.title?.hindi);
+
+          batchResult = await generateTestQuestionsBatch({
+            scienceCategory: session.scienceCategory ?? undefined,
+            subject: session.scienceCategory || resolvedSubjectLanguage || session.language || "science",
+            language: resolvedTestLanguage,
+            classLevel: safeClassLevel,
+            difficulty: safeDifficulty,
+            chapterTitle: chapterTitle || req.body?.topic,
+            testLength: Number(testLength) || 10,
+            gptModel: process.env.OPENAI_QUESTION_MODEL || req.body?.gptModel || "gpt-6.1-sol",
           });
-          console.log(`[TEST START BATCH] Generated ${batchQuestions.length} questions upfront for session ${session.id} in ${generationTimeMs}ms (${(generationTimeMs / 1000).toFixed(1)}s)`);
-          console.log(`📊 [AI USAGE LOG] Model: ${modelUsed} | Input Tokens: ${promptTokens} | Output Tokens: ${completionTokens} | Total Tokens: ${totalTokens} | Generation Time: ${generationTimeMs}ms (${(generationTimeMs / 1000).toFixed(1)}s)`);
 
-          // 💾 IMMEDIATELY SAVE QUESTIONS TO DATABASE (generated_tests & generated_test_questions)
-          try {
-            const formattedQuestions = batchQuestions.map((q: any, idx: number) => {
-              const parsed = parseQuestionOptionsAndAnswers(q);
-              return {
-                questionNumber: idx + 1,
-                question: q.question || "",
-                optionA: parsed.optionA,
-                optionB: parsed.optionB,
-                optionC: parsed.optionC,
-                optionD: parsed.optionD,
-                correctOption: parsed.correctOption,
-                correctAnswer: parsed.correctAnswer,
-                explanation: q.explanation || "",
-              };
-            });
+          batchQuestions = Array.isArray(batchResult) ? batchResult : (batchResult?.questions || []);
+          const promptTokens = batchResult?.promptTokens || 0;
+          const completionTokens = batchResult?.completionTokens || 0;
+          const totalTokens = batchResult?.totalTokens || (promptTokens + completionTokens);
+          const generationTimeMs = batchResult?.generationTimeMs || 0;
+          const modelUsed = batchResult?.modelUsed || process.env.OPENAI_QUESTION_MODEL || (req.body?.gptModel || "gpt-6.1-sol");
 
-            await storage.createGeneratedTest({
-              id: session.id,
-              studentId: String(req.body?.studentId || (req as any).user?.uid || (req as any).user?.id || "student-anonymous"),
-              studentName: String(req.body?.studentName || (req as any).user?.displayName || "Student"),
-              studentEmail: req.body?.studentEmail || (req as any).user?.email || null,
-              classLevel: safeClassLevel,
-              subject: session.scienceCategory || resolvedSubjectLanguage || session.language || "science",
-              chapterTopic: chapterTitle || req.body?.topic || "General",
-              medium: resolvedTestLanguage,
-              board: "CBSE",
-              difficulty: safeDifficulty,
-              testType: session.testType || "MCQ",
-              testMode: session.mode,
-              questionCount: batchQuestions.length,
+          if (batchQuestions.length > 0) {
+            await storage.updateTestSession(session.id, {
+              conversationHistory: JSON.stringify(batchQuestions),
+              testLength: batchQuestions.length,
               promptTokens,
               completionTokens,
               totalTokens,
               generationTimeMs,
               modelUsed,
-            } as any, formattedQuestions);
-            console.log(`💾 [DB SAVED] Successfully stored ${formattedQuestions.length} questions, token usage (in: ${promptTokens}, out: ${completionTokens}), and time (${generationTimeMs}ms) in DB for session ${session.id}`);
-          } catch (dbErr: any) {
-            console.error("⚠️ [DB SAVE ERROR] Failed to store generated questions in generated_test_questions:", dbErr?.message || dbErr);
+            });
+            console.log(`[TEST START BATCH] Generated ${batchQuestions.length} questions upfront for session ${session.id} in ${generationTimeMs}ms (${(generationTimeMs / 1000).toFixed(1)}s)`);
+            console.log(`📊 [AI USAGE LOG] Model: ${modelUsed} | Input Tokens: ${promptTokens} | Output Tokens: ${completionTokens} | Total Tokens: ${totalTokens} | Generation Time: ${generationTimeMs}ms (${(generationTimeMs / 1000).toFixed(1)}s)`);
+
+            // 💾 IMMEDIATELY SAVE QUESTIONS TO DATABASE (generated_tests & generated_test_questions)
+            try {
+              const formattedQuestions = batchQuestions.map((q: any, idx: number) => {
+                const parsed = parseQuestionOptionsAndAnswers(q);
+                return {
+                  questionNumber: idx + 1,
+                  question: q.question || "",
+                  optionA: parsed.optionA,
+                  optionB: parsed.optionB,
+                  optionC: parsed.optionC,
+                  optionD: parsed.optionD,
+                  correctOption: parsed.correctOption,
+                  correctAnswer: parsed.correctAnswer,
+                  explanation: q.explanation || "",
+                };
+              });
+
+              await storage.createGeneratedTest({
+                id: session.id,
+                studentId: String(req.body?.studentId || (req as any).user?.uid || (req as any).user?.id || "student-anonymous"),
+                studentName: String(req.body?.studentName || (req as any).user?.displayName || "Student"),
+                studentEmail: req.body?.studentEmail || (req as any).user?.email || null,
+                classLevel: safeClassLevel,
+                subject: session.scienceCategory || resolvedSubjectLanguage || session.language || "science",
+                chapterTopic: chapterTitle || req.body?.topic || "General",
+                medium: resolvedTestLanguage,
+                board: "CBSE",
+                difficulty: safeDifficulty,
+                testType: session.testType || "MCQ",
+                testMode: session.mode,
+                questionCount: batchQuestions.length,
+                promptTokens,
+                completionTokens,
+                totalTokens,
+                generationTimeMs,
+                modelUsed,
+              } as any, formattedQuestions);
+              console.log(`💾 [DB SAVED] Successfully stored ${formattedQuestions.length} questions, token usage (in: ${promptTokens}, out: ${completionTokens}), and time (${generationTimeMs}ms) in DB for session ${session.id}`);
+            } catch (dbErr: any) {
+              console.error("⚠️ [DB SAVE ERROR] Failed to store generated questions in generated_test_questions:", dbErr?.message || dbErr);
+            }
           }
-        }
-      } catch (batchErr: any) {
-        if (abortController.signal.aborted) {
-          console.log(`[TEST START BATCH] Generation was cancelled for session ${session.id}`);
-        } else {
+        } catch (batchErr) {
           console.error("[TEST START BATCH] Error generating batch questions:", batchErr);
         }
-      }
 
-      if (abortController.signal.aborted || res.writableEnded) {
-        return;
-      }
+        console.log(
+          `[SESSION CREATED] mode=${session.mode}, language=${session.language}, subjectLanguage=${session.subjectLanguage}, scienceCategory=${session.scienceCategory}`,
+        );
 
-      console.log(
-        `[SESSION CREATED] mode=${session.mode}, language=${session.language}, subjectLanguage=${session.subjectLanguage}, scienceCategory=${session.scienceCategory}`,
-      );
-
-      res.json({
-        ...session,
-        questions: batchQuestions,
-        promptTokens: batchResult?.promptTokens || 0,
-        completionTokens: batchResult?.completionTokens || 0,
-        totalTokens: batchResult?.totalTokens || 0,
-        generationTimeMs: batchResult?.generationTimeMs || 0,
-        modelUsed: batchResult?.modelUsed || getModelForDifficulty(safeDifficulty, req.body?.gptModel),
-      });
-    } catch (error: any) {
-      if (abortController.signal.aborted) {
-        return;
-      }
-      console.error("Error starting test:", error);
-      if (!res.writableEnded) {
+        res.json({
+          ...session,
+          questions: batchQuestions,
+          promptTokens: batchResult?.promptTokens || 0,
+          completionTokens: batchResult?.completionTokens || 0,
+          totalTokens: batchResult?.totalTokens || 0,
+          generationTimeMs: batchResult?.generationTimeMs || 0,
+          modelUsed: batchResult?.modelUsed || (req.body?.gptModel || "gpt-6.1-sol"),
+        });
+      } catch (error) {
+        console.error("Error starting test:", error);
         res.status(500).json({ error: "Failed to start test" });
       }
-    } finally {
-      activeTestGenerations.delete(clientKey);
-    }
-  });
+    });
 
   app.post("/api/test/:sessionId/question", async (req, res) => {
     try {
