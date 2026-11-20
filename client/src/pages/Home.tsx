@@ -584,13 +584,27 @@ export default function Home() {
       return;
     }
 
-    requestAnimationFrame(() => {
-      stepSectionRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "center",
-        inline: "nearest",
-      });
-    });
+    // requestAnimationFrame(() => {
+    //   stepSectionRef.current?.scrollIntoView({
+    //     behavior: "smooth",
+    //     block: "start",
+    //     inline: "nearest",
+    //   });
+    // });
+    const scrollTimer = window.setTimeout(
+      () => {
+        requestAnimationFrame(() => {
+          stepSectionRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+            inline: "nearest",
+          });
+        });
+      },
+      step === "chapter" ? 150 : 0,
+    );
+
+    return () => window.clearTimeout(scrollTimer);
   }, [step]);
 
   const handleResetScores = () => {
@@ -1149,7 +1163,7 @@ export default function Home() {
       {/* <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 max-w-6xl" data-section="mode-selection"> */}
       <div
         ref={stepSectionRef}
-        className="relative z-20 container mx-auto px-4 py-6 max-w-6xl sm:px-6 sm:py-8"
+        className="relative z-20 container mx-auto px-4 py-6 max-w-6xl sm:px-6 sm:py-8 scroll-mt-4"
         data-section="mode-selection"
       >
         {step === "mode" && (
