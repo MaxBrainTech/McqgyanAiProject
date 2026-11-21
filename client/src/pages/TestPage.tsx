@@ -506,12 +506,16 @@ export default function TestPage() {
             <Button
               variant="outline"
               onClick={() => {
-                void handleExitTest();
+                if (questionReview.length > 0) {
+                  setShowEndTestConfirm(true);
+                } else {
+                  void handleExitTest();
+                }
               }}
               data-testid="button-exit"
               className="h-11 rounded-xl px-4 text-base"
             >
-              {t("exit_test")}
+              {questionReview.length > 0 ? t("end_test") : t("exit_test")}
             </Button>
           </div>
 

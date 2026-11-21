@@ -191,9 +191,23 @@
 
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { BookOpen, CalendarClock, CheckCircle2, Home, Target, TrendingUp, Trophy } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import {
+  AlertTriangle,
+  BookOpen,
+  CalendarClock,
+  CheckCircle2,
+  Clock,
+  HelpCircle,
+  Home,
+  ListChecks,
+  Target,
+  TrendingUp,
+  Trophy,
+  XCircle,
+} from "lucide-react";
 import { motion } from "framer-motion";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getAuth } from "firebase/auth";
 import { getSubjectLabel, getSubjectTestTitle } from "@/lib/quizText";
@@ -235,21 +249,43 @@ export default function TestSummary({
   onNewTest,
   onHome,
 }: TestSummaryProps) {
-
   const { t, i18n } = useTranslation();
   const didSaveResult = useRef(false);
 
-  const percentage =
-    totalQuestions > 0
-      ? ((totalScore / (totalQuestions * 10)) * 100).toFixed(0)
-      : "0";
+  // Calculate attempted vs unattempted metrics
+  const attemptedQuestions =
+    questionReview.length > 0
+      ? questionReview.length
+      : Math.min(totalQuestions, Math.max(correctAnswers, Math.round(totalScore / 10)));
+  const isEndedEarly = attemptedQuestions < totalQuestions;
+  const unattemptedQuestions = Math.max(0, totalQuestions - attemptedQuestions);
+  const incorrectAnswers = Math.max(0, attemptedQuestions - correctAnswers);
 
-  const accuracy =
-    totalQuestions > 0
+  const maxScore = totalQuestions * 10;
+  const attemptedMaxScore = attemptedQuestions * 10;
+
+  // Percentage on entire test
+  const overallPercentage =
+    totalQuestions > 0 ? ((totalScore / maxScore) * 100).toFixed(0) : "0";
+  const overallPercentageNumber = parseInt(overallPercentage, 10);
+
+  // Accuracy on attempted questions (what the student actually answered)
+  const attemptedAccuracyNumber =
+    attemptedQuestions > 0 ? Math.round((correctAnswers / attemptedQuestions) * 100) : 0;
+  const attemptedAccuracy = attemptedAccuracyNumber.toString();
+
+  const completionPercentage =
+    totalQuestions > 0 ? Math.round((attemptedQuestions / totalQuestions) * 100) : 0;
+
+  const displayAccuracy = isEndedEarly
+    ? attemptedAccuracy
+    : totalQuestions > 0
     ? ((correctAnswers / totalQuestions) * 100).toFixed(0)
     : "0";
-  const percentageNumber = parseInt(percentage, 10);
-  const maxScore = totalQuestions * 10;
+
+  // When ended early, performance is evaluated fairly on attempted questions
+  const performanceEvalNumber = isEndedEarly ? attemptedAccuracyNumber : overallPercentageNumber;
+
   const timestamp = new Date();
   const subjectLabel = getSubjectLabel(subject, t);
   const formattedDate = timestamp.toLocaleString(
@@ -259,26 +295,41 @@ export default function TestSummary({
       timeStyle: "short",
     }
   );
+
   const performanceKey =
-    percentageNumber >= 85
+    performanceEvalNumber >= 85
       ? "performance_excellent"
-      : percentageNumber >= 60
+      : performanceEvalNumber >= 60
       ? "performance_good"
-      : percentageNumber >= 40
+      : performanceEvalNumber >= 40
       ? "performance_average"
       : "performance_needs_improvement";
+
   const performanceClass =
-    percentageNumber >= 85
-      ? "bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300"
-      : percentageNumber >= 60
-      ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-950/40 dark:text-yellow-300"
-      : "bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300";
+    performanceEvalNumber >= 85
+      ? "bg-green-100 text-green-800 dark:bg-green-950/50 dark:text-green-300 border border-green-300 dark:border-green-800"
+      : performanceEvalNumber >= 60
+      ? "bg-yellow-100 text-yellow-800 dark:bg-yellow-950/50 dark:text-yellow-300 border border-yellow-300 dark:border-yellow-800"
+      : "bg-red-100 text-red-800 dark:bg-red-950/50 dark:text-red-300 border border-red-300 dark:border-red-800";
+
   const progressClass =
-    percentageNumber >= 85
+    performanceEvalNumber >= 85
       ? "bg-green-500"
-      : percentageNumber >= 60
+      : performanceEvalNumber >= 60
       ? "bg-yellow-500"
       : "bg-red-500";
+
+  const motivationalMessage = isEndedEarly
+    ? attemptedAccuracyNumber >= 80
+      ? t("early_completion_high_acc", { attempted: attemptedQuestions, total: totalQuestions })
+      : attemptedAccuracyNumber >= 50
+      ? t("early_completion_mid_acc", { attempted: attemptedQuestions, total: totalQuestions })
+      : t("early_completion_low_acc", { attempted: attemptedQuestions, total: totalQuestions })
+    : overallPercentageNumber >= 80
+    ? t("outstanding")
+    : overallPercentageNumber >= 60
+    ? t("good_progress")
+    : t("keep_practicing");
 
   useEffect(() => {
     if (didSaveResult.current) return;
@@ -319,7 +370,7 @@ export default function TestSummary({
       subject: subject || "quiz",
       score: totalScore,
       maxScore,
-      percentage: percentageNumber,
+      percentage: overallPercentageNumber,
       totalQuestions,
       correctAnswers,
       language: language || i18n.language || "en",
@@ -344,6 +395,10 @@ export default function TestSummary({
       subjectBreakdown,
       classLevel: classLevel || null,
       questionPaper,
+      isEndedEarly,
+      attemptedQuestions,
+      unattemptedQuestions,
+      attemptedAccuracy: attemptedAccuracyNumber,
     };
 
     saveScoreHistoryEntry({
@@ -367,8 +422,28 @@ export default function TestSummary({
         console.warn("Score history sync failed", error);
       });
     }
-
-  }, [classLevel, correctAnswers, difficulty, formattedDate, i18n.language, language, maxScore, mode, percentageNumber, questionReview, subject, subjectLabel, t, timestamp, totalQuestions, totalScore]);
+  }, [
+    attemptedAccuracyNumber,
+    attemptedQuestions,
+    classLevel,
+    correctAnswers,
+    difficulty,
+    formattedDate,
+    i18n.language,
+    isEndedEarly,
+    language,
+    maxScore,
+    mode,
+    overallPercentageNumber,
+    questionReview,
+    subject,
+    subjectLabel,
+    t,
+    timestamp,
+    totalQuestions,
+    totalScore,
+    unattemptedQuestions,
+  ]);
 
   return (
     <motion.div
@@ -377,30 +452,56 @@ export default function TestSummary({
       transition={{ duration: 0.4 }}
       className="mx-auto max-w-4xl"
     >
-
       <Card className="overflow-hidden border-0 bg-card/95 shadow-2xl">
-
         <div className="bg-gradient-to-br from-primary/15 via-background to-accent/10 p-5 text-center sm:p-8">
-
           <div className="inline-flex rounded-full bg-primary/10 p-4 shadow-inner">
             <Trophy className="h-14 w-14 text-primary sm:h-16 sm:w-16" />
           </div>
 
           <div>
-
             <h1 className="mb-2 text-3xl font-bold sm:text-4xl">
-              {t("test_complete")}
+              {isEndedEarly ? t("test_ended_early_header") : t("test_complete")}
             </h1>
 
             <p className="text-base text-muted-foreground sm:text-lg">
               {getSubjectTestTitle(subject, t)}
             </p>
-
           </div>
         </div>
 
         <div className="space-y-6 p-5 sm:p-8">
+          {/* Test Ended Early Notice Banner */}
+          {isEndedEarly && (
+            <div className="rounded-2xl border border-amber-300 bg-amber-50/80 p-4 sm:p-5 text-amber-950 shadow-sm dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+              <div className="flex items-start gap-3 sm:gap-4">
+                <div className="rounded-xl bg-amber-200/70 p-2.5 text-amber-800 dark:bg-amber-900/60 dark:text-amber-300 flex-shrink-0 mt-0.5">
+                  <AlertTriangle className="h-6 w-6" />
+                </div>
+                <div className="space-y-1.5 flex-1">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <h3 className="font-bold text-base sm:text-lg text-amber-900 dark:text-amber-200">
+                      {t("test_ended_early_title")}
+                    </h3>
+                    <Badge
+                      variant="outline"
+                      className="border-amber-400 bg-amber-100 font-semibold text-xs text-amber-800 dark:bg-amber-900/60 dark:text-amber-300"
+                    >
+                      {t("ended_at_question", { current: attemptedQuestions, total: totalQuestions })}
+                    </Badge>
+                  </div>
+                  <p className="text-sm leading-relaxed text-amber-900/80 dark:text-amber-200/90">
+                    {t("test_ended_early_notice", {
+                      attempted: attemptedQuestions,
+                      total: totalQuestions,
+                      unattempted: unattemptedQuestions,
+                    })}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
+          {/* Test Info Header */}
           <div className="grid gap-3 rounded-2xl border bg-muted/30 p-4 sm:grid-cols-3">
             <div>
               <p className="text-sm text-muted-foreground">{t("result_subject")}</p>
@@ -412,123 +513,288 @@ export default function TestSummary({
             </div>
             <div>
               <p className="text-sm text-muted-foreground">{t("result_language")}</p>
-              <p className="text-base font-semibold">{(language || i18n.language || "en").startsWith("hi") ? t("language_hindi") : t("language_english")}</p>
+              <p className="text-base font-semibold">
+                {(language || i18n.language || "en").startsWith("hi")
+                  ? t("language_hindi")
+                  : t("language_english")}
+              </p>
             </div>
           </div>
 
+          {/* Top 3 Metric Cards */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-
             <Card className="rounded-2xl border-primary/10 bg-primary/5 p-4 shadow-sm">
-
-              <div className="flex flex-col items-center gap-2">
-
+              <div className="flex flex-col items-center gap-1.5 text-center">
                 <Target className="w-8 h-8 text-primary" />
-
-                <p className="text-base text-muted-foreground">
-                  {t("total_score")}
-                </p>
-
+                <p className="text-base text-muted-foreground">{t("total_score")}</p>
                 <p className="text-3xl font-bold text-primary">
                   {totalScore}/{maxScore}
                 </p>
-
+                {isEndedEarly && (
+                  <p className="text-xs text-muted-foreground">
+                    {t("score_earned_early", { points: totalScore, max: attemptedMaxScore })}
+                  </p>
+                )}
               </div>
-
             </Card>
 
             <Card className="rounded-2xl border-accent/10 bg-accent/5 p-4 shadow-sm">
-
-              <div className="flex flex-col items-center gap-2">
-
+              <div className="flex flex-col items-center gap-1.5 text-center">
                 <TrendingUp className="w-8 h-8 text-accent" />
-
                 <p className="text-base text-muted-foreground">
-                  {t("accuracy")}
+                  {isEndedEarly ? t("accuracy_attempted") : t("accuracy")}
                 </p>
-
-                <p className="text-3xl font-bold text-accent">
-                  {accuracy}%
+                <p className="text-3xl font-bold text-accent">{displayAccuracy}%</p>
+                <p className="text-xs text-muted-foreground">
+                  {correctAnswers}/{attemptedQuestions} {t("correct")}
                 </p>
-
               </div>
-
             </Card>
 
             <Card className="rounded-2xl bg-green-50 p-4 shadow-sm dark:bg-green-950/20">
-
-              <div className="flex flex-col items-center gap-2">
-
+              <div className="flex flex-col items-center gap-1.5 text-center">
                 <Trophy className="w-8 h-8 text-green-600 dark:text-green-400" />
-
-                <p className="text-base text-muted-foreground">
-                  {t("correct")}
-                </p>
-
+                <p className="text-base text-muted-foreground">{t("correct")}</p>
                 <p className="text-3xl font-bold text-green-600 dark:text-green-400">
-                  {correctAnswers}/{totalQuestions}
+                  {correctAnswers}/{attemptedQuestions}
                 </p>
-
-              </div>
-
-            </Card>
-
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Card className="rounded-2xl border bg-card p-4 shadow-sm">
-              <div className="flex items-center gap-3">
-                <BookOpen className="h-8 w-8 text-primary" />
-                <div>
-                  <p className="text-sm text-muted-foreground">{t("total_questions")}</p>
-                  <p className="text-2xl font-black">{totalQuestions}</p>
-                </div>
-              </div>
-            </Card>
-            <Card className="rounded-2xl border bg-card p-4 shadow-sm">
-              <div className="flex items-center gap-3">
-                <CheckCircle2 className="h-8 w-8 text-green-600" />
-                <div>
-                  <p className="text-sm text-muted-foreground">{t("correct_answers")}</p>
-                  <p className="text-2xl font-black text-green-600">{correctAnswers}</p>
-                </div>
+                <p className="text-xs text-muted-foreground">
+                  {isEndedEarly ? t("in_attempted_questions") : t("out_of_total")}
+                </p>
               </div>
             </Card>
           </div>
 
+          {/* Detailed Question Breakdown Grid */}
+          {isEndedEarly ? (
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+              <Card className="rounded-2xl border bg-card p-3 sm:p-4 shadow-sm">
+                <div className="flex items-center gap-3">
+                  <BookOpen className="h-7 w-7 text-primary flex-shrink-0" />
+                  <div>
+                    <p className="text-xs text-muted-foreground">{t("total_questions")}</p>
+                    <p className="text-xl sm:text-2xl font-black">{totalQuestions}</p>
+                  </div>
+                </div>
+              </Card>
+
+              <Card className="rounded-2xl border bg-card p-3 sm:p-4 shadow-sm border-blue-200/80 bg-blue-50/30 dark:border-blue-900/40 dark:bg-blue-950/10">
+                <div className="flex items-center gap-3">
+                  <HelpCircle className="h-7 w-7 text-blue-600 dark:text-blue-400 flex-shrink-0" />
+                  <div>
+                    <p className="text-xs text-muted-foreground">{t("attempted_questions")}</p>
+                    <p className="text-xl sm:text-2xl font-black text-blue-600 dark:text-blue-400">
+                      {attemptedQuestions}
+                    </p>
+                  </div>
+                </div>
+              </Card>
+
+              <Card className="rounded-2xl border bg-card p-3 sm:p-4 shadow-sm border-green-200/80 bg-green-50/30 dark:border-green-900/40 dark:bg-green-950/10">
+                <div className="flex items-center gap-3">
+                  <CheckCircle2 className="h-7 w-7 text-green-600 flex-shrink-0" />
+                  <div>
+                    <p className="text-xs text-muted-foreground">{t("correct_answers")}</p>
+                    <p className="text-xl sm:text-2xl font-black text-green-600">
+                      {correctAnswers}
+                    </p>
+                  </div>
+                </div>
+              </Card>
+
+              <Card className="rounded-2xl border bg-card p-3 sm:p-4 shadow-sm border-amber-200/80 bg-amber-50/30 dark:border-amber-900/40 dark:bg-amber-950/10">
+                <div className="flex items-center gap-3">
+                  <Clock className="h-7 w-7 text-amber-600 dark:text-amber-400 flex-shrink-0" />
+                  <div>
+                    <p className="text-xs text-muted-foreground">{t("unattempted_questions")}</p>
+                    <p className="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400">
+                      {unattemptedQuestions}
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Card className="rounded-2xl border bg-card p-4 shadow-sm">
+                <div className="flex items-center gap-3">
+                  <BookOpen className="h-8 w-8 text-primary" />
+                  <div>
+                    <p className="text-sm text-muted-foreground">{t("total_questions")}</p>
+                    <p className="text-2xl font-black">{totalQuestions}</p>
+                  </div>
+                </div>
+              </Card>
+              <Card className="rounded-2xl border bg-card p-4 shadow-sm">
+                <div className="flex items-center gap-3">
+                  <CheckCircle2 className="h-8 w-8 text-green-600" />
+                  <div>
+                    <p className="text-sm text-muted-foreground">{t("correct_answers")}</p>
+                    <p className="text-2xl font-black text-green-600">{correctAnswers}</p>
+                  </div>
+                </div>
+              </Card>
+            </div>
+          )}
+
+          {/* Performance & Score Bar */}
           <div className="rounded-2xl border bg-card p-5 shadow-sm">
             <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">{t("percentage")}</p>
-                <p className="text-3xl font-black">{percentage}%</p>
+                <p className="text-sm text-muted-foreground">
+                  {isEndedEarly ? t("accuracy_on_attempted") : t("percentage")}
+                </p>
+                <p className="text-3xl font-black">
+                  {isEndedEarly ? attemptedAccuracy : overallPercentage}%
+                </p>
               </div>
               <span className={`w-fit rounded-full px-4 py-2 text-sm font-bold ${performanceClass}`}>
-                {t("performance")}: {t(performanceKey)}
+                {t("performance")}: {t(performanceKey)}{" "}
+                {isEndedEarly ? `(${t("attempted_only")})` : ""}
               </span>
             </div>
             <div className="h-3 overflow-hidden rounded-full bg-muted">
               <div
                 className={`h-full rounded-full transition-all duration-700 ${progressClass}`}
-                style={{ width: `${Math.min(100, Math.max(0, percentageNumber))}%` }}
+                style={{ width: `${Math.min(100, Math.max(0, performanceEvalNumber))}%` }}
               />
             </div>
+            {isEndedEarly && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs sm:text-sm text-muted-foreground">
+                <span>
+                  {t("test_completion")}:{" "}
+                  <strong className="text-foreground">{completionPercentage}%</strong> (
+                  {attemptedQuestions}/{totalQuestions} {t("questions")})
+                </span>
+                <span>
+                  {t("unattempted_questions")}:{" "}
+                  <strong className="text-amber-600 dark:text-amber-400 font-bold">
+                    {unattemptedQuestions}
+                  </strong>
+                </span>
+              </div>
+            )}
           </div>
 
+          {/* Motivational Message */}
           <div className="rounded-2xl bg-muted/50 p-5 sm:p-6">
-
-            <p className="text-lg font-medium">
-
-              {percentageNumber >= 80
-                ? t("outstanding")
-                : percentageNumber >= 60
-                ? t("good_progress")
-                : t("keep_practicing")}
-
+            <p className="text-base sm:text-lg font-medium leading-relaxed">
+              {motivationalMessage}
             </p>
-
           </div>
 
-          <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+          {/* Detailed Question Review Section */}
+          {questionReview.length > 0 && (
+            <div className="rounded-2xl border bg-card p-5 shadow-sm space-y-4">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div className="flex items-center gap-2">
+                  <ListChecks className="h-5 w-5 text-primary" />
+                  <h3 className="text-lg font-bold">{t("question_review")}</h3>
+                </div>
+                <Badge variant="secondary" className="text-xs">
+                  {attemptedQuestions} {t("attempted_of")} {totalQuestions}
+                </Badge>
+              </div>
 
+              <div className="space-y-3">
+                {questionReview.map((item, index) => (
+                  <div
+                    key={index}
+                    className={`rounded-xl border p-4 transition-colors ${
+                      item.isCorrect
+                        ? "border-green-200 bg-green-50/50 dark:border-green-900/60 dark:bg-green-950/20"
+                        : "border-red-200 bg-red-50/50 dark:border-red-900/60 dark:bg-red-950/20"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-bold">
+                          {t("question")} {item.questionNumber || index + 1}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                            item.isCorrect
+                              ? "bg-green-100 text-green-700 dark:bg-green-900/60 dark:text-green-300"
+                              : "bg-red-100 text-red-700 dark:bg-red-900/60 dark:text-red-300"
+                          }`}
+                        >
+                          {item.isCorrect ? (
+                            <>
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              {t("correct")}
+                            </>
+                          ) : (
+                            <>
+                              <XCircle className="h-3.5 w-3.5" />
+                              {t("incorrect")}
+                            </>
+                          )}
+                        </span>
+                      </div>
+                      <span className="text-xs font-semibold text-muted-foreground">
+                        {item.isCorrect ? "+10" : "0"} {t("points")}
+                      </span>
+                    </div>
+
+                    <p className="mt-2 text-sm font-medium text-foreground leading-relaxed">
+                      {item.question}
+                    </p>
+
+                    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs">
+                      <div className="rounded-lg border bg-background/80 p-2.5">
+                        <span className="text-muted-foreground block text-[11px] mb-0.5">
+                          {t("your_answer")}:
+                        </span>
+                        <span
+                          className={`font-semibold ${
+                            item.isCorrect
+                              ? "text-green-700 dark:text-green-400"
+                              : "text-red-700 dark:text-red-400"
+                          }`}
+                        >
+                          {item.userAnswer || t("not_answered")}
+                        </span>
+                      </div>
+                      <div className="rounded-lg border bg-background/80 p-2.5">
+                        <span className="text-muted-foreground block text-[11px] mb-0.5">
+                          {t("correct_answer")}:
+                        </span>
+                        <span className="font-semibold text-green-700 dark:text-green-400">
+                          {item.correctAnswer}
+                        </span>
+                      </div>
+                    </div>
+
+                    {item.explanation && (
+                      <div className="mt-2.5 rounded-lg bg-muted/50 p-2.5 text-xs leading-relaxed text-muted-foreground">
+                        <strong className="text-foreground">{t("explanation")} </strong>
+                        {item.explanation}
+                      </div>
+                    )}
+                  </div>
+                ))}
+
+                {/* Unattempted Questions Notice Card */}
+                {unattemptedQuestions > 0 && (
+                  <div className="rounded-xl border border-dashed border-amber-300/80 bg-amber-50/40 dark:border-amber-800/60 dark:bg-amber-950/10 p-4 text-center">
+                    <div className="flex items-center justify-center gap-2 text-amber-800 dark:text-amber-300">
+                      <Clock className="h-4 w-4" />
+                      <p className="text-sm font-semibold">
+                        {t("questions_unattempted_card", {
+                          start: attemptedQuestions + 1,
+                          end: totalQuestions,
+                          count: unattemptedQuestions,
+                        })}
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div className="flex flex-col gap-3 pt-2 sm:flex-row">
             <Button
               onClick={onNewTest}
               size="lg"
@@ -546,13 +812,9 @@ export default function TestSummary({
               <Home className="w-4 h-4 mr-2" />
               {t("back_home")}
             </Button>
-
           </div>
-
         </div>
-
       </Card>
-
     </motion.div>
   );
 }
