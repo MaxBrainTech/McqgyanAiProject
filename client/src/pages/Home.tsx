@@ -725,13 +725,7 @@ export default function Home() {
 
   const handleDifficultySelect = (difficulty: string | number) => {
     setSelectedDifficulty(difficulty as string);
-    // Science mode always uses MCQ-only tests, so skip test type selection
-    if (selectedMode === "science") {
-      setSelectedTestType("mcq-only");
-      setStep("testLength");
-    } else {
-      setStep("testType");
-    }
+    setStep("testType");
     // ScrollRestoration();
   };
 
@@ -2174,7 +2168,8 @@ export default function Home() {
               </Button>
               <div>
                 <h2 className="text-xl sm:text-2xl font-bold capitalize">
-                  {configuredSubjectLabel}
+                  {configuredSubjectLabel} - {t("class")} {selectedClass} -{" "}
+                  {selectedDifficulty}
                 </h2>
                 <p className="text-sm text-muted-foreground">{t("step_3_5")}</p>
               </div>
@@ -2247,13 +2242,13 @@ export default function Home() {
                       </div>
                       <div>
                         <h3 className="font-semibold text-lg mb-1">
-                          {t(test.title)}
+                          {test.title}
                         </h3>
                         <p className="text-base text-muted-foreground">
-                          {t(test.description)}
+                          {test.description}
                         </p>
                         <p className="text-sm text-muted-foreground mt-2">
-                          {t(test.extra)}
+                          {test.extra}
                         </p>
                       </div>
                     </div>
