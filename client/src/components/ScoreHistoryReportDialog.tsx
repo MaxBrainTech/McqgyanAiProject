@@ -219,6 +219,31 @@ export default function ScoreHistoryReportDialog({
       questions,
     };
   }, [selectedEntry, selectedQuestionPaper, selectedClassLevel, t]);
+
+  const isEarlyAttempt = Boolean(
+    selectedEntry?.insights?.isEndedEarly ||
+    (selectedEntry?.insights?.attemptedQuestions &&
+      selectedEntry.insights.attemptedQuestions < selectedEntry.totalQuestions) ||
+    (visibleQuestionPaper?.questions &&
+      visibleQuestionPaper.questions.length > 0 &&
+      visibleQuestionPaper.questions.length < (selectedEntry?.totalQuestions || 0))
+  );
+
+  const attemptedCount =
+    selectedEntry?.insights?.attemptedQuestions ||
+    (visibleQuestionPaper?.questions &&
+    visibleQuestionPaper.questions.length > 0 &&
+    visibleQuestionPaper.questions.length < (selectedEntry?.totalQuestions || 0)
+      ? visibleQuestionPaper.questions.length
+      : selectedEntry?.totalQuestions || 1);
+
+  const displayAccuracy = isEarlyAttempt
+    ? selectedEntry?.insights?.attemptedAccuracy ??
+      (attemptedCount > 0
+        ? Math.round(((selectedEntry?.correctAnswers || 0) / attemptedCount) * 100)
+        : Math.round(selectedEntry?.percentage || 0))
+    : Math.round(selectedEntry?.percentage || 0);
+
   const selectedSubjectKey =
     selectedQuestionPaper?.subject || selectedEntry?.subject || "quiz";
   const selectedSubjectLabel = selectedEntry ? subjectLabel(selectedSubjectKey, t) : t("quiz");
@@ -644,6 +669,14 @@ export default function ScoreHistoryReportDialog({
                             <Badge variant="outline" className="rounded-full px-2 py-0.5 text-[11px] capitalize dark:border-slate-700 dark:text-slate-100 sm:px-3 sm:py-1 sm:text-sm">
                               {selectedEntry.language}
                             </Badge>
+                            {isEarlyAttempt && (
+                              <Badge
+                                variant="outline"
+                                className="rounded-full border-amber-400 bg-amber-100/80 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300 sm:px-3 sm:py-1 sm:text-sm"
+                              >
+                                {t("status_incomplete")} ({attemptedCount}/{selectedEntry.totalQuestions})
+                              </Badge>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -660,10 +693,17 @@ export default function ScoreHistoryReportDialog({
                           </p>
                         </Card>
                         <Card className="flex min-h-[76px] flex-col justify-between rounded-3xl border border-slate-200/60 bg-white/90 p-2.5 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900/70 sm:min-h-[112px] sm:p-4">
-                          <p className="text-xs leading-5 text-muted-foreground dark:text-slate-400 sm:text-sm">{t("accuracy")}</p>
-                          <p className="break-words text-xl font-black leading-none text-emerald-600 sm:text-3xl">
-                            {Math.round(selectedEntry.percentage)}%
+                          <p className="text-xs leading-5 text-muted-foreground dark:text-slate-400 sm:text-sm">
+                            {isEarlyAttempt ? t("accuracy_attempted") : t("accuracy")}
                           </p>
+                          <p className="break-words text-xl font-black leading-none text-emerald-600 sm:text-3xl">
+                            {displayAccuracy}%
+                          </p>
+                          {isEarlyAttempt && (
+                            <p className="text-[11px] text-muted-foreground dark:text-slate-400">
+                              {selectedEntry.correctAnswers}/{attemptedCount} {t("correct")}
+                            </p>
+                          )}
                         </Card>
                         <Card className="flex min-h-[76px] flex-col justify-between rounded-3xl border border-slate-200/60 bg-white/90 p-2.5 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900/70 sm:min-h-[112px] sm:p-4">
                           <p className="text-xs leading-5 text-muted-foreground dark:text-slate-400 sm:text-sm">
@@ -1093,6 +1133,18 @@ export default function ScoreHistoryReportDialog({
                                 ) : null}
                               </div>
                             ))}
+
+                            {isEarlyAttempt && selectedEntry.totalQuestions > attemptedCount && (
+                              <div className="rounded-2xl border border-dashed border-amber-300/80 bg-amber-50/40 p-4 text-center dark:border-amber-800/60 dark:bg-amber-950/20">
+                                <p className="text-xs sm:text-sm font-semibold text-amber-800 dark:text-amber-300">
+                                  {t("questions_unattempted_card", {
+                                    start: attemptedCount + 1,
+                                    end: selectedEntry.totalQuestions,
+                                    count: selectedEntry.totalQuestions - attemptedCount,
+                                  })}
+                                </p>
+                              </div>
+                            )}
                           </div>
                         ) : null}
                       </Card>

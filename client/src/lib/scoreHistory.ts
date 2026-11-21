@@ -46,6 +46,10 @@ export interface ScoreInsightSnapshot {
   subjectBreakdown: ScoreSubjectBreakdown[];
   classLevel?: number | null;
   questionPaper?: ScoreQuestionPaperSnapshot;
+  isEndedEarly?: boolean;
+  attemptedQuestions?: number;
+  unattemptedQuestions?: number;
+  attemptedAccuracy?: number;
 }
 
 export interface ScoreQuestionPaperItem {
@@ -243,12 +247,15 @@ export function normalizeScoreEntry(raw: any): ScoreHistoryEntry {
   const percentage = Number.isFinite(raw?.percentage)
     ? toNumber(raw.percentage)
     : Math.round((score / maxScore) * 100);
-  const timestamp =
-    typeof raw?.timestamp === "string" && raw.timestamp.trim().length > 0
-      ? safeTimestamp(raw.timestamp)
-      : typeof raw?.date === "string" && raw.date.trim().length > 0
-        ? safeTimestamp(raw.date)
-        : new Date().toISOString();
+  const rawTime =
+    (typeof raw?.createdAt === "string" && raw.createdAt.trim().length > 0 ? raw.createdAt : null) ??
+    (typeof raw?.created_at === "string" && raw.created_at.trim().length > 0 ? raw.created_at : null) ??
+    (raw?.createdAt instanceof Date ? raw.createdAt.toISOString() : null) ??
+    (raw?.created_at instanceof Date ? raw.created_at.toISOString() : null) ??
+    (typeof raw?.timestamp === "string" && raw.timestamp.trim().length > 0 ? raw.timestamp : null) ??
+    (typeof raw?.date === "string" && raw.date.trim().length > 0 ? raw.date : null);
+
+  const timestamp = rawTime ? safeTimestamp(rawTime) : new Date().toISOString();
 
   let insightsObj = raw?.insights;
   if (typeof insightsObj === "string") {
@@ -296,6 +303,19 @@ export function normalizeScoreEntry(raw: any): ScoreHistoryEntry {
             : [],
           classLevel: extractedClass,
           questionPaper,
+          isEndedEarly: Boolean(insightsObj.isEndedEarly),
+          attemptedQuestions:
+            typeof insightsObj.attemptedQuestions === "number"
+              ? insightsObj.attemptedQuestions
+              : undefined,
+          unattemptedQuestions:
+            typeof insightsObj.unattemptedQuestions === "number"
+              ? insightsObj.unattemptedQuestions
+              : undefined,
+          attemptedAccuracy:
+            typeof insightsObj.attemptedAccuracy === "number"
+              ? insightsObj.attemptedAccuracy
+              : undefined,
         }
       : questionPaper
         ? {
@@ -306,6 +326,14 @@ export function normalizeScoreEntry(raw: any): ScoreHistoryEntry {
             questionPaper,
           }
         : undefined;
+
+  const resolvedDate =
+    typeof raw?.date === "string" && raw.date.trim().length > 0 && !raw.date.includes("T")
+      ? raw.date
+      : new Date(timestamp).toLocaleString(undefined, {
+          dateStyle: "medium",
+          timeStyle: "short",
+        });
 
   return {
     id: typeof raw?.id === "string" && raw.id.trim().length > 0 ? raw.id : makeId(),
@@ -318,10 +346,7 @@ export function normalizeScoreEntry(raw: any): ScoreHistoryEntry {
     language: typeof raw?.language === "string" && raw.language.trim().length > 0 ? raw.language : "en",
     classLevel: extractedClass,
     timestamp,
-    date:
-      typeof raw?.date === "string" && raw.date.trim().length > 0
-        ? raw.date
-        : new Date(timestamp).toLocaleString(),
+    date: resolvedDate,
     mode: typeof raw?.mode === "string" ? raw.mode : undefined,
     difficulty: typeof raw?.difficulty === "string" ? raw.difficulty : undefined,
     insights: parsedInsights,
@@ -718,4 +743,26 @@ export async function resetRemoteScoreHistory(userId: string) {
   }
 
   return response.json();
+}
+
+export async function autoSyncLocalScoreHistoryToRemote(
+  userId: string,
+  userEmail?: string | null
+) {
+  if (!userId) return;
+  const local = loadScoreHistory();
+  if (local.length === 0) return;
+
+  try {
+    const remote = await loadRemoteScoreHistory(userId);
+    const remoteIds = new Set(remote.map((r) => r.id));
+
+    // Find any local entry not yet present in remote DB
+    const unsynced = local.filter((item) => !remoteIds.has(item.id));
+    for (const entry of unsynced) {
+      await syncScoreHistoryEntry(entry, { userId, userEmail }, entry.insights).catch(() => {});
+    }
+  } catch (err) {
+    console.warn("Auto-sync local score history to remote failed", err);
+  }
 }

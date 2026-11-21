@@ -40,6 +40,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { getTopicValidationMessage } from "@/lib/topicValidation";
 import { getStoredAuthRole, getStoredTeacherId } from "@/lib/authSession";
 import {
+  autoSyncLocalScoreHistoryToRemote,
   loadRemoteScoreHistory,
   loadScoreHistory,
   mergeScoreHistoryEntries,
@@ -453,6 +454,7 @@ export default function Home() {
       try {
         const remoteHistory = await loadRemoteScoreHistory(currentUser.uid);
         setLeaderboard(mergeScoreHistoryEntries(remoteHistory, localHistory));
+        void autoSyncLocalScoreHistoryToRemote(currentUser.uid, currentUser.email);
       } catch (error) {
         console.warn("Failed to load remote score history", error);
         setLeaderboard(localHistory);
