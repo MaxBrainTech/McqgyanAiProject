@@ -8,6 +8,16 @@ import FeedbackSection from "@/components/FeedbackSection";
 import ProgressBar from "@/components/ProgressBar";
 import TestSummary from "@/components/TestSummary";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useTranslation } from "react-i18next";
@@ -65,7 +75,9 @@ export default function TestPage() {
   const [correctAnswers, setCorrectAnswers] = useState(0);
   const [questionReview, setQuestionReview] = useState<any[]>([]);
   const [showSummary, setShowSummary] = useState(false);
+  const [showEndTestConfirm, setShowEndTestConfirm] = useState(false);
   const [totalQuestions, setTotalQuestions] = useState(isCustomStudentTest ? customQuestions.length : 10);
+  const isLastQuestion = questionNumber >= totalQuestions;
   const { toast } = useToast();
 
   const normalizeQuestionType = (type?: string, options?: string[]) => {
@@ -372,7 +384,11 @@ export default function TestPage() {
   };
 
   const handleEndTest = () => {
-    setShowSummary(true);
+    if (!isLastQuestion) {
+      setShowEndTestConfirm(true);
+    } else {
+      setShowSummary(true);
+    }
   };
 
   const handleExitTest = async () => {
@@ -526,6 +542,7 @@ export default function TestPage() {
                 isCorrect={feedbackData.isCorrect}
                 encouragement={feedbackData.encouragement}
                 language={config.language || ""}
+                isLastQuestion={isLastQuestion}
                 onNext={handleNext}
                 onEndTest={handleEndTest}
               />
@@ -533,6 +550,33 @@ export default function TestPage() {
           )}
         </div>
       </div>
+
+      <AlertDialog open={showEndTestConfirm} onOpenChange={setShowEndTestConfirm}>
+        <AlertDialogContent className="max-w-md rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-xl font-bold">
+              {t("confirm_end_test_title")}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-base text-muted-foreground">
+              {t("confirm_end_test_desc")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col sm:flex-row gap-2 sm:gap-3">
+            <AlertDialogCancel className="rounded-xl px-4 py-2">
+              {t("continue_test")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setShowEndTestConfirm(false);
+                setShowSummary(true);
+              }}
+              className="rounded-xl px-4 py-2 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {t("confirm_end_test_button")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

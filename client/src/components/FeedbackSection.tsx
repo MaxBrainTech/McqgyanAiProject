@@ -15,6 +15,7 @@ interface FeedbackSectionProps {
   isCorrect: boolean;
   encouragement: string;
   language?: string;
+  isLastQuestion?: boolean;
   onNext: () => void;
   onEndTest: () => void;
 }
@@ -27,6 +28,7 @@ export default function FeedbackSection({
   isCorrect,
   encouragement,
   language = 'french',
+  isLastQuestion = false,
   onNext,
   onEndTest,
 }: FeedbackSectionProps) {
@@ -286,26 +288,37 @@ export default function FeedbackSection({
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 pt-2">
+            {!isLastQuestion ? (
+              <>
+                <Button
+                  onClick={onNext}
+                  size="lg"
+                  className="w-full sm:flex-1 rounded-xl px-5 py-6 text-base"
+                  data-testid="button-next-question"
+                >
+                  {t("next_question")}
+                </Button>
 
-            <Button
-              onClick={onNext}
-              size="lg"
-              className="w-full sm:flex-1 rounded-xl px-5 py-6 text-base"
-              data-testid="button-next-question"
-            >
-              {t("next_question")}
-            </Button>
-
-            <Button
-              onClick={onEndTest}
-              variant="outline"
-              size="lg"
-              className="w-full sm:flex-1 rounded-xl px-5 py-6 text-base"
-              data-testid="button-end-test"
-            >
-              {t("end_test")}
-            </Button>
-
+                <Button
+                  onClick={onEndTest}
+                  variant="outline"
+                  size="lg"
+                  className="w-full sm:flex-1 rounded-xl px-5 py-6 text-base"
+                  data-testid="button-end-test"
+                >
+                  {t("end_test")}
+                </Button>
+              </>
+            ) : (
+              <Button
+                onClick={onEndTest}
+                size="lg"
+                className="w-full rounded-xl px-5 py-6 text-base"
+                data-testid="button-end-test"
+              >
+                {t("end_test")}
+              </Button>
+            )}
           </div>
 
         </div>
