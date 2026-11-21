@@ -43,7 +43,7 @@ export const testSessions = pgTable("test_sessions", {
   totalScore: integer("total_score").notNull().default(0),
   correctAnswers: integer("correct_answers").notNull().default(0),
   conversationHistory: text("conversation_history").notNull().default("[]"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  createdAt: timestamp("created_at").notNull().default(sql`timezone('Asia/Kolkata', now())`),
 
    mcqTestId: integer("mcq_test_id"),
    promptTokens: integer("prompt_tokens").default(0),
@@ -129,7 +129,7 @@ export const customTests = pgTable("custom_tests", {
   shareCode: text("share_code").notNull().unique(), // For students to access
   instructions: text("instructions"),
   status: text("status").notNull().default("draft"), // draft, published
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  createdAt: timestamp("created_at").notNull().default(sql`timezone('Asia/Kolkata', now())`),
 });
 
 export const insertCustomTestSchema = createInsertSchema(customTests).omit({
@@ -153,7 +153,7 @@ export const customTestSubmissions = pgTable("custom_test_submissions", {
   startTime: timestamp("start_time").notNull(),
   endTime: timestamp("end_time"),
   answers: text("answers").notNull().default("{}"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  createdAt: timestamp("created_at").notNull().default(sql`timezone('Asia/Kolkata', now())`),
 });
 
 export const insertCustomTestSubmissionSchema = createInsertSchema(customTestSubmissions).omit({
@@ -175,7 +175,7 @@ export const customQuestions = pgTable("custom_questions", {
   correctOption: text("correct_option"), // A, B, C, or D for MCQ
   correctAnswer: text("correct_answer").notNull(),
   explanation: text("explanation").notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  createdAt: timestamp("created_at").notNull().default(sql`timezone('Asia/Kolkata', now())`),
 });
 
 export const insertCustomQuestionSchema = createInsertSchema(customQuestions).omit({
@@ -239,7 +239,7 @@ export const mcqTests = pgTable("mcq_tests", {
   difficulty: text("difficulty"),
   medium: varchar("medium", { length: 20 }),
   generatedBy: text("generated_by"),
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at").default(sql`timezone('Asia/Kolkata', now())`),
 });
 
 // export const mcqs = pgTable("mcqs", {
@@ -259,7 +259,7 @@ export const mcqs = pgTable(
     options: json("options").$type<string[] | null>(),
     correctAnswer: text("correct_answer").notNull(),
     testId: integer("test_id").references(() => mcqTests.id),
-    createdAt: timestamp("created_at").defaultNow(),
+    createdAt: timestamp("created_at").default(sql`timezone('Asia/Kolkata', now())`),
   },
   (table) => ({
     testIndex: index("mcq_test_idx").on(table.testId),
@@ -291,7 +291,7 @@ export const generatedTests = pgTable(
     totalTokens: integer("total_tokens").default(0),
     generationTimeMs: integer("generation_time_ms").default(0),
     modelUsed: text("model_used"),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
+    createdAt: timestamp("created_at").notNull().default(sql`timezone('Asia/Kolkata', now())`),
   },
   (table) => ({
     studentIdx: index("idx_generated_tests_student_id").on(table.studentId),
@@ -325,7 +325,7 @@ export const generatedTestQuestions = pgTable(
     correctOption: text("correct_option"),
     correctAnswer: text("correct_answer").notNull(),
     explanation: text("explanation"),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
+    createdAt: timestamp("created_at").notNull().default(sql`timezone('Asia/Kolkata', now())`),
   },
   (table) => ({
     testIdx: index("idx_generated_test_questions_test_id").on(table.generatedTestId),

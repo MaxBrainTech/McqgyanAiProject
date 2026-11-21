@@ -1796,11 +1796,13 @@ Return ONLY a valid JSON object in this exact format:
   const requestConfig: any = {
     model: SAFE_MODEL,
     messages: [{ role: "user", content: prompt }],
-    max_completion_tokens: Math.min(Math.max(count * 200, 2000), 16000),
     response_format: { type: "json_object" },
   };
-  if (!isReasoningOrFixedTempModel(SAFE_MODEL)) {
+  if (isReasoningOrFixedTempModel(SAFE_MODEL)) {
+    requestConfig.max_completion_tokens = 16000;
+  } else {
     requestConfig.temperature = 0.7;
+    requestConfig.max_completion_tokens = Math.min(Math.max(count * 200, 2000), 10000);
   }
 
   console.log(`\n=== [OPENAI BATCH REQUEST (${count} questions)] ===`, JSON.stringify(requestConfig, null, 2));
