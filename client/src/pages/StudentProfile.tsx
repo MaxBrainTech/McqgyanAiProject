@@ -52,6 +52,7 @@ import {
 import SignInWithGoogle from "@/pages/signInWithGoogle";
 import ScoreHistoryReportDialog from "@/components/ScoreHistoryReportDialog";
 import {
+  autoSyncLocalScoreHistoryToRemote,
   buildScoreSummary,
   doesAttemptMatchClass,
   loadRemoteScoreHistory,
@@ -418,6 +419,7 @@ export default function StudentProfile() {
         const remoteHistory = await loadRemoteScoreHistory(user.uid);
         if (cancelled) return;
         setScoreHistory(mergeScoreHistoryEntries(remoteHistory, localHistory));
+        void autoSyncLocalScoreHistoryToRemote(user.uid, user.email);
       } catch (err) {
         console.warn("Failed to load score history for profile", err);
         if (!cancelled) {

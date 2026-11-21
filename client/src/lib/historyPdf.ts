@@ -50,7 +50,34 @@ export async function generateHistoryReportPdf({
 
   const getSubjectName = (sub?: string) => {
     if (!sub) return "General";
-    return sub.replace(/^school[_-]/i, "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    const cleaned = sub.replace(/^school[_-]/i, "").replace(/_/g, " ");
+    if (cleaned.toLowerCase() === "quiz") return "General";
+    return cleaned.replace(/\b\w/g, (c) => c.toUpperCase());
+  };
+
+  const cleanLabel = (text?: string, fallback = "") => {
+    let str = (text || fallback).trim();
+    if (str.includes("returned an object")) {
+      str = fallback;
+    }
+    return str.replace(/[:\s]+$/, "");
+  };
+
+  const formatPdfDate = (timestampOrDate?: string) => {
+    if (!timestampOrDate) return "";
+    const d = new Date(timestampOrDate);
+    if (isNaN(d.getTime())) return timestampOrDate;
+    const dateStr = d.toLocaleDateString("en-IN", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+    const timeStr = d.toLocaleTimeString("en-IN", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+    return `${dateStr}, ${timeStr}`;
   };
 
   const drawHeader = () => {
@@ -74,16 +101,19 @@ export async function generateHistoryReportPdf({
     pdf.setTextColor(203, 213, 225); // slate-300
     pdf.text(labels.title || "Student Score History & Performance Report", margin, 19);
 
-    // Date & Subject badge on right
+    // Date on right (clean 12-hour AM/PM)
     pdf.setFontSize(9);
     pdf.setTextColor(255, 255, 255);
-    const dateStr = entry.date || new Date().toLocaleString();
+    const dateStr = formatPdfDate(entry.timestamp || entry.date);
     pdf.text(dateStr, pageWidth - margin, 11, { align: "right" });
 
-    const subjectStr = `${getSubjectName(entry.subject)}${entry.classLevel ? ` (Class ${entry.classLevel})` : ""}`;
-    pdf.setTextColor(147, 197, 253); // blue-300
-    pdf.setFont("helvetica", "bold");
-    pdf.text(subjectStr, pageWidth - margin, 19, { align: "right" });
+    // Class badge on right (NO subject name)
+    const resolvedClass = entry.classLevel || summary.latestClassLevel;
+    if (resolvedClass) {
+      pdf.setTextColor(147, 197, 253); // blue-300
+      pdf.setFont("helvetica", "bold");
+      pdf.text(`Class ${resolvedClass}`, pageWidth - margin, 19, { align: "right" });
+    }
   };
 
   const drawFooter = (pageNumber: number, totalPages: number) => {
@@ -97,7 +127,7 @@ export async function generateHistoryReportPdf({
     pdf.setTextColor(100, 116, 139); // slate-500
     pdf.text("MCQGyaan AI Performance Report", margin, footerY);
     pdf.text(`Page ${pageNumber} of ${totalPages}`, pageWidth / 2, footerY, { align: "center" });
-    pdf.text("www.mcqgyaan.com", pageWidth - margin, footerY, { align: "right" });
+    pdf.text("mcqgyaan.ai", pageWidth - margin, footerY, { align: "right" });
   };
 
   const ensureSpace = (neededHeight: number, currentY: number): number => {
@@ -284,7 +314,7 @@ export async function generateHistoryReportPdf({
       margin: { left: margin, right: margin },
       head: [["Date & Time", labels.subject || "Subject", labels.score || "Score", labels.accuracy || "Accuracy"]],
       body: recentHistory.map((item) => [
-        item.date || new Date(item.timestamp).toLocaleDateString(),
+        formatPdfDate(item.timestamp || item.date),
         getSubjectName(item.subject),
         `${item.score}/${item.maxScore}`,
         `${Math.round(item.percentage)}%`,
@@ -312,6 +342,5 @@ export async function generateHistoryReportPdf({
     drawFooter(p, totalPages);
   }
 
-  const cleanSubject = getSubjectName(entry.subject).replace(/\s+/g, "-").toLowerCase();
-  pdf.save(`mcqgyaan-score-report-${cleanSubject}.pdf`);
+  pdf.save("mcqgyaan-score-report.pdf");
 }

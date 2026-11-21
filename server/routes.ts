@@ -2679,6 +2679,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(chapters);
   });
 
+  // Get curriculum summary (categories/subjects and total predefined chapters)
+  app.get("/api/curriculum-summary", (req, res) => {
+    const classLevel = Number(req.query.classLevel) || 6;
+    const isSecondary = classLevel >= 9;
+    const subjectKeys = isSecondary
+      ? ["physics", "chemistry", "biology", "general"]
+      : [
+          "school_english",
+          "school_hindi",
+          "school_mathematics",
+          "school_science",
+          "school_social_science",
+          "school_computer",
+        ];
+
+    const subjects = subjectKeys.map((key) => {
+      const list = CHAPTERS[key] || [];
+      return {
+        key,
+        chapterCount: list.length,
+      };
+    });
+
+    const totalChapters = subjects.reduce((sum, s) => sum + s.chapterCount, 0);
+
+    res.json({
+      classLevel,
+      categoriesCount: subjectKeys.length,
+      totalChapters,
+      subjects,
+    });
+  });
+
   // Teacher Registration
 
   app.post("/api/teacher/register", async (req, res) => {
