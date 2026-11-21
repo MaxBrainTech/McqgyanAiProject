@@ -211,12 +211,27 @@ export async function generateQuizPdf({
     );
 
     const formatSubjectName = (sub: string) =>
-      sub
+      (sub || "General")
         .replace(/^school[_-]/i, "")
         .replace(/_/g, " ")
         .replace(/\b\w/g, (c) => c.toUpperCase());
 
-    const infoText = `${formatSubjectName(subject)} | Class ${classLevel || "—"} | ${difficulty || "General"}`;
+    const cleanLabel = (text?: string, fallback = "") => {
+      let str = (text || fallback).trim();
+      if (str.includes("returned an object") || str.toLowerCase().includes("difficulty (en)")) {
+        str = fallback;
+      }
+      return str.replace(/[:\s]+$/, "");
+    };
+
+    const formatDifficulty = (diff?: string) => {
+      if (!diff) return "General";
+      const clean = diff.trim();
+      if (clean.includes("returned an object") || clean.toLowerCase().includes("difficulty (en)")) return "General";
+      return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
+    };
+
+    const infoText = `${formatSubjectName(subject)} | Class ${classLevel && classLevel !== "0" && classLevel !== 0 ? classLevel : "General"} | ${formatDifficulty(difficulty)}`;
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(9);
     pdf.setTextColor(147, 197, 253);
@@ -274,15 +289,52 @@ export async function generateQuizPdf({
     return { lines, heightMm, lineHeightMm };
   };
 
-  // Helper to draw clean circular icons
+  // Helper to draw clean circular icons with vector checkmarks
   const drawIconCircle = (cx: number, cy: number, radius: number, bgR: number, bgG: number, bgB: number, symbol: string) => {
     pdf.setFillColor(bgR, bgG, bgB);
     pdf.circle(cx, cy, radius, "F");
+
+    if (symbol === "✓") {
+      pdf.setDrawColor(255, 255, 255);
+      pdf.setLineWidth(0.6);
+      pdf.line(cx - 1.2, cy, cx - 0.3, cy + 1.1);
+      pdf.line(cx - 0.3, cy + 1.1, cx + 1.3, cy - 1.1);
+      return;
+    }
+
+    if (symbol === "✗") {
+      pdf.setDrawColor(255, 255, 255);
+      pdf.setLineWidth(0.6);
+      pdf.line(cx - 1.0, cy - 1.0, cx + 1.0, cy + 1.0);
+      pdf.line(cx + 1.0, cy - 1.0, cx - 1.0, cy + 1.0);
+      return;
+    }
 
     pdf.setTextColor(255, 255, 255);
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(8.5);
     pdf.text(symbol, cx, cy + 1.1, { align: "center" });
+  };
+
+  const cleanLabel = (text?: string, fallback = "") => {
+    let str = (text || fallback).trim();
+    if (str.includes("returned an object") || str.toLowerCase().includes("difficulty (en)")) {
+      str = fallback;
+    }
+    return str.replace(/[:\s]+$/, "");
+  };
+
+  const formatSubjectName = (sub: string) =>
+    (sub || "General")
+      .replace(/^school[_-]/i, "")
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+
+  const formatDifficulty = (diff?: string) => {
+    if (!diff) return "General";
+    const clean = diff.trim();
+    if (clean.includes("returned an object") || clean.toLowerCase().includes("difficulty (en)")) return "General";
+    return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
   };
 
   // --- INITIAL PAGE SETUP ---
@@ -302,12 +354,12 @@ export async function generateQuizPdf({
 
   setPdfFont("normal", 9);
   pdf.setTextColor(71, 85, 105);
-  pdf.text(`${labels.subject || "Subject"}: ${subject}`, margin + 4, y + 13.5);
-  pdf.text(`${labels.class || "Class"}: ${classLevel}`, margin + 65, y + 13.5);
-  pdf.text(`${labels.difficulty || "Difficulty"}: ${difficulty}`, margin + 112, y + 13.5);
+  pdf.text(`${cleanLabel(labels.subject, "Subject")}: ${formatSubjectName(subject)}`, margin + 4, y + 13.5);
+  pdf.text(`${cleanLabel(labels.class, "Class")}: ${classLevel && classLevel !== "0" && classLevel !== 0 ? classLevel : "General"}`, margin + 65, y + 13.5);
+  pdf.text(`${cleanLabel(labels.difficulty, "Difficulty")}: ${formatDifficulty(difficulty)}`, margin + 112, y + 13.5);
 
   if (shareCode) {
-    pdf.text(`${labels.shareCode || "Code"}: ${shareCode}`, pageWidth - margin - 4, y + 13.5, { align: "right" });
+    pdf.text(`${cleanLabel(labels.shareCode, "Code")}: ${shareCode}`, pageWidth - margin - 4, y + 13.5, { align: "right" });
   }
 
   y += 25;
@@ -325,9 +377,9 @@ export async function generateQuizPdf({
 
     setPdfFont("bold", 10);
     pdf.setTextColor(30, 58, 138); // blue-900
-    pdf.text(`${labels.score || "Score"}: ${scoreSummary.score}/${scoreSummary.maxScore}`, margin + 5, y + 6);
-    pdf.text(`${labels.correct || "Correct"}: ${scoreSummary.correctAnswers}/${questions.length}`, margin + 65, y + 6);
-    pdf.text(`${labels.percentage || "Percentage"}: ${scoreSummary.percentage}%`, pageWidth - margin - 5, y + 6, { align: "right" });
+    pdf.text(`${cleanLabel(labels.score, "Score")}: ${scoreSummary.score}/${scoreSummary.maxScore}`, margin + 5, y + 6);
+    pdf.text(`${cleanLabel(labels.correct, "Correct")}: ${scoreSummary.correctAnswers}/${questions.length}`, margin + 65, y + 6);
+    pdf.text(`${cleanLabel(labels.percentage, "Percentage")}: ${scoreSummary.percentage}%`, pageWidth - margin - 5, y + 6, { align: "right" });
 
     // Progress bar
     pdf.setFillColor(219, 234, 254);
@@ -343,7 +395,8 @@ export async function generateQuizPdf({
   for (let index = 0; index < questions.length; index += 1) {
     const item = questions[index];
     const questionText = getLocalizedText(item.question, languageCode);
-    const options = (item.options || []).map((entry) => getLocalizedText(entry, languageCode));
+    const rawOptions = (item.options || []).map((entry) => getLocalizedText(entry, languageCode));
+    const options = rawOptions.map((opt) => opt.replace(/^[A-Da-d][.)\s-]+\s*/, "").trim());
     const correctAnswer = getLocalizedText(item.correctAnswer, languageCode);
     const explanation = getLocalizedText(item.explanation, languageCode);
     const userAnswer = getLocalizedText(item.userAnswer, languageCode);
@@ -440,9 +493,9 @@ export async function generateQuizPdf({
 
     // 3. Result Pill Badge (Top Right)
     if (mode === "answers" && typeof item.isCorrect === "boolean") {
-      const badgeText = item.isCorrect ? `✓ ${labels.correct || "Correct"}` : `✗ ${labels.incorrect || "Incorrect"}`;
-      pdf.setFont("helvetica", "bold");
-      pdf.setFontSize(8.5);
+      const statusText = item.isCorrect
+        ? cleanLabel(labels.correct, "Correct")
+        : cleanLabel(labels.incorrect, "Incorrect");
 
       if (item.isCorrect) {
         pdf.setFillColor(240, 253, 244); // emerald-50
@@ -454,9 +507,25 @@ export async function generateQuizPdf({
         pdf.setTextColor(153, 27, 27); // red-800
       }
 
-      const badgeW = 25;
-      pdf.roundedRect(pageWidth - margin - badgeW - 4, innerY, badgeW, 7, 2, 2, "FD");
-      pdf.text(badgeText, pageWidth - margin - (badgeW / 2) - 4, innerY + 4.8, { align: "center" });
+      const badgeW = 26;
+      const badgeX = pageWidth - margin - badgeW - 4;
+      pdf.roundedRect(badgeX, innerY, badgeW, 7, 2, 2, "FD");
+
+      const markCx = badgeX + 4.5;
+      const markCy = innerY + 3.5;
+      pdf.setLineWidth(0.5);
+      if (item.isCorrect) {
+        pdf.setDrawColor(22, 101, 52);
+        pdf.line(markCx - 1.2, markCy, markCx - 0.3, markCy + 1.1);
+        pdf.line(markCx - 0.3, markCy + 1.1, markCx + 1.3, markCy - 1.1);
+      } else {
+        pdf.setDrawColor(153, 27, 27);
+        pdf.line(markCx - 1.0, markCy - 1.0, markCx + 1.0, markCy + 1.0);
+        pdf.line(markCx + 1.0, markCy - 1.0, markCx - 1.0, markCy + 1.0);
+      }
+
+      setPdfFont("bold", 8.5);
+      pdf.text(statusText, badgeX + 8, innerY + 4.8);
     }
 
     innerY += qHeaderHeight + 2;
@@ -523,9 +592,9 @@ export async function generateQuizPdf({
       // Label: Your Answer:
       setPdfFont("bold", 9.5);
       pdf.setTextColor(30, 64, 175); // blue-800
-      pdf.text(`${labels.yourAnswer || "Your Answer"}: `, margin + 15, innerY + (ansBoxHeight / 2) + 1.1);
+      pdf.text(`${cleanLabel(labels.yourAnswer, "Your Answer")}: `, margin + 15, innerY + (ansBoxHeight / 2) + 1.1);
 
-      const labelW = pdf.getTextWidth(`${labels.yourAnswer || "Your Answer"}: `);
+      const labelW = pdf.getTextWidth(`${cleanLabel(labels.yourAnswer, "Your Answer")}: `);
 
       // Value text
       setPdfFont("normal", 9.5);
@@ -559,9 +628,9 @@ export async function generateQuizPdf({
       // Label: Correct Answer:
       setPdfFont("bold", 9.5);
       pdf.setTextColor(22, 101, 52); // emerald-800
-      pdf.text(`${labels.correctAnswer || "Correct Answer"}: `, margin + 15, innerY + (corrBoxHeight / 2) + 1.1);
+      pdf.text(`${cleanLabel(labels.correctAnswer, "Correct Answer")}: `, margin + 15, innerY + (corrBoxHeight / 2) + 1.1);
 
-      const labelW = pdf.getTextWidth(`${labels.correctAnswer || "Correct Answer"}: `);
+      const labelW = pdf.getTextWidth(`${cleanLabel(labels.correctAnswer, "Correct Answer")}: `);
 
       // Value text
       setPdfFont("bold", 9.5);
@@ -595,9 +664,9 @@ export async function generateQuizPdf({
       // Label: Explanation:
       setPdfFont("bold", 9.5);
       pdf.setTextColor(146, 64, 14); // amber-800
-      pdf.text(`${labels.explanation || "Explanation"}: `, margin + 15, innerY + 6.6);
+      pdf.text(`${cleanLabel(labels.explanation, "Explanation")}: `, margin + 15, innerY + 6.6);
 
-      const labelW = pdf.getTextWidth(`${labels.explanation || "Explanation"}: `);
+      const labelW = pdf.getTextWidth(`${cleanLabel(labels.explanation, "Explanation")}: `);
 
       // Value text
       setPdfFont("normal", 9.5);

@@ -431,6 +431,24 @@ export default function TestPage() {
         ? config.scienceCategory
         : (config.subjectLanguage ?? config.language);
     const resolvedClassLevel = extractClassLevel(config) ?? (Number(config?.class ?? config?.classLevel ?? 0) || null);
+
+    const testLanguageSource = (
+      (config.testLanguage as string) ||
+      (config.medium as string) ||
+      (config.selectedMedium as string) ||
+      (config.language as string) ||
+      ""
+    )
+      .toString()
+      .toLowerCase();
+
+    const hasHindiQuestions = questionReview.some((q) =>
+      /[\u0900-\u097F]/.test(q.question || "")
+    );
+
+    const resolvedLanguage =
+      testLanguageSource.startsWith("hi") || hasHindiQuestions ? "hindi" : "english";
+
     return (
       <div className="min-h-screen bg-background">
         <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-8">
@@ -440,7 +458,7 @@ export default function TestPage() {
             correctAnswers={correctAnswers}
             subject={subject || "quiz"}
             classLevel={resolvedClassLevel ?? undefined}
-            language={i18n.language || "en"}
+            language={resolvedLanguage}
             questionReview={questionReview}
             difficulty={config.difficulty}
             mode={config.mode}

@@ -163,7 +163,7 @@ export function doesAttemptMatchClass(
     return Number(titleMatch[1]) === targetClass;
   }
 
-  return true;
+  return false;
 }
 
 const normalizeQuestionItem = (

@@ -194,23 +194,27 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   AlertTriangle,
+  ArrowRight,
   BookOpen,
   CalendarClock,
   CheckCircle2,
   Clock,
+  FileText,
   HelpCircle,
   Home,
   ListChecks,
+  RotateCcw,
   Target,
   TrendingUp,
   Trophy,
   XCircle,
 } from "lucide-react";
 import { motion } from "framer-motion";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getAuth } from "firebase/auth";
 import { getSubjectLabel, getSubjectTestTitle } from "@/lib/quizText";
+import ScoreHistoryReportDialog from "@/components/ScoreHistoryReportDialog";
 import {
   buildLearningInsights,
   buildSubjectBreakdown,
@@ -218,6 +222,7 @@ import {
   normalizeScoreEntry,
   saveScoreHistoryEntry,
   syncScoreHistoryEntry,
+  type ScoreHistoryEntry,
   type ScoreQuestionPaperItem,
   type ScoreQuestionPaperSnapshot,
 } from "@/lib/scoreHistory";
@@ -251,6 +256,16 @@ export default function TestSummary({
 }: TestSummaryProps) {
   const { t, i18n } = useTranslation();
   const didSaveResult = useRef(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [historyEntries, setHistoryEntries] = useState<ScoreHistoryEntry[]>(() => loadScoreHistory());
+
+  const handleOpenReport = () => {
+    const list = loadScoreHistory();
+    if (list && list.length > 0) {
+      setHistoryEntries(list);
+    }
+    setReportOpen(true);
+  };
 
   // Calculate attempted vs unattempted metrics
   const attemptedQuestions =
@@ -401,10 +416,13 @@ export default function TestSummary({
       attemptedAccuracy: attemptedAccuracyNumber,
     };
 
-    saveScoreHistoryEntry({
+    const saved = saveScoreHistoryEntry({
       ...newEntry,
       insights: snapshot,
     });
+    if (saved && saved.length > 0) {
+      setHistoryEntries(saved);
+    }
 
     const user = getAuth().currentUser;
     if (user) {
@@ -445,6 +463,61 @@ export default function TestSummary({
     unattemptedQuestions,
   ]);
 
+  const currentEntryFallback = useMemo<ScoreHistoryEntry>(() => {
+    return normalizeScoreEntry({
+      subject: (subject || "quiz").toLowerCase(),
+      score: totalScore,
+      maxScore: isEndedEarly ? attemptedMaxScore : maxScore,
+      percentage: performanceEvalNumber,
+      correctAnswers,
+      createdAt: timestamp.toISOString(),
+      date: formattedDate,
+      mode,
+      classLevel: classLevel || undefined,
+      difficulty,
+      language: language || i18n.language || "en",
+      attemptedQuestions,
+      totalQuestions,
+      isEndedEarly,
+      unattemptedQuestions,
+      attemptedAccuracy: attemptedAccuracyNumber,
+      questionPaper: {
+        title: getSubjectTestTitle(subject, t),
+        subject: subject || "quiz",
+        classLevel: classLevel || null,
+        difficulty,
+        language: language || i18n.language || "en",
+        questions: questionReview,
+      },
+    });
+  }, [
+    subject,
+    totalScore,
+    isEndedEarly,
+    attemptedMaxScore,
+    maxScore,
+    performanceEvalNumber,
+    correctAnswers,
+    timestamp,
+    formattedDate,
+    mode,
+    classLevel,
+    difficulty,
+    language,
+    i18n.language,
+    attemptedQuestions,
+    totalQuestions,
+    unattemptedQuestions,
+    attemptedAccuracyNumber,
+    questionReview,
+    t,
+  ]);
+
+  const dialogEntries = useMemo(() => {
+    if (historyEntries.length > 0) return historyEntries;
+    return [currentEntryFallback];
+  }, [historyEntries, currentEntryFallback]);
+
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -466,6 +539,19 @@ export default function TestSummary({
             <p className="text-base text-muted-foreground sm:text-lg">
               {getSubjectTestTitle(subject, t)}
             </p>
+          </div>
+
+          <div className="mt-4 flex justify-center">
+            <Button
+              onClick={handleOpenReport}
+              variant="outline"
+              size="sm"
+              className="rounded-full border-blue-200 bg-white/90 px-4 py-1.5 text-xs font-semibold text-blue-700 shadow-sm transition-all hover:-translate-y-0.5 hover:bg-white hover:text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300 sm:text-sm"
+            >
+              <FileText className="mr-1.5 h-4 w-4" />
+              {t("view_full_report")}
+              <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+            </Button>
           </div>
         </div>
 
@@ -796,10 +882,21 @@ export default function TestSummary({
           {/* Action Buttons */}
           <div className="flex flex-col gap-3 pt-2 sm:flex-row">
             <Button
-              onClick={onNewTest}
+              onClick={handleOpenReport}
               size="lg"
-              className="flex-1 rounded-xl px-5 py-6 text-base"
+              className="flex-1 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-primary px-5 py-6 text-base font-bold text-white shadow-md transition-all hover:opacity-95 hover:shadow-lg hover:-translate-y-0.5"
             >
+              <FileText className="mr-2 h-5 w-5" />
+              {t("view_full_report")}
+            </Button>
+
+            <Button
+              onClick={onNewTest}
+              variant="outline"
+              size="lg"
+              className="flex-1 rounded-xl px-5 py-6 text-base font-semibold"
+            >
+              <RotateCcw className="mr-2 h-4 w-4" />
               {t("try_another_test")}
             </Button>
 
@@ -807,14 +904,21 @@ export default function TestSummary({
               onClick={onHome}
               variant="outline"
               size="lg"
-              className="flex-1 rounded-xl px-5 py-6 text-base"
+              className="flex-1 rounded-xl px-5 py-6 text-base font-semibold"
             >
-              <Home className="w-4 h-4 mr-2" />
+              <Home className="mr-2 h-4 w-4" />
               {t("back_home")}
             </Button>
           </div>
         </div>
       </Card>
+
+      <ScoreHistoryReportDialog
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        entries={dialogEntries}
+        activeClassLevel={classLevel || undefined}
+      />
     </motion.div>
   );
 }

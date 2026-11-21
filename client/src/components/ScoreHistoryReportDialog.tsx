@@ -128,6 +128,47 @@ const subjectLabel = (subject: string, t: any) => {
   return getSubjectLabel(subject, t);
 };
 
+const formatAttemptDateTime = (timestampOrDate?: string, locale: string = "en") => {
+  if (!timestampOrDate) return "";
+  const d = new Date(timestampOrDate);
+  if (isNaN(d.getTime())) {
+    return timestampOrDate;
+  }
+  const isHi = locale.startsWith("hi");
+  const targetLocale = isHi ? "hi-IN" : "en-IN";
+  const dateStr = d.toLocaleDateString(targetLocale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  const timeStr = d.toLocaleTimeString(targetLocale, {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+  return `${dateStr}, ${timeStr}`;
+};
+
+const getModeLabel = (mode?: string, subject?: string, t?: any) => {
+  const normMode = (mode || "").toLowerCase().trim();
+  const normSub = (subject || "").toLowerCase().trim();
+  const languageSubjects = ["french", "german", "spanish", "hindi", "marathi", "kannada", "sanskrit"];
+
+  if (normMode === "language" || languageSubjects.includes(normSub)) {
+    return t("language_learning", { defaultValue: "Language Learning" });
+  }
+  if (normMode === "science" || ["physics", "chemistry", "biology", "math", "mathematics", "science"].includes(normSub)) {
+    return t("science_quiz", { defaultValue: "All Subjects" });
+  }
+  if (normMode.includes("custom")) {
+    return t("custom_mcq", { defaultValue: "Custom MCQ" });
+  }
+  if (normMode === "chapter") {
+    return t("chapters_topics", { defaultValue: "25 Chapters" });
+  }
+  return normMode ? normMode.charAt(0).toUpperCase() + normMode.slice(1) : t("science_quiz", { defaultValue: "All Subjects" });
+};
+
 export default function ScoreHistoryReportDialog({
   open,
   onOpenChange,
@@ -135,6 +176,7 @@ export default function ScoreHistoryReportDialog({
   activeClassLevel,
 }: ScoreHistoryReportDialogProps) {
   const { t, i18n } = useTranslation();
+  const isHindi = i18n.language.startsWith("hi");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showQuestionPaper, setShowQuestionPaper] = useState(true);
   const [expandedSubjects, setExpandedSubjects] = useState<Record<string, boolean>>({});
@@ -247,6 +289,76 @@ export default function ScoreHistoryReportDialog({
   const selectedSubjectKey =
     selectedQuestionPaper?.subject || selectedEntry?.subject || "quiz";
   const selectedSubjectLabel = selectedEntry ? subjectLabel(selectedSubjectKey, t) : t("quiz");
+
+  const isHindiTest = useMemo(() => {
+    const raw = (
+      selectedQuestionPaper?.language ||
+      selectedEntry?.language ||
+      ""
+    ).toLowerCase().trim();
+    if (raw.startsWith("hi") || raw === "hindi") return true;
+
+    const questions =
+      visibleQuestionPaper?.questions ||
+      selectedQuestionPaper?.questions ||
+      (selectedEntry as any)?.questionReview ||
+      [];
+    return (
+      Array.isArray(questions) &&
+      questions.some(
+        (q: any) =>
+          /[\u0900-\u097F]/.test(q?.question || "") ||
+          /[\u0900-\u097F]/.test(q?.questionText || "") ||
+          (Array.isArray(q?.options) && q.options.some((opt: string) => /[\u0900-\u097F]/.test(opt || "")))
+      )
+    );
+  }, [selectedQuestionPaper, selectedEntry, visibleQuestionPaper]);
+
+  const testLanguageDisplay = isHindiTest
+    ? isHindi ? "हिंदी" : "Hindi"
+    : isHindi ? "English" : "English";
+
+  const selectedMode =
+    selectedEntry?.mode ||
+    (selectedEntry as any)?.insights?.mode ||
+    (selectedEntry as any)?.insights?.questionPaper?.mode;
+  const modeLabel = getModeLabel(selectedMode, selectedSubjectKey, t);
+
+  const resolvedDifficulty = useMemo(() => {
+    const raw =
+      selectedEntry?.difficulty ||
+      (selectedEntry as any)?.insights?.difficulty ||
+      selectedQuestionPaper?.difficulty ||
+      (selectedEntry as any)?.insights?.questionPaper?.difficulty ||
+      "medium";
+    const clean = String(raw).toLowerCase().trim();
+    if (clean === "easy" || clean.includes("easy")) {
+      return {
+        label: t("difficulty_easy", { defaultValue: "Easy" }),
+        color:
+          "border-emerald-300 bg-emerald-50/80 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300",
+      };
+    }
+    if (clean === "hard" || clean.includes("hard")) {
+      return {
+        label: t("difficulty_hard", { defaultValue: "Hard" }),
+        color:
+          "border-rose-300 bg-rose-50/80 text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300",
+      };
+    }
+    return {
+      label: t("difficulty_medium", { defaultValue: "Medium" }),
+      color:
+        "border-blue-300 bg-blue-50/80 text-blue-800 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300",
+    };
+  }, [selectedEntry, selectedQuestionPaper, t]);
+
+  const formattedDateTime = useMemo(() => {
+    return formatAttemptDateTime(
+      selectedEntry?.timestamp || selectedEntry?.date,
+      i18n.language
+    );
+  }, [selectedEntry, i18n.language]);
   const selectAttemptForSubject = (subjectName: string) => {
     const normalizedTarget = subjectName.toLowerCase().replace(/\s+/g, "_");
     const match = [...normalizedEntries]
@@ -364,9 +476,9 @@ export default function ScoreHistoryReportDialog({
 
     await generateQuizPdf({
       title: visibleQuestionPaper.title || t("question_paper_title"),
-      subject: visibleQuestionPaper.subject || selectedEntry.subject,
-      classLevel: visibleQuestionPaper.classLevel ?? selectedClassLevel ?? 0,
-      difficulty: visibleQuestionPaper.difficulty || selectedEntry.difficulty || "",
+      subject: getSubjectLabel(visibleQuestionPaper.subject || selectedEntry.subject, t),
+      classLevel: (visibleQuestionPaper.classLevel ?? selectedClassLevel) || "General",
+      difficulty: visibleQuestionPaper.difficulty || selectedEntry.difficulty || "Easy",
       language: visibleQuestionPaper.language || selectedEntry.language || "en",
       questions,
       fileName: `${(visibleQuestionPaper.title || selectedEntry.subject || t("question_paper_title"))
@@ -375,18 +487,18 @@ export default function ScoreHistoryReportDialog({
       labels: {
         appName: "MCQGyaan AI",
         questionPaper: t("question_paper_title"),
-        answerSheet: t("answer_sheet_title"),
+        answerSheet: t("answer_sheet_title", { defaultValue: "Answer Sheet" }),
         subject: t("subject"),
         class: t("class"),
-        difficulty: t("difficulty"),
+        difficulty: t("difficulty_label", { defaultValue: "Difficulty" }),
         totalQuestions: t("total_questions"),
         shareCode: t("share_code"),
         questions: t("questions"),
         question: t("question"),
         options: t("options"),
         correctAnswer: t("correct_answer"),
-        explanation: t("explanation"),
-        yourAnswer: t("your_answer"),
+        explanation: t("explanation", { defaultValue: "Explanation" }),
+        yourAnswer: t("your_answer", { defaultValue: "Your Answer" }),
         notAnswered: t("not_answered"),
         page: t("page"),
         of: t("of"),
@@ -395,7 +507,7 @@ export default function ScoreHistoryReportDialog({
         website: "mcqgyaan.ai",
         correct: t("correct"),
         incorrect: t("incorrect"),
-        score: t("score"),
+        score: t("score", { defaultValue: "Score" }),
         percentage: t("percentage"),
       },
       mode: "answers",
@@ -414,7 +526,7 @@ export default function ScoreHistoryReportDialog({
       ] || t("analysis_hint_desc")
     : t("analysis_hint_desc");
 
-  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [speakingLang, setSpeakingLang] = useState<"hi" | "en" | null>(null);
 
   const insightTranslationMap: Record<string, { en: string; hi: string }> = {
     "Keep the same revision rhythm and try harder mixed-topic tests.": {
@@ -459,7 +571,6 @@ export default function ScoreHistoryReportDialog({
     },
   };
 
-  const isHindi = i18n.language.startsWith("hi");
 
   const trendTranslationMap: Array<{
     prefix: string;
@@ -484,71 +595,117 @@ export default function ScoreHistoryReportDialog({
     return label;
   };
 
-  const translateInsightText = (text: string) => {
+  const getInsightTextForLang = (text: string, lang: "hi" | "en") => {
     for (const [key, translation] of Object.entries(insightTranslationMap)) {
       if (text.startsWith(key)) {
         const tail = text.slice(key.length).trim();
-        const translatedBase = translation[isHindi ? "hi" : "en"];
-        const translatedTail =
-          key === "This subject is currently your weakest area:"
-            ? tail
-              ? subjectLabel(tail.replace(/[.?!]$/, ""), t) + (tail.endsWith(".") ? "." : "")
-              : ""
-            : tail;
+        const translatedBase = translation[lang];
+        let translatedTail = tail;
+        if (key === "This subject is currently your weakest area:" && tail) {
+          const rawSubject = tail.replace(/[.?!]$/, "").trim();
+          const normSubject = rawSubject.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+          if (lang === "hi") {
+            const subjectHiMap: Record<string, string> = {
+              physics: "भौतिक विज्ञान",
+              chemistry: "रसायन विज्ञान",
+              biology: "जीव विज्ञान",
+              math: "गणित",
+              mathematics: "गणित",
+              science: "विज्ञान",
+              english: "अंग्रेज़ी",
+              hindi: "हिंदी",
+              french: "फ़्रेंच",
+              german: "जर्मन",
+              spanish: "स्पैनिश",
+              marathi: "मराठी",
+              kannada: "कन्नड़",
+            };
+            const mapped =
+              subjectHiMap[normSubject] ||
+              t(`subjects.${normSubject}`, { lng: "hi", defaultValue: rawSubject });
+            translatedTail = mapped + (tail.endsWith(".") ? "।" : "");
+          } else {
+            translatedTail = rawSubject + (tail.endsWith(".") ? "." : "");
+          }
+        }
         return `${translatedBase}${translatedTail ? ` ${translatedTail}` : ""}`;
       }
     }
     return text;
   };
 
-  const getSpeechLanguage = () => (isHindi ? "hi-IN" : "en-US");
+  const translateInsightText = (text: string) => {
+    return getInsightTextForLang(text, isHindi ? "hi" : "en");
+  };
 
   const stopSpeech = () => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
-    setIsSpeaking(false);
+    setSpeakingLang(null);
   };
 
-  const speakAiFeedback = () => {
+  const speakAiFeedback = (lang: "hi" | "en") => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
       alert(t("speech_not_supported"));
       return;
     }
 
+    if (speakingLang === lang) {
+      stopSpeech();
+      return;
+    }
+
     window.speechSynthesis.cancel();
 
-    const recommendationsText = selectedInsights?.recommendations
-      .map(translateInsightText)
+    const isHi = lang === "hi";
+    const headerTitle = isHi ? "एआई प्रतिक्रिया" : "AI Feedback";
+    const weaknessTitle = isHi ? "कमजोरियाँ" : "Weaknesses";
+
+    const recommendationsText = (selectedInsights?.recommendations || [])
+      .map((item) => getInsightTextForLang(item, lang))
       .join(". ");
-    const weaknessesText = selectedInsights?.weaknesses
-      .map(translateInsightText)
+    const weaknessesText = (selectedInsights?.weaknesses || [])
+      .map((item) => getInsightTextForLang(item, lang))
       .join(". ");
 
-    const utterance = new SpeechSynthesisUtterance(
-      `${t("ai_feedback")}. ${recommendationsText}. ${t("weaknesses")}. ${weaknessesText}.`
-    );
-    utterance.lang = getSpeechLanguage();
-    utterance.rate = 0.92;
+    const speechText = [
+      headerTitle,
+      recommendationsText,
+      weaknessesText ? `${weaknessTitle}: ${weaknessesText}` : "",
+    ]
+      .filter(Boolean)
+      .join(". ");
+
+    const utterance = new SpeechSynthesisUtterance(speechText);
+    utterance.lang = isHi ? "hi-IN" : "en-US";
+    utterance.rate = isHi ? 0.90 : 0.95;
     utterance.pitch = 1.0;
     utterance.volume = 1.0;
 
     const voices = window.speechSynthesis.getVoices();
-    const locale = utterance.lang.split("-")[0];
+    const prefix = isHi ? "hi" : "en";
     const matchingVoice = voices.find((voice) =>
-      voice.lang.toLowerCase().startsWith(locale)
+      voice.lang.toLowerCase().replace(/_/g, "-").startsWith(prefix)
     );
 
     if (matchingVoice) {
       utterance.voice = matchingVoice;
     }
 
-    utterance.onstart = () => setIsSpeaking(true);
-    utterance.onend = () => setIsSpeaking(false);
-    utterance.onerror = () => setIsSpeaking(false);
+    utterance.onstart = () => setSpeakingLang(lang);
+    utterance.onend = () => setSpeakingLang(null);
+    utterance.onerror = () => setSpeakingLang(null);
 
     window.speechSynthesis.speak(utterance);
   };
+
+  useEffect(() => {
+    if (!open && typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      setSpeakingLang(null);
+    }
+  }, [open]);
 
   useEffect(() => {
     return () => {
@@ -654,25 +811,42 @@ export default function ScoreHistoryReportDialog({
                           <h3 className="mt-1 text-2xl font-black tracking-tight text-slate-950 dark:text-slate-50 sm:mt-2 sm:text-4xl capitalize">
                             {subjectLabel(selectedSubjectKey, t)}
                           </h3>
-                          <p className="mt-1 text-xs text-muted-foreground dark:text-slate-300 sm:mt-2 sm:text-base">
-                            {selectedEntry.date}
-                          </p>
-                          <div className="mt-2 flex flex-wrap gap-1.5 sm:mt-3 sm:gap-2">
-                            <Badge variant="secondary" className="rounded-full px-2 py-0.5 text-[11px] dark:bg-slate-800 dark:text-slate-100 sm:px-3 sm:py-1 sm:text-sm">
-                              {t("class")} {selectedClassLevel ?? "?"}
-                            </Badge>
-                            {selectedEntry.difficulty ? (
-                              <Badge variant="outline" className="rounded-full px-2 py-0.5 text-[11px] capitalize dark:border-slate-700 dark:text-slate-100 sm:px-3 sm:py-1 sm:text-sm">
-                                {selectedEntry.difficulty}
+                          <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground dark:text-slate-300 sm:mt-2 sm:text-base">
+                            <CalendarClock className="h-4 w-4 text-primary/70 shrink-0" />
+                            <span className="font-medium">{formattedDateTime}</span>
+                          </div>
+                          <div className="mt-3 flex flex-wrap items-center gap-1.5 sm:mt-4 sm:gap-2">
+                            {/* Class Badge */}
+                            {(selectedClassLevel ?? activeClassLevel) ? (
+                              <Badge
+                                variant="secondary"
+                                className="rounded-full bg-amber-500/15 border border-amber-300/80 text-amber-900 font-bold px-3 py-1 text-xs sm:text-sm dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-200"
+                              >
+                                {t("class")} {selectedClassLevel ?? activeClassLevel}
                               </Badge>
                             ) : null}
-                            <Badge variant="outline" className="rounded-full px-2 py-0.5 text-[11px] capitalize dark:border-slate-700 dark:text-slate-100 sm:px-3 sm:py-1 sm:text-sm">
-                              {selectedEntry.language}
+
+                            {/* Difficulty / Level Badge (Easy, Medium, Hard) */}
+                            <Badge
+                              variant="outline"
+                              className={`rounded-full font-semibold px-3 py-1 text-xs sm:text-sm capitalize ${resolvedDifficulty.color}`}
+                            >
+                              {resolvedDifficulty.label}
                             </Badge>
+
+                            {/* Language Badge */}
+                            <Badge
+                              variant="outline"
+                              className="rounded-full border-indigo-300 bg-indigo-50/70 text-indigo-800 font-semibold px-3 py-1 text-xs sm:text-sm dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300"
+                            >
+                              {testLanguageDisplay}
+                            </Badge>
+
+                            {/* Early attempt / Incomplete status */}
                             {isEarlyAttempt && (
                               <Badge
                                 variant="outline"
-                                className="rounded-full border-amber-400 bg-amber-100/80 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300 sm:px-3 sm:py-1 sm:text-sm"
+                                className="rounded-full border-amber-400 bg-amber-100/80 px-3 py-1 text-xs sm:text-sm font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
                               >
                                 {t("status_incomplete")} ({attemptedCount}/{selectedEntry.totalQuestions})
                               </Badge>
@@ -787,30 +961,50 @@ export default function ScoreHistoryReportDialog({
 
                     <div className="grid gap-4 lg:gap-6 xl:grid-cols-[1.12fr_0.88fr]">
                       <Card className="rounded-[1.75rem] border border-slate-200/70 bg-white/95 p-5 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900/70 xl:p-6">
-                        <div className="flex items-center justify-between gap-4">
-                        <div className="flex items-center gap-2">
-                          <Brain className="h-5 w-5 text-primary" />
-                          <h4 className="text-lg font-bold text-slate-950 dark:text-slate-50">{t("ai_feedback")}</h4>
+                        <div className="flex items-center justify-between gap-2 sm:gap-4 flex-nowrap">
+                          <div className="flex items-center gap-2 shrink-0">
+                            <Brain className="h-5 w-5 text-primary shrink-0" />
+                            <h4 className="text-base sm:text-lg font-bold text-slate-950 dark:text-slate-50 whitespace-nowrap">{t("ai_feedback")}</h4>
+                          </div>
+                          <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap shrink-0">
+                            <Button
+                              variant={speakingLang === "hi" ? "default" : "outline"}
+                              size="sm"
+                              className="rounded-full px-2.5 py-1 text-xs sm:px-3 sm:py-1.5 sm:text-sm whitespace-nowrap shrink-0"
+                              onClick={() => speakAiFeedback("hi")}
+                            >
+                              {speakingLang === "hi" ? (
+                                <>
+                                  <VolumeX className="mr-1 h-3.5 w-3.5 sm:mr-1.5 sm:h-4 sm:w-4" />
+                                  {t("stop_hindi")}
+                                </>
+                              ) : (
+                                <>
+                                  <Volume2 className="mr-1 h-3.5 w-3.5 sm:mr-1.5 sm:h-4 sm:w-4" />
+                                  {t("listen_hindi")}
+                                </>
+                              )}
+                            </Button>
+                            <Button
+                              variant={speakingLang === "en" ? "default" : "outline"}
+                              size="sm"
+                              className="rounded-full px-2.5 py-1 text-xs sm:px-3 sm:py-1.5 sm:text-sm whitespace-nowrap shrink-0"
+                              onClick={() => speakAiFeedback("en")}
+                            >
+                              {speakingLang === "en" ? (
+                                <>
+                                  <VolumeX className="mr-1 h-3.5 w-3.5 sm:mr-1.5 sm:h-4 sm:w-4" />
+                                  {t("stop_english")}
+                                </>
+                              ) : (
+                                <>
+                                  <Volume2 className="mr-1 h-3.5 w-3.5 sm:mr-1.5 sm:h-4 sm:w-4" />
+                                  {t("listen_english")}
+                                </>
+                              )}
+                            </Button>
+                          </div>
                         </div>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="rounded-full px-3 py-1.5 text-sm"
-                          onClick={isSpeaking ? stopSpeech : speakAiFeedback}
-                        >
-                          {isSpeaking ? (
-                            <>
-                              <VolumeX className="mr-2 h-4 w-4" />
-                              {t("stop_audio")}
-                            </>
-                          ) : (
-                            <>
-                              <Volume2 className="mr-2 h-4 w-4" />
-                              {t("listen_audio")}
-                            </>
-                          )}
-                        </Button>
-                      </div>
                       <p className="mt-2 text-sm text-muted-foreground dark:text-slate-300">
                         {translateInsightText(selectedInsights.recommendations[0] || t("analysis_hint_desc"))}
                       </p>
