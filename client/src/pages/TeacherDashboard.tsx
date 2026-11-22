@@ -2068,16 +2068,13 @@ export default function TeacherDashboard() {
                                 .toString()
                                 .trim();
 
-                              const isCorrect =
-                                (!!correctOpt && correctOpt === optionLetter) ||
-                                correctAns === optionLetter ||
-                                correctAns.toLowerCase() ===
-                                  cleanedOption.toLowerCase() ||
-                                correctAns.toLowerCase() ===
-                                  opt.toLowerCase() ||
-                                correctAns
-                                  .toLowerCase()
-                                  .includes(cleanedOption.toLowerCase());
+                              const isCorrect = correctOpt
+                                ? correctOpt === optionLetter
+                                : (correctAns === optionLetter ||
+                                   correctAns.toLowerCase() ===
+                                     cleanedOption.toLowerCase() ||
+                                   correctAns.toLowerCase() ===
+                                     opt.toLowerCase());
 
                               return (
                                 <div

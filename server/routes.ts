@@ -3399,6 +3399,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
               }
             }
 
+            // Clean and align correctOption and correctAnswer before saving
+            let safeCorrectOpt = (questionData.correctOption || "A").toString().trim().toUpperCase().slice(0, 1);
+            if (!["A", "B", "C", "D"].includes(safeCorrectOpt)) {
+              safeCorrectOpt = "A";
+            }
+            const safeOptIdx = ["A", "B", "C", "D"].indexOf(safeCorrectOpt);
+            let safeCorrectAns = (questionData.correctAnswer || "")
+              .toString()
+              .replace(/^(?:option\s*)?[A-D][.):\s-]+/i, "")
+              .trim();
+
+            if (safeOptIdx >= 0 && Array.isArray(questionData.options) && questionData.options[safeOptIdx]) {
+              const optText = questionData.options[safeOptIdx]
+                .replace(/^[A-D][.):\s-]+/i, "")
+                .trim();
+              if (optText) safeCorrectAns = optText;
+            }
+
             // Save question to database
             const question = await storage.createCustomQuestion({
               testId: test.id,
@@ -3408,8 +3426,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
               options: questionData.options
                 ? JSON.stringify(questionData.options)
                 : null,
-              correctOption: questionData.correctOption || null,
-              correctAnswer: questionData.correctAnswer,
+              correctOption: safeCorrectOpt,
+              correctAnswer: safeCorrectAns || questionData.correctAnswer,
               explanation: questionData.explanation || "",
             });
 

@@ -1033,7 +1033,7 @@ Return your response in this exact JSON format:
   "options": ["A. <complete option 1>", "B. <complete option 2>", "C. <complete option 3>", "D. <complete option 4>"],
   "explanation": "<detailed explanation why this answer is correct>",
   "correctOption": "<A, B, C, or D>",
-  "correctAnswer": "<the full text of the correct answer>",
+  "correctAnswer": "<the text of the correct option WITHOUT option letter prefix (e.g. 'la', NOT 'C. la')>",
   "questionType": "mcq"
 }
 
@@ -1165,16 +1165,39 @@ Make the question challenging but fair for Class ${classLevel} CBSE level (age $
     }
 
     // [DISABLED AS REQUESTED] Single model output used directly without secondary verification
-    const verifiedAnswer = result.correctAnswer;
+    let verifiedOption = (result.correctOption || "A").toString().trim().toUpperCase().slice(0, 1);
+    if (!["A", "B", "C", "D"].includes(verifiedOption)) {
+      verifiedOption = "A";
+    }
+
+    const optIdx = ["A", "B", "C", "D"].indexOf(verifiedOption);
+
+    let verifiedAnswer = (result.correctAnswer || "")
+      .toString()
+      .replace(/^(?:option\s*)?[A-D][.):\s-]+/i, "")
+      .trim();
+
+    if (optIdx >= 0 && Array.isArray(result.options) && result.options[optIdx]) {
+      const optionContent = result.options[optIdx]
+        .replace(/^[A-D][.):\s-]+/i, "")
+        .trim();
+      if (optionContent) {
+        verifiedAnswer = optionContent;
+      }
+    }
+
+    if (!verifiedAnswer) {
+      verifiedAnswer = result.options?.[optIdx] || "N/A";
+    }
+
     const verifiedExplanation = result.explanation;
-    const verifiedOption = result.correctOption;
 
     // Only return verified data
     return {
       question: result.question || "Error generating question",
       options: result.options,
       correctOption: verifiedOption,
-      correctAnswer: verifiedAnswer || result.options[0] || "N/A",
+      correctAnswer: verifiedAnswer,
       explanation: verifiedExplanation,
       questionType: "mcq",
     };
@@ -1311,6 +1334,8 @@ ${isMcq ? '5. Verify that the correct option is definitively right and distracto
 - SOLVE BEFORE TAGGING: First write the complete step-by-step mathematical calculation in "explanation". Only AFTER deriving the final value, match it with the exact option letter ("A", "B", "C", or "D") in "correctOption".
 - NO HIDDEN ASSUMPTIONS: Never assume initial velocity u = 0 unless the question explicitly states "starts from rest" or "dropped".
 - SINGLE CORRECT MATCH: Verify that "correctOption" letter and "correctAnswer" text match the exact calculated result in "explanation", and ensure only ONE option is correct.
+- NO OPTION LETTER IN CORRECT ANSWER: "correctAnswer" must contain ONLY the raw answer text itself without any option letter or prefix (NEVER write "A. 8 m/s²", "B 8 m/s²", or "A 8 m/s²"). Write ONLY "8 m/s²".
+- STRICT ALIGNMENT BETWEEN OPTION AND ANSWER: "correctOption" MUST be the exact letter ("A", "B", "C", or "D") of the option that contains "correctAnswer". The option letter in "correctOption" and the text in "correctAnswer" MUST refer to the same choice.
 
 Question Types (choose one appropriate for ${difficulty} level):
 1. EASY: Fact-based recall, simple definitions, direct NCERT terminology
@@ -1321,7 +1346,8 @@ ${isMcq ? `Example EXCELLENT Science MCQ (Physics - Class 8):
 Question: "A car travels 150 km in 3 hours. What is its average speed?"
 Options: ["A. 30 km/h", "B. 45 km/h", "C. 50 km/h", "D. 60 km/h"]
 Explanation: "Average speed = Total distance ÷ Total time = 150 km ÷ 3 hours = 50 km/h. The formula for average speed is distance divided by time."
-Correct: "C"
+Correct Option: "C"
+Correct Answer: "50 km/h"
 
 Return your response in this exact JSON format:
 {
@@ -1329,7 +1355,7 @@ Return your response in this exact JSON format:
   "options": ["A. <option1>", "B. <option2>", "C. <option3>", "D. <option4>"],
   "explanation": "<step-by-step calculation and verification>",
   "correctOption": "<A, B, C, or D>",
-  "correctAnswer": "<exact text of the matching option>",
+  "correctAnswer": "<exact text of the matching option WITHOUT option letter prefix (e.g. '50 km/h', NOT 'C. 50 km/h')>",
   "questionType": "mcq"
 }` : `Example EXCELLENT Open-Ended Question (Biology - Class 9):
 Question: "Explain the process of photosynthesis and state why it is important for life on Earth."
@@ -1456,8 +1482,31 @@ Make the question challenging but fair for Class ${classLevel} CBSE students. En
         ];
       }
 
-      if (!["A", "B", "C", "D"].includes(result.correctOption)) {
-        throw new Error("Invalid MCQ format: correctOption must be A, B, C, or D");
+      let verifiedOption = (result.correctOption || "A").toString().trim().toUpperCase().slice(0, 1);
+      if (!["A", "B", "C", "D"].includes(verifiedOption)) {
+        verifiedOption = "A";
+      }
+
+      const optIdx = ["A", "B", "C", "D"].indexOf(verifiedOption);
+
+      // Clean prefix from raw correctAnswer (e.g. "A. 8 m/s²", "B 8 m/s²", "Option B: 8 m/s²")
+      let verifiedAnswer = (result.correctAnswer || "")
+        .toString()
+        .replace(/^(?:option\s*)?[A-D][.):\s-]+/i, "")
+        .trim();
+
+      // Lock correctAnswer strictly to the option text of the verifiedOption
+      if (optIdx >= 0 && Array.isArray(result.options) && result.options[optIdx]) {
+        const optionContent = result.options[optIdx]
+          .replace(/^[A-D][.):\s-]+/i, "")
+          .trim();
+        if (optionContent) {
+          verifiedAnswer = optionContent;
+        }
+      }
+
+      if (!verifiedAnswer) {
+        verifiedAnswer = result.options?.[optIdx] || "N/A";
       }
 
       if (!result.explanation || result.explanation.trim().length === 0) {
@@ -1465,36 +1514,14 @@ Make the question challenging but fair for Class ${classLevel} CBSE students. En
         result.explanation = "No explanation provided";
       }
 
-      // [DISABLED AS REQUESTED] Single model output used directly without secondary verification
-      let verifiedAnswer = result.correctAnswer;
       let verifiedExplanation = result.explanation;
-      let verifiedOption = result.correctOption;
-
-      // STEP 2: Assess question quality
-      // console.log(`[AI] Assessing question quality...`);
-      // const quality = await assessQuestionQuality(
-      //   result.question,
-      //   classLevel,
-      //   difficulty,
-      //   'science',
-      //   modelToUse
-      // );
-
-      // console.log(`[AI] Quality Score: ${quality.score}/10`);
-      // if (quality.issues.length > 0) {
-      //   console.log(`[AI] Quality Issues: ${quality.issues.join(', ')}`);
-      // }
-
-      // if (quality.score < 6) {
-      //   console.warn(`[AI WARNING] Question quality below threshold (${quality.score}/10). Consider regeneration.`);
-      // }
 
       // Return verified MCQ data
       return {
         question: result.question || "Error generating question",
         options: result.options,
         correctOption: verifiedOption,
-        correctAnswer: verifiedAnswer || result.options[0] || "N/A",
+        correctAnswer: verifiedAnswer,
         explanation: verifiedExplanation,
         questionType: "mcq",
       };
