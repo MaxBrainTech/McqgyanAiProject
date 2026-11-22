@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import {
   type User, type InsertUser,
   type TestSession, type InsertTestSession,
@@ -935,6 +936,7 @@ async clearTeacherResetToken(
     const insightsJson = sanitizeInsights(entry.insights);
     const rawClass = (entry as any).classLevel ?? (entry as any).class_level ?? null;
     const classLevelVal = rawClass != null && !Number.isNaN(Number(rawClass)) && Number(rawClass) > 0 ? Number(rawClass) : null;
+    const entryId = (entry as any).id || crypto.randomUUID();
 
     try {
       await databaseReady;
@@ -960,7 +962,7 @@ async clearTeacherResetToken(
             insights = EXCLUDED.insights
           RETURNING *`,
           [
-            (entry as any).id,
+            entryId,
             entry.userId,
             entry.userEmail ?? null,
             entry.subject,
@@ -996,7 +998,7 @@ async clearTeacherResetToken(
             insights = EXCLUDED.insights
           RETURNING *`,
           [
-            (entry as any).id,
+            entryId,
             entry.userId,
             entry.userEmail ?? null,
             entry.subject,
@@ -1036,7 +1038,7 @@ async clearTeacherResetToken(
             insights = EXCLUDED.insights
           RETURNING *`,
           [
-            (entry as any).id,
+            entryId,
             entry.userId,
             entry.userEmail ?? null,
             entry.subject,
@@ -1359,7 +1361,7 @@ async clearTeacherResetToken(
     const subjectRes = await pool.query(`SELECT subject, COUNT(*) as count FROM generated_tests WHERE subject IS NOT NULL GROUP BY subject ORDER BY count DESC LIMIT 1`);
 
     const distinctClassRes = await pool.query(`SELECT DISTINCT class_level FROM generated_tests WHERE class_level IS NOT NULL ORDER BY class_level ASC`);
-    const distinctSubjRes = await pool.query(`SELECT DISTINCT subject FROM generated_tests WHERE subject IS NOT NULL GROUP BY subject ASC`);
+    const distinctSubjRes = await pool.query(`SELECT DISTINCT subject FROM generated_tests WHERE subject IS NOT NULL ORDER BY subject ASC`);
 
     return {
       totalGeneratedTests: Number(totalRes.rows[0]?.count || 0),

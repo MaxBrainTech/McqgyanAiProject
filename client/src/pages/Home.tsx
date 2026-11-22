@@ -40,6 +40,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { getTopicValidationMessage } from "@/lib/topicValidation";
 import { getStoredAuthRole, getStoredTeacherId } from "@/lib/authSession";
 import {
+  autoSyncLocalScoreHistoryToRemote,
   loadRemoteScoreHistory,
   loadScoreHistory,
   mergeScoreHistoryEntries,
@@ -100,6 +101,7 @@ interface StudentProfileData {
 // const [chapters, setChapters] = useState<Chapter[]>([]);
 
 export default function Home() {
+  const { t, i18n } = useTranslation();
   const hasInitialized = useRef(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -348,6 +350,48 @@ export default function Home() {
     return [];
   }, [effectiveClassLevel]);
 
+  const [serverCurriculumSummary, setServerCurriculumSummary] = useState<{
+    categoriesCount: number;
+    totalChapters: number;
+  } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/curriculum-summary?classLevel=${effectiveClassLevel}`)
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load curriculum summary");
+        return res.json();
+      })
+      .then((data) => {
+        if (!cancelled && data && typeof data.totalChapters === "number") {
+          setServerCurriculumSummary({
+            categoriesCount: data.categoriesCount,
+            totalChapters: data.totalChapters,
+          });
+        }
+      })
+      .catch((err) => console.warn("Failed to fetch curriculum summary", err));
+
+    return () => {
+      cancelled = true;
+    };
+  }, [effectiveClassLevel]);
+
+  const isSecondaryClass = effectiveClassLevel >= 9;
+  const curriculumCategoriesCount =
+    serverCurriculumSummary?.categoriesCount ?? availableScienceCategories.length;
+  // Pre-defined chapters count: Secondary (4 subjects) = 25 chapters; Primary (6 subjects) = 48 chapters
+  const curriculumTotalChapters =
+    serverCurriculumSummary?.totalChapters ?? (isSecondaryClass ? 25 : 48);
+
+  const curriculumBadgeText = useMemo(() => {
+    const categoryLabel = isSecondaryClass
+      ? t("categories_label", { defaultValue: "Categories" })
+      : t("subjects_label", { defaultValue: "Subjects" });
+    const chaptersLabel = t("chapters_label", { defaultValue: "Chapters" });
+    return `${curriculumCategoriesCount} ${categoryLabel} • ${curriculumTotalChapters} ${chaptersLabel}`;
+  }, [curriculumCategoriesCount, curriculumTotalChapters, isSecondaryClass, t]);
+
   useEffect(() => {
     if (!currentUser) {
       setStudentProfile(null);
@@ -453,6 +497,7 @@ export default function Home() {
       try {
         const remoteHistory = await loadRemoteScoreHistory(currentUser.uid);
         setLeaderboard(mergeScoreHistoryEntries(remoteHistory, localHistory));
+        void autoSyncLocalScoreHistoryToRemote(currentUser.uid, currentUser.email);
       } catch (error) {
         console.warn("Failed to load remote score history", error);
         setLeaderboard(localHistory);
@@ -725,13 +770,7 @@ export default function Home() {
 
   const handleDifficultySelect = (difficulty: string | number) => {
     setSelectedDifficulty(difficulty as string);
-    // Science mode always uses MCQ-only tests, so skip test type selection
-    if (selectedMode === "science") {
-      setSelectedTestType("mcq-only");
-      setStep("testLength");
-    } else {
-      setStep("testType");
-    }
+    setStep("testType");
     // ScrollRestoration();
   };
 
@@ -928,7 +967,6 @@ export default function Home() {
     // ScrollRestoration();
   };
 
-  const { t, i18n } = useTranslation();
   const form = useForm({
     defaultValues: {
       language: "english",
@@ -1284,15 +1322,21 @@ export default function Home() {
                   </p>
                   <Badge variant="secondary" className="mt-4 text-base">4 Categories</Badge> */}
                   <h3 className="text-xl font-bold mb-2">
-                    {t("science_quiz")}
+                    {effectiveClassLevel >= 9
+                      ? t("science_quiz")
+                      : t("school_curriculum_quiz", { defaultValue: "All Subjects" })}
                   </h3>
 
                   <p className="text-base text-muted-foreground">
-                    {t("science_quiz_desc")}
+                    {effectiveClassLevel >= 9
+                      ? t("science_quiz_desc")
+                      : t("school_curriculum_desc", {
+                          defaultValue: "Curriculum aligned questions across all school subjects",
+                        })}
                   </p>
 
-                  <Badge variant="secondary" className="mt-4 text-base">
-                    {t("four_categories")}
+                  <Badge variant="secondary" className="mt-4 text-base font-semibold">
+                    {curriculumBadgeText}
                   </Badge>
                 </Card>
 
@@ -1413,7 +1457,10 @@ export default function Home() {
                     </h2>
                   </div>
                 </div>
-                <LeaderboardCard entries={leaderboard} />
+                <LeaderboardCard
+                  entries={leaderboard}
+                  activeClassLevel={studentProfile?.classLevel ? Number(studentProfile.classLevel) : null}
+                />
               </div>
             )}
           </div>
@@ -1740,11 +1787,15 @@ export default function Home() {
               </Button>
               <div>
                 <h2 className="text-xl sm:text-2xl font-bold">
-                  {t("science_quiz")}
+                  {effectiveClassLevel >= 9
+                    ? t("science_quiz")
+                    : t("school_curriculum_quiz", { defaultValue: "All Subjects" })}
                 </h2>
 
                 <p className="text-sm text-muted-foreground">
-                  {t("choose_category")}
+                  {effectiveClassLevel >= 9
+                    ? t("choose_category")
+                    : t("choose_subject", { defaultValue: "Choose a subject" })}
                 </p>
               </div>
             </div>
@@ -1752,11 +1803,13 @@ export default function Home() {
             <div className="space-y-4">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <h2 className="text-xl sm:text-2xl font-bold">
-                  {t("select_science_category")}
+                  {effectiveClassLevel >= 9
+                    ? t("select_science_category")
+                    : t("select_subject", { defaultValue: "Select Subject" })}
                 </h2>
 
-                <Badge variant="secondary" className="text-base">
-                  {t("science_categories")}
+                <Badge variant="secondary" className="text-base font-semibold">
+                  {curriculumBadgeText}
                 </Badge>
               </div>
 
@@ -2174,7 +2227,8 @@ export default function Home() {
               </Button>
               <div>
                 <h2 className="text-xl sm:text-2xl font-bold capitalize">
-                  {configuredSubjectLabel}
+                  {configuredSubjectLabel} - {t("class")} {selectedClass} -{" "}
+                  {selectedDifficulty}
                 </h2>
                 <p className="text-sm text-muted-foreground">{t("step_3_5")}</p>
               </div>
@@ -2247,13 +2301,13 @@ export default function Home() {
                       </div>
                       <div>
                         <h3 className="font-semibold text-lg mb-1">
-                          {t(test.title)}
+                          {test.title}
                         </h3>
                         <p className="text-base text-muted-foreground">
-                          {t(test.description)}
+                          {test.description}
                         </p>
                         <p className="text-sm text-muted-foreground mt-2">
-                          {t(test.extra)}
+                          {test.extra}
                         </p>
                       </div>
                     </div>
@@ -2486,9 +2540,25 @@ export default function Home() {
                       )}
                     </div>
                     <div>
-                      <h3 className="font-semibold text-lg mb-1">Pre-defined Chapters</h3>
-                      <p className="text-base text-muted-foreground">Choose from curated curriculum chapters</p>
-                      <p className="text-sm text-muted-foreground mt-2">25 chapters covering the complete syllabus</p>
+                      <h3 className="font-semibold text-lg mb-1">
+                        {t("chapter_predefined", { defaultValue: "Pre-defined Chapters" })}
+                      </h3>
+                      <p className="text-base text-muted-foreground">
+                        {t("chapter_predefined_desc", {
+                          defaultValue: "Choose from curated curriculum chapters",
+                        })}
+                      </p>
+                      <p className="text-sm text-muted-foreground mt-2">
+                        {chapters.length > 0
+                          ? t("chapters_covering_syllabus", {
+                              count: chapters.length,
+                              defaultValue: `${chapters.length} chapters covering the complete syllabus`,
+                            })
+                          : t("chapters_covering_syllabus", {
+                              count: curriculumTotalChapters,
+                              defaultValue: `${curriculumTotalChapters} chapters covering the complete syllabus`,
+                            })}
+                      </p>
                     </div>
                   </div>
                 </Card>
