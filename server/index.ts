@@ -9,6 +9,7 @@
 // console.log("ENV FILE ERROR:", envResult.error);
 // console.log("EMAIL_USER loaded:", Boolean(process.env.EMAIL_USER));
 // console.log("EMAIL_PASS loaded:", Boolean(process.env.EMAIL_PASS));
+import "./dns-fallback";
 import "dotenv/config";
 import express, { type Request, Response, NextFunction } from "express";
 import session from "express-session";

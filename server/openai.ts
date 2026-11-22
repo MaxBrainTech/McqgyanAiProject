@@ -741,7 +741,7 @@ Generate question #${questionNumber} about "${chapterTitle}" at ${difficulty} di
 
 CBSE Curriculum Guidelines:
 - Follow NCERT textbook patterns EXACTLY for Class ${classLevel}
-- Use age-appropriate vocabulary (Class ${classLevel} = ages ${classLevel + 10}-${classLevel + 11})
+- Use age-appropriate vocabulary (Class ${classLevel} = ages ${classLevel + 5}-${classLevel + 6})
 - Focus on grammar, vocabulary, sentence formation, or cultural aspects as per CBSE syllabus
 - Question types: translation, fill in the blank, sentence formation, or grammar-based
 
@@ -780,7 +780,7 @@ Return your response in this exact JSON format:
   "answerLanguage": "<'${language}' or 'english' - indicates which language the answer should be in>"
 }
 
-Make the question challenging but fair for Class ${classLevel} CBSE level (age ${classLevel + 10}-${classLevel + 11}). Ensure all ${language} text is COMPLETE and PROPERLY FORMATTED.`;
+Make the question challenging but fair for Class ${classLevel} CBSE level (age ${classLevel + 5}-${classLevel + 6}). Ensure all ${language} text is COMPLETE and PROPERLY FORMATTED.`;
 
   const startTime = Date.now();
 
@@ -795,6 +795,9 @@ Make the question challenging but fair for Class ${classLevel} CBSE level (age $
     };
     if (!isReasoningOrFixedTempModel(SAFE_MODEL)) {
       requestConfig.temperature = AI_CONFIG.temperature;
+    }
+    if (!isO1Model) {
+      requestConfig.response_format = { type: "json_object" };
     }
 
     console.log("\n=== [OPENAI SCIENCE REQUEST] ===", JSON.stringify(requestConfig, null, 2));
@@ -1004,7 +1007,7 @@ CBSE MCQ Guidelines:
 - Create 4 distinct options (A, B, C, D) with only ONE correct answer
 - Make distractors (wrong answers) plausible but clearly incorrect
 - Options should be of similar length and complexity
-- Ensure questions match the student's age (Class ${classLevel} = ages ${classLevel + 10}-${classLevel + 11})
+- Ensure questions match the student's age (Class ${classLevel} = ages ${classLevel + 5}-${classLevel + 6})
 
 DIFFICULTY MAPPING FOR CLASS ${classLevel}:
 - EASY: Basic recall, simple vocabulary, direct NCERT content
@@ -1028,13 +1031,13 @@ Return your response in this exact JSON format:
 {
   "question": "<the MCQ question with CLEAR ENGLISH instructions - age-appropriate for Class ${classLevel}>",
   "options": ["A. <complete option 1>", "B. <complete option 2>", "C. <complete option 3>", "D. <complete option 4>"],
+  "explanation": "<detailed explanation why this answer is correct>",
   "correctOption": "<A, B, C, or D>",
   "correctAnswer": "<the full text of the correct answer>",
-  "explanation": "<detailed explanation why this answer is correct>",
   "questionType": "mcq"
 }
 
-Make the question challenging but fair for Class ${classLevel} CBSE level (age ${classLevel + 10}-${classLevel + 11}) with clear, COMPLETE, distinct options in proper script.`;
+Make the question challenging but fair for Class ${classLevel} CBSE level (age ${classLevel + 5}-${classLevel + 6}) with clear, COMPLETE, distinct options in proper script.`;
 
   const startTime = Date.now();
 
@@ -1049,6 +1052,9 @@ Make the question challenging but fair for Class ${classLevel} CBSE level (age $
     };
     if (!isReasoningOrFixedTempModel(SAFE_MODEL)) {
       requestConfig.temperature = AI_CONFIG.temperature;
+    }
+    if (!isO1Model) {
+      requestConfig.response_format = { type: "json_object" };
     }
 
     console.log("\n=== [OPENAI LANGUAGE REQUEST] ===", JSON.stringify(requestConfig, null, 2));
@@ -1077,7 +1083,17 @@ Make the question challenging but fair for Class ${classLevel} CBSE level (age $
       throw new Error("AI returned empty response");
     }
     const cleaned = cleanAIJSON(content);
-    const result = JSON.parse(cleaned);
+    let result: any;
+    try {
+      result = JSON.parse(cleaned);
+    } catch (parseErr) {
+      try {
+        const sanitized = cleaned.replace(/\\(?!["\\/bfnrtu])/g, "\\\\");
+        result = JSON.parse(sanitized);
+      } catch {
+        throw parseErr;
+      }
+    }
 
     // if (!content) {
     //   throw new Error("AI returned empty response");
@@ -1250,7 +1266,7 @@ export async function generateScienceQuestion(params: {
   - Always generate exactly 4 options.
   - Label options as A, B, C, D.
   - Only one option must be correct.
-  - Explanation must be 1–2 lines.
+  - Explanation must provide 2–4 lines of complete, step-by-step calculation and conceptual justification.
   - Generate a question that is clearly different from earlier questions in concept and wording.
   - Do not reuse the same opening pattern or the same knowledge point repeatedly.
   - Prefer fresh sub-topics, real-life applications, comparisons, reasoning, or cause-effect framing.
@@ -1260,31 +1276,6 @@ export async function generateScienceQuestion(params: {
   - Framing perspective for this question: ${varietyAngle}
   - Unique generation run token: ${randomSeed}
   - Ensure questions cover diverse sub-concepts, applications, or reasoning; do NOT repeat common default textbook examples.
-
-  Return ONLY valid JSON in this format:
-
-  {
-    "question": "${languageCode === "hindi" ? "प्रश्न यहाँ लिखें" : "question text"}",
-    "options": ["${languageCode === "hindi" ? "विकल्प A" : "Option A"}", "B...", "C...", "D..."],
-    "correctOption": "A",
-    "correctAnswer": "${languageCode === "hindi" ? "सही उत्तर" : "correct answer"}",
-    "explanation": "${languageCode === "hindi" ? "संक्षिप्त व्याख्या" : "short explanation"}"
-  }
-
-  // {
-  //   "question": "question text",
-  //   "options": ["A...", "B...", "C...", "D..."],
-
-  //   "correctOption": "A",
-  //   "correctAnswer": "full correct answer text",
-  //   "explanation": "short explanation"
-  // }
-  // IMPORTANT:
-  // - Always return exactly 4 options
-  // - Always include correctOption (A/B/C/D)
-  // - Do NOT skip options
-  // - Do NOT return plain text
-  // - Return ONLY JSON
 
   🎯 CBSE CLASS ${classLevel} BLUEPRINT REQUIREMENTS:
   - Bloom's Taxonomy Level: ${guidelines.bloomLevel}
@@ -1317,6 +1308,9 @@ ${isMcq ? `MCQ-Specific Requirements:
 3. Double-check all facts against standard NCERT textbooks
 4. Ensure units are correct (use SI units: meters, kilograms, seconds, etc.)
 ${isMcq ? '5. Verify that the correct option is definitively right and distractors are definitively wrong' : '5. Model answer should be complete, accurate, and age-appropriate'}
+- SOLVE BEFORE TAGGING: First write the complete step-by-step mathematical calculation in "explanation". Only AFTER deriving the final value, match it with the exact option letter ("A", "B", "C", or "D") in "correctOption".
+- NO HIDDEN ASSUMPTIONS: Never assume initial velocity u = 0 unless the question explicitly states "starts from rest" or "dropped".
+- SINGLE CORRECT MATCH: Verify that "correctOption" letter and "correctAnswer" text match the exact calculated result in "explanation", and ensure only ONE option is correct.
 
 Question Types (choose one appropriate for ${difficulty} level):
 1. EASY: Fact-based recall, simple definitions, direct NCERT terminology
@@ -1326,16 +1320,16 @@ Question Types (choose one appropriate for ${difficulty} level):
 ${isMcq ? `Example EXCELLENT Science MCQ (Physics - Class 8):
 Question: "A car travels 150 km in 3 hours. What is its average speed?"
 Options: ["A. 30 km/h", "B. 45 km/h", "C. 50 km/h", "D. 60 km/h"]
-Correct: "C"
 Explanation: "Average speed = Total distance ÷ Total time = 150 km ÷ 3 hours = 50 km/h. The formula for average speed is distance divided by time."
+Correct: "C"
 
 Return your response in this exact JSON format:
 {
-  "question": "<the question text - clear and age-appropriate>",
+  "question": "<clear question text>",
   "options": ["A. <option1>", "B. <option2>", "C. <option3>", "D. <option4>"],
+  "explanation": "<step-by-step calculation and verification>",
   "correctOption": "<A, B, C, or D>",
-  "correctAnswer": "<the full text of the correct answer>",
-  "explanation": "<detailed step-by-step explanation proving why this answer is correct>",
+  "correctAnswer": "<exact text of the matching option>",
   "questionType": "mcq"
 }` : `Example EXCELLENT Open-Ended Question (Biology - Class 9):
 Question: "Explain the process of photosynthesis and state why it is important for life on Earth."
@@ -1364,6 +1358,9 @@ Make the question challenging but fair for Class ${classLevel} CBSE students. En
     };
     if (!isReasoningOrFixedTempModel(SAFE_MODEL)) {
       requestConfig.temperature = AI_CONFIG.temperature;
+    }
+    if (!isO1Model) {
+      requestConfig.response_format = { type: "json_object" };
     }
 
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
@@ -1403,7 +1400,17 @@ Make the question challenging but fair for Class ${classLevel} CBSE students. En
     }
 
     const cleaned = cleanAIJSON(content);
-    const result = JSON.parse(cleaned);
+    let result: any;
+    try {
+      result = JSON.parse(cleaned);
+    } catch (parseErr) {
+      try {
+        const sanitized = cleaned.replace(/\\(?!["\\/bfnrtu])/g, "\\\\");
+        result = JSON.parse(sanitized);
+      } catch {
+        throw parseErr;
+      }
+    }
 
     // 🔒 Hindi enforcement: retry if any English/LATIN leaks remain
     if (languageCode === "hindi") {
