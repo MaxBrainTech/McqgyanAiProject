@@ -717,6 +717,7 @@ VALIDATION CHECKLIST before responding:
 
   {
    "question":"question text",
+   "explanation":"step-by-step reasoning or explanation proving why the answer is correct",
    "options":[
     "A. option 1",
     "B. option 2",
@@ -725,7 +726,6 @@ VALIDATION CHECKLIST before responding:
    ],
    "correctOption":"A",
    "correctAnswer":"full correct answer",
-   "explanation":"short explanation",
    "questionType":"mcq"
   }
 
@@ -1030,8 +1030,8 @@ Explanation: "'La' is the correct feminine definite article for 'maison', which 
 Return your response in this exact JSON format:
 {
   "question": "<the MCQ question with CLEAR ENGLISH instructions - age-appropriate for Class ${classLevel}>",
+  "explanation": "<detailed explanation and derivation of why this answer is correct>",
   "options": ["A. <complete option 1>", "B. <complete option 2>", "C. <complete option 3>", "D. <complete option 4>"],
-  "explanation": "<detailed explanation why this answer is correct>",
   "correctOption": "<A, B, C, or D>",
   "correctAnswer": "<the text of the correct option WITHOUT option letter prefix (e.g. 'la', NOT 'C. la')>",
   "questionType": "mcq"
@@ -1331,7 +1331,7 @@ ${isMcq ? `MCQ-Specific Requirements:
 3. Double-check all facts against standard NCERT textbooks
 4. Ensure units are correct (use SI units: meters, kilograms, seconds, etc.)
 ${isMcq ? '5. Verify that the correct option is definitively right and distractors are definitively wrong' : '5. Model answer should be complete, accurate, and age-appropriate'}
-- SOLVE BEFORE TAGGING: First write the complete step-by-step mathematical calculation in "explanation". Only AFTER deriving the final value, match it with the exact option letter ("A", "B", "C", or "D") in "correctOption".
+- SOLVE BEFORE CREATING OPTIONS: In your JSON output, write "explanation" FIRST immediately after "question". Derive the complete step-by-step mathematical calculation, formula, and final value. ONLY THEN write "options", ensuring the derived value is placed as one of the options (A, B, C, or D).
 - NO HIDDEN ASSUMPTIONS: Never assume initial velocity u = 0 unless the question explicitly states "starts from rest" or "dropped".
 - SINGLE CORRECT MATCH: Verify that "correctOption" letter and "correctAnswer" text match the exact calculated result in "explanation", and ensure only ONE option is correct.
 - NO OPTION LETTER IN CORRECT ANSWER: "correctAnswer" must contain ONLY the raw answer text itself without any option letter or prefix (NEVER write "A. 8 m/s²", "B 8 m/s²", or "A 8 m/s²"). Write ONLY "8 m/s²".
@@ -1344,28 +1344,29 @@ Question Types (choose one appropriate for ${difficulty} level):
 
 ${isMcq ? `Example EXCELLENT Science MCQ (Physics - Class 8):
 Question: "A car travels 150 km in 3 hours. What is its average speed?"
-Options: ["A. 30 km/h", "B. 45 km/h", "C. 50 km/h", "D. 60 km/h"]
 Explanation: "Average speed = Total distance ÷ Total time = 150 km ÷ 3 hours = 50 km/h. The formula for average speed is distance divided by time."
+Options: ["A. 30 km/h", "B. 45 km/h", "C. 50 km/h", "D. 60 km/h"]
 Correct Option: "C"
 Correct Answer: "50 km/h"
 
 Return your response in this exact JSON format:
 {
   "question": "<clear question text>",
+  "explanation": "<step-by-step calculation, formula derivation, and final calculated value>",
   "options": ["A. <option1>", "B. <option2>", "C. <option3>", "D. <option4>"],
-  "explanation": "<step-by-step calculation and verification>",
   "correctOption": "<A, B, C, or D>",
   "correctAnswer": "<exact text of the matching option WITHOUT option letter prefix (e.g. '50 km/h', NOT 'C. 50 km/h')>",
   "questionType": "mcq"
 }` : `Example EXCELLENT Open-Ended Question (Biology - Class 9):
 Question: "Explain the process of photosynthesis and state why it is important for life on Earth."
+Explanation: "<detailed step-by-step conceptual explanation and formula>",
 Correct Answer: "Photosynthesis is the process by which green plants make their own food using sunlight, carbon dioxide, and water. Chlorophyll in the leaves absorbs sunlight energy, which is used to convert carbon dioxide from air and water from soil into glucose (food) and oxygen. The equation is: 6CO2 + 6H2O + Light Energy → C6H12O6 + 6O2. Photosynthesis is important because it provides oxygen for all living organisms to breathe and is the primary source of food energy in ecosystems."
 
 Return your response in this exact JSON format:
 {
   "question": "<the question text - clear and age-appropriate>",
+  "explanation": "<step-by-step conceptual explanation>",
   "correctAnswer": "<detailed model answer showing expected depth>",
-  "explanation": "<additional explanation if needed, or can be same as correctAnswer>",
   "questionType": "open-ended"
 }`}
 
@@ -1695,13 +1696,13 @@ Requirements:
 Return in this exact JSON format:
 ${isMCQ ? `{
   "question": "<improved question text>",
-  "options": ["option1", "option2", "option3", "option4"],
-  "correctOption": "<A, B, C, or D>",
-  "explanation": "<detailed explanation>"
+  "explanation": "<detailed explanation and derivation of why this answer is correct>",
+  "options": ["A. option1", "B. option2", "C. option3", "D. option4"],
+  "correctOption": "<A, B, C, or D>"
 }` : `{
   "question": "<improved question text>",
-  "correctAnswer": "<correct answer>",
-  "explanation": "<detailed explanation>"
+  "explanation": "<detailed explanation>",
+  "correctAnswer": "<correct answer>"
 }`}`;
 
   const startTime = Date.now();
@@ -1806,10 +1807,10 @@ Difficulty: ${difficulty}
 Language: ${languageCode === "hindi" ? "Hindi (Devanagari script only, no English words)" : "English"}
 
 REQUIREMENTS FOR EACH QUESTION:
-1. Provide exactly 4 distinct options labelled A, B, C, D.
-2. Provide correctOption: strictly "A", "B", "C", or "D".
-3. Provide correctAnswer: the exact text of the correct option.
-4. Provide explanation: concise 1-2 sentence explanation proving why this option is correct.
+1. SOLVE FIRST: In your JSON output, write "explanation" FIRST immediately after "question". Provide a complete step-by-step derivation and final calculated answer BEFORE generating options.
+2. Provide exactly 4 distinct options labelled A, B, C, D. Ensure the derived answer is one of the options!
+3. Provide correctOption: strictly "A", "B", "C", or "D".
+4. Provide correctAnswer: the exact text of the matching option WITHOUT the option letter prefix (e.g., if option is "B. 10 m/s²", correctAnswer must be "10 m/s²").
 5. All ${count} questions must test DIFFERENT concepts and avoid duplicates.
 6. questionType: "mcq"
 
@@ -1818,10 +1819,10 @@ Return ONLY a valid JSON object in this exact format:
   "questions": [
     {
       "question": "Question text here",
+      "explanation": "Step-by-step reasoning or mathematical calculation here",
       "options": ["A. Option 1", "B. Option 2", "C. Option 3", "D. Option 4"],
       "correctOption": "A",
-      "correctAnswer": "A. Option 1",
-      "explanation": "Explanation here",
+      "correctAnswer": "Option 1",
       "questionType": "mcq"
     }
   ]
@@ -1881,13 +1882,20 @@ Return ONLY a valid JSON object in this exact format:
 
     const correctOpt = (q.correctOption || "A").toString().trim().toUpperCase().charAt(0);
     const safeCorrectOpt = ["A", "B", "C", "D"].includes(correctOpt) ? correctOpt : "A";
+    const optIdx = safeCorrectOpt.charCodeAt(0) - 65;
+
+    let rawAns = (q.correctAnswer || opts[optIdx] || safeCorrectOpt).toString().trim();
+    // Strip leading "A. ", "A) ", "A: "
+    const cleanedAns = rawAns.replace(/^[A-D][.):\s]+/i, "").trim();
+    const optText = (opts[optIdx] || "").toString().replace(/^[A-D][.):\s]+/i, "").trim();
+    const finalAns = optText || cleanedAns || rawAns;
 
     return {
       question: q.question || `Question ${idx + 1}`,
+      explanation: q.explanation || "Correct option selected.",
       options: opts,
       correctOption: safeCorrectOpt,
-      correctAnswer: q.correctAnswer || opts[safeCorrectOpt.charCodeAt(0) - 65] || safeCorrectOpt,
-      explanation: q.explanation || "Correct option selected.",
+      correctAnswer: finalAns,
       questionType: "mcq",
     };
   });
