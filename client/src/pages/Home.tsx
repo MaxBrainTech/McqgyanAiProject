@@ -379,7 +379,8 @@ export default function Home() {
 
   const isSecondaryClass = effectiveClassLevel >= 9;
   const curriculumCategoriesCount =
-    serverCurriculumSummary?.categoriesCount ?? availableScienceCategories.length;
+    serverCurriculumSummary?.categoriesCount ??
+    availableScienceCategories.length;
   // Pre-defined chapters count: Secondary (4 subjects) = 25 chapters; Primary (6 subjects) = 48 chapters
   const curriculumTotalChapters =
     serverCurriculumSummary?.totalChapters ?? (isSecondaryClass ? 25 : 48);
@@ -497,7 +498,10 @@ export default function Home() {
       try {
         const remoteHistory = await loadRemoteScoreHistory(currentUser.uid);
         setLeaderboard(mergeScoreHistoryEntries(remoteHistory, localHistory));
-        void autoSyncLocalScoreHistoryToRemote(currentUser.uid, currentUser.email);
+        void autoSyncLocalScoreHistoryToRemote(
+          currentUser.uid,
+          currentUser.email,
+        );
       } catch (error) {
         console.warn("Failed to load remote score history", error);
         setLeaderboard(localHistory);
@@ -1324,18 +1328,24 @@ export default function Home() {
                   <h3 className="text-xl font-bold mb-2">
                     {effectiveClassLevel >= 9
                       ? t("science_quiz")
-                      : t("school_curriculum_quiz", { defaultValue: "All Subjects" })}
+                      : t("school_curriculum_quiz", {
+                          defaultValue: "All Subjects",
+                        })}
                   </h3>
 
                   <p className="text-base text-muted-foreground">
                     {effectiveClassLevel >= 9
                       ? t("science_quiz_desc")
                       : t("school_curriculum_desc", {
-                          defaultValue: "Curriculum aligned questions across all school subjects",
+                          defaultValue:
+                            "Curriculum aligned questions across all school subjects",
                         })}
                   </p>
 
-                  <Badge variant="secondary" className="mt-4 text-base font-semibold">
+                  <Badge
+                    variant="secondary"
+                    className="mt-4 text-base font-semibold"
+                  >
                     {curriculumBadgeText}
                   </Badge>
                 </Card>
@@ -1459,7 +1469,11 @@ export default function Home() {
                 </div>
                 <LeaderboardCard
                   entries={leaderboard}
-                  activeClassLevel={studentProfile?.classLevel ? Number(studentProfile.classLevel) : null}
+                  activeClassLevel={
+                    studentProfile?.classLevel
+                      ? Number(studentProfile.classLevel)
+                      : null
+                  }
                 />
               </div>
             )}
@@ -1789,7 +1803,9 @@ export default function Home() {
                 <h2 className="text-xl sm:text-2xl font-bold">
                   {effectiveClassLevel >= 9
                     ? t("science_quiz")
-                    : t("school_curriculum_quiz", { defaultValue: "All Subjects" })}
+                    : t("school_curriculum_quiz", {
+                        defaultValue: "All Subjects",
+                      })}
                 </h2>
 
                 <p className="text-sm text-muted-foreground">
@@ -2245,18 +2261,18 @@ export default function Home() {
               <h2 className="text-lg sm:text-xl font-semibold mb-4 sm:mb-6">
                 {t("select_test_type")}
               </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-1 gap-4">
                 {[
-                  {
-                    id: "mixed",
-                    title: t("test_type_mixed_title"),
-                    description: t("test_type_mixed_desc"),
-                    extra: t("test_type_mixed_extra"),
-                    bgColor: "bg-[rgb(241,234,164)] dark:bg-[rgb(126,43,17)]",
-                    icon: (
-                      <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 text-yellow-600 dark:text-yellow-400" />
-                    ),
-                  },
+                  // {
+                  //   id: "mixed",
+                  //   title: t("test_type_mixed_title"),
+                  //   description: t("test_type_mixed_desc"),
+                  //   extra: t("test_type_mixed_extra"),
+                  //   bgColor: "bg-[rgb(241,234,164)] dark:bg-[rgb(126,43,17)]",
+                  //   icon: (
+                  //     <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 text-yellow-600 dark:text-yellow-400" />
+                  //   ),
+                  // },
                   {
                     id: "mcq-only",
                     title: t("test_type_mcq_title"),
@@ -2670,7 +2686,7 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-1 gap-4">
                 {[
                   {
                     label: t("chapter_predefined"),
@@ -2681,15 +2697,15 @@ export default function Home() {
                     iconColor: "text-blue-500",
                     pastel: "bg-[rgb(74_153_255)] dark:bg-[rgb(74_153_255)]",
                   },
-                  {
-                    label: t("chapter_custom"),
-                    description: t("chapter_custom_desc"),
-                    details: t("chapter_custom_details"),
-                    value: "custom",
-                    iconBg: "bg-purple-500/10",
-                    iconColor: "text-purple-500",
-                    pastel: "bg-[rgb(177_118_236)] dark:bg-[rgb(177_118_236)]",
-                  },
+                  // {
+                  //   label: t("chapter_custom"),
+                  //   description: t("chapter_custom_desc"),
+                  //   details: t("chapter_custom_details"),
+                  //   value: "custom",
+                  //   iconBg: "bg-purple-500/10",
+                  //   iconColor: "text-purple-500",
+                  //   pastel: "bg-[rgb(177_118_236)] dark:bg-[rgb(177_118_236)]",
+                  // },
                 ].map((item) => (
                   <Card
                     key={item.value}

@@ -104,17 +104,18 @@ const SUBJECTS = [
   { value: "Physics", label: "Physics" },
   { value: "Chemistry", label: "Chemistry" },
   { value: "Biology", label: "Biology" },
+  { value: "Mathematics", label: "Mathematics" },
+  { value: "Science", label: "Science" },
+  { value: "Social_Studies", label: "Social_Studies" },
+  { value: "General", label: "General Science" },
   { value: "English", label: "English" },
   { value: "Hindi", label: "Hindi" },
   { value: "Marathi", label: "Marathi" },
   { value: "Kannada", label: "Kannada" },
   { value: "Sanskrit", label: "Sanskrit" },
-  { value: "Mathematics", label: "Mathematics" },
   { value: "French", label: "French" },
   { value: "German", label: "German" },
   { value: "Spanish", label: "Spanish" },
-  { value: "General", label: "General Science" },
-  { value: "Social_Studies", label: "Social_Studies" },
 ];
 
 const normalizeTeacherTest = (test: any = {}) => ({
@@ -342,7 +343,7 @@ export default function TeacherDashboard() {
       topic4: "",
       numQuestions: 10,
       testType: "mcq",
-      gptModel: "gpt-4o-mini",
+      gptModel: "gpt-4o",
       instructions: "",
     },
   });
@@ -398,7 +399,7 @@ export default function TeacherDashboard() {
         topic4: "",
         numQuestions: 10,
         testType: "mcq",
-        gptModel: "gpt-4o-mini",
+        gptModel: "gpt-4o",
         instructions: "",
       });
     }
@@ -935,8 +936,7 @@ export default function TeacherDashboard() {
                 {teacherData?.fullName || "Educator"} 👋
               </h1>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Design AI assessments, manage custom tests, and review real-time
-                student submissions.
+                {t("DesignText")}
               </p>
             </div>
 
@@ -1281,7 +1281,7 @@ export default function TeacherDashboard() {
                           render={({ field }) => (
                             <FormItem>
                               <FormLabel className="font-bold text-xs uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                                Test Duration
+                                {t("TestDuration")}
                               </FormLabel>
                               <Select
                                 onValueChange={(value) =>
@@ -1359,23 +1359,25 @@ export default function TeacherDashboard() {
                                     <SelectValue />
                                   </SelectTrigger>
                                 </FormControl>
+                                {/* test type selection */}
                                 <SelectContent className="rounded-xl">
                                   <SelectItem value="mcq">
                                     {t("teacherDashboard.mcqOnly")}
                                   </SelectItem>
-                                  <SelectItem value="open-ended">
+                                  {/* <SelectItem value="open-ended">
                                     {t("teacherDashboard.openEnded")}
                                   </SelectItem>
                                   <SelectItem value="mixed">
                                     {t("teacherDashboard.mixed")}
-                                  </SelectItem>
+                                  </SelectItem> */}
                                 </SelectContent>
                               </Select>
                               <FormMessage />
                             </FormItem>
                           )}
                         />
-
+                        {/* model selection */}
+                        {/*  
                         <FormField
                           control={form.control}
                           name="gptModel"
@@ -1396,6 +1398,7 @@ export default function TeacherDashboard() {
                                     <SelectValue />
                                   </SelectTrigger>
                                 </FormControl>
+                               
                                 <SelectContent className="rounded-xl">
                                   <SelectItem value="gpt-6.1-sol">
                                     GPT-6.1 Sol (Recommended) 🧠⚡
@@ -1411,7 +1414,7 @@ export default function TeacherDashboard() {
                               <FormMessage />
                             </FormItem>
                           )}
-                        />
+                        /> */}
                       </div>
 
                       {/* Syllabus & Topics */}
@@ -2070,11 +2073,11 @@ export default function TeacherDashboard() {
 
                               const isCorrect = correctOpt
                                 ? correctOpt === optionLetter
-                                : (correctAns === optionLetter ||
-                                   correctAns.toLowerCase() ===
-                                     cleanedOption.toLowerCase() ||
-                                   correctAns.toLowerCase() ===
-                                     opt.toLowerCase());
+                                : correctAns === optionLetter ||
+                                  correctAns.toLowerCase() ===
+                                    cleanedOption.toLowerCase() ||
+                                  correctAns.toLowerCase() ===
+                                    opt.toLowerCase();
 
                               return (
                                 <div

@@ -1,16 +1,36 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { ArrowLeft, CalendarClock, CheckCircle, Download, Lightbulb, Loader2, Target, Trophy, XCircle } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarClock,
+  CheckCircle,
+  Download,
+  Lightbulb,
+  Loader2,
+  Target,
+  Trophy,
+  XCircle,
+} from "lucide-react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useTranslation } from "react-i18next";
-import { getLocalizedText, getSubjectLabel, getSubjectTestTitle } from "@/lib/quizText";
+import {
+  getLocalizedText,
+  getSubjectLabel,
+  getSubjectTestTitle,
+} from "@/lib/quizText";
 import { generateQuizPdf } from "@/lib/pdfGenerator";
 import TestTimerBar from "@/components/TestTimerBar";
 import { extractClassLevel, saveScoreHistoryAttempt } from "@/lib/scoreHistory";
@@ -40,8 +60,18 @@ const STORAGE_PREFIX = "mcqgyaan_custom_test";
 
 const normalizeQuestionType = (type?: string, options?: any[]) => {
   const normalized = (type || "").toString().trim().toLowerCase();
-  if (normalized === "mcq" || normalized === "multiple_choice" || normalized === "multiple-choice") return "mcq";
-  if ((!normalized || normalized.length === 0) && Array.isArray(options) && options.length > 0) return "mcq";
+  if (
+    normalized === "mcq" ||
+    normalized === "multiple_choice" ||
+    normalized === "multiple-choice"
+  )
+    return "mcq";
+  if (
+    (!normalized || normalized.length === 0) &&
+    Array.isArray(options) &&
+    options.length > 0
+  )
+    return "mcq";
   return normalized || "open-ended";
 };
 
@@ -85,7 +115,8 @@ export default function CustomTestPage() {
     testData: null as any,
   });
 
-  const getStorageKey = (code: string) => `${STORAGE_PREFIX}:${code || "pending"}`;
+  const getStorageKey = (code: string) =>
+    `${STORAGE_PREFIX}:${code || "pending"}`;
   const storageKey = getStorageKey(shareCode);
 
   const currentQuestion = testData?.questions?.[currentQuestionIndex];
@@ -94,18 +125,24 @@ export default function CustomTestPage() {
     currentQuestion?.options,
   );
   const headerClassLabel =
-    testData?.test?.classLevel
-    ?? testData?.test?.class
-    ?? (testData?.test as any)?.class_number
-    ?? (testData?.test as any)?.class_level
-    ?? "—";
+    testData?.test?.classLevel ??
+    testData?.test?.class ??
+    (testData?.test as any)?.class_number ??
+    (testData?.test as any)?.class_level ??
+    "—";
 
   const isMCQ = currentQuestionType === "mcq";
-  const currentAnswer = currentQuestion?.id ? (answers[currentQuestion.id] || "") : "";
+  const currentAnswer = currentQuestion?.id
+    ? answers[currentQuestion.id] || ""
+    : "";
   const totalQuestions = testData?.questions?.length || 0;
-  const activeDurationMinutes = testData?.test?.durationMinutes ?? durationMinutes;
+  const activeDurationMinutes =
+    testData?.test?.durationMinutes ?? durationMinutes;
 
-  const buildQuestionReview = (overrideResultsArray?: any[], overrideFinalResult?: any) => {
+  const buildQuestionReview = (
+    overrideResultsArray?: any[],
+    overrideFinalResult?: any,
+  ) => {
     const evalMap = new Map<string, any>();
     if (Array.isArray(overrideResultsArray)) {
       overrideResultsArray.forEach((r: any) => {
@@ -121,7 +158,10 @@ export default function CustomTestPage() {
       let optionsList: string[] = [];
       if (Array.isArray(question.options)) {
         optionsList = question.options;
-      } else if (typeof question.options === "string" && question.options.trim().length > 0) {
+      } else if (
+        typeof question.options === "string" &&
+        question.options.trim().length > 0
+      ) {
         try {
           const parsed = JSON.parse(question.options);
           if (Array.isArray(parsed)) optionsList = parsed;
@@ -129,9 +169,15 @@ export default function CustomTestPage() {
       }
 
       const userAnswer = evalRes?.studentAnswer || answers[question.id] || "";
-      const correctAnswer = evalRes?.correctAnswer || question.correctAnswer || question.correctOption || "";
-      const isCorrect = evalRes?.isCorrect !== undefined ? Boolean(evalRes.isCorrect) : false;
-      const explanation = evalRes?.explanation || evalRes?.feedback || question.explanation || "";
+      const correctAnswer =
+        evalRes?.correctAnswer ||
+        question.correctAnswer ||
+        question.correctOption ||
+        "";
+      const isCorrect =
+        evalRes?.isCorrect !== undefined ? Boolean(evalRes.isCorrect) : false;
+      const explanation =
+        evalRes?.explanation || evalRes?.feedback || question.explanation || "";
 
       return {
         questionNumber: index + 1,
@@ -150,8 +196,13 @@ export default function CustomTestPage() {
     const hasEvalResults = Object.keys(results).length > 0;
     if (hasEvalResults) {
       const total = Object.keys(results).length;
-      const correct = Object.values(results).filter((r: any) => r.isCorrect).length;
-      const totalScore = Object.values(results).reduce((sum: number, r: any) => sum + (r.score || 0), 0);
+      const correct = Object.values(results).filter(
+        (r: any) => r.isCorrect,
+      ).length;
+      const totalScore = Object.values(results).reduce(
+        (sum: number, r: any) => sum + (r.score || 0),
+        0,
+      );
       const maxScore = total * 10;
       return { correct, total, totalScore, maxScore };
     }
@@ -225,7 +276,10 @@ export default function CustomTestPage() {
       ...patch,
     };
 
-    localStorage.setItem(getStorageKey(session.shareCode), JSON.stringify(session));
+    localStorage.setItem(
+      getStorageKey(session.shareCode),
+      JSON.stringify(session),
+    );
   };
 
   useEffect(() => {
@@ -256,7 +310,9 @@ export default function CustomTestPage() {
       if (!key || !key.startsWith(STORAGE_PREFIX)) continue;
 
       try {
-        const parsed = JSON.parse(localStorage.getItem(key) || "null") as StoredSession | null;
+        const parsed = JSON.parse(
+          localStorage.getItem(key) || "null",
+        ) as StoredSession | null;
         if (parsed?.shareCode) {
           savedEntries.push(parsed);
         }
@@ -324,14 +380,16 @@ export default function CustomTestPage() {
 
   const finalizeSubmission = async (submissionType: "manual" | "auto") => {
     const snapshot = latestSessionRef.current;
-    if (!snapshot.testData?.test?.id || finalizingRef.current || testCompleted) return;
+    if (!snapshot.testData?.test?.id || finalizingRef.current || testCompleted)
+      return;
 
     finalizingRef.current = true;
     setIsFinalizing(true);
 
     try {
       const now = new Date();
-      const normalizedSubmissionType = submissionType === "auto" ? "auto" : "manual";
+      const normalizedSubmissionType =
+        submissionType === "auto" ? "auto" : "manual";
       const payload = {
         submissionId: snapshot.submissionId,
         testId: snapshot.testData.test.id,
@@ -441,10 +499,17 @@ export default function CustomTestPage() {
       setShareCode(normalizedCode);
 
       const data = await loadTestData(normalizedCode);
-      const session = await startBackendSession(data.test.id, studentName.trim());
+      const session = await startBackendSession(
+        data.test.id,
+        studentName.trim(),
+      );
       const testDuration = getTestDurationMinutes(data.test);
       const resolvedStartTime = session.startTime || new Date().toISOString();
-      const resolvedEndTime = session.endTime || new Date(new Date(resolvedStartTime).getTime() + testDuration * 60 * 1000).toISOString();
+      const resolvedEndTime =
+        session.endTime ||
+        new Date(
+          new Date(resolvedStartTime).getTime() + testDuration * 60 * 1000,
+        ).toISOString();
 
       setTestData(data);
       setTestStarted(true);
@@ -458,7 +523,12 @@ export default function CustomTestPage() {
       setStartTime(resolvedStartTime);
       setEndTime(resolvedEndTime);
       setDurationMinutes(testDuration);
-      setTimeRemaining(Math.max(0, Math.ceil((new Date(resolvedEndTime).getTime() - Date.now()) / 1000)));
+      setTimeRemaining(
+        Math.max(
+          0,
+          Math.ceil((new Date(resolvedEndTime).getTime() - Date.now()) / 1000),
+        ),
+      );
 
       localStorage.setItem(
         getStorageKey(normalizedCode),
@@ -472,11 +542,11 @@ export default function CustomTestPage() {
           durationMinutes: testDuration,
           currentQuestionIndex: 0,
           answers: {},
-        results: {},
-        testStarted: true,
-        testCompleted: false,
-        scoreHistorySaved: false,
-      }),
+          results: {},
+          testStarted: true,
+          testCompleted: false,
+          scoreHistorySaved: false,
+        }),
       );
     } catch (error: any) {
       toast({
@@ -539,13 +609,15 @@ export default function CustomTestPage() {
   const getPerformanceClasses = (percentage: number) => {
     if (percentage >= 85) {
       return {
-        badge: "bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300",
+        badge:
+          "bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300",
         bar: "bg-green-500",
       };
     }
     if (percentage >= 60) {
       return {
-        badge: "bg-yellow-100 text-yellow-700 dark:bg-yellow-950/40 dark:text-yellow-300",
+        badge:
+          "bg-yellow-100 text-yellow-700 dark:bg-yellow-950/40 dark:text-yellow-300",
         bar: "bg-yellow-500",
       };
     }
@@ -556,17 +628,23 @@ export default function CustomTestPage() {
   };
 
   const downloadQuestionPaper = () => {
-    const classLabel = testData?.test?.classLevel
-      ?? testData?.test?.class
-      ?? (testData?.test as any)?.class_number
-      ?? (testData?.test as any)?.class_level
-      ?? "—";
+    const classLabel =
+      testData?.test?.classLevel ??
+      testData?.test?.class ??
+      (testData?.test as any)?.class_number ??
+      (testData?.test as any)?.class_level ??
+      "—";
 
     generateQuizPdf({
       title: testData?.test?.title || t("question_paper_title"),
       subject: getSubjectLabel(testData?.test?.subject, t),
       classLevel: classLabel,
-      difficulty: String(t(`difficulty.${testData?.test?.difficulty}`, testData?.test?.difficulty)),
+      difficulty: String(
+        t(
+          `difficulty.${testData?.test?.difficulty}`,
+          testData?.test?.difficulty,
+        ),
+      ),
       language: i18n.language || "en",
       shareCode,
       fileName: `${(testData?.test?.title || t("question_paper_title")).replace(/[\\/:*?"<>|]+/g, "-")}.pdf`,
@@ -598,22 +676,28 @@ export default function CustomTestPage() {
       },
       questions: (testData?.questions || []).map((q: any) => ({
         question: q.question,
-        options: Array.isArray(q.options) ? q.options.map((opt: string) => cleanOption(getLocalizedText(opt, i18n.language))) : [],
+        options: Array.isArray(q.options)
+          ? q.options.map((opt: string) =>
+              cleanOption(getLocalizedText(opt, i18n.language)),
+            )
+          : [],
         correctAnswer: q.correctAnswer || q.correctOption,
         explanation: q.explanation,
       })),
-    }).then(() => {
-      toast({
-        title: t("download_questions"),
-        description: t("pdf_download_ready"),
+    })
+      .then(() => {
+        toast({
+          title: t("download_questions"),
+          description: t("pdf_download_ready"),
+        });
+      })
+      .catch(() => {
+        toast({
+          variant: "destructive",
+          title: t("error"),
+          description: t("pdf_generation_failed"),
+        });
       });
-    }).catch(() => {
-      toast({
-        variant: "destructive",
-        title: t("error"),
-        description: t("pdf_generation_failed"),
-      });
-    });
   };
 
   const handleExitTest = async () => {
@@ -651,18 +735,26 @@ export default function CustomTestPage() {
         }
       : calculateStats();
 
-    const percentage = Math.round((stats.totalScore / (stats.maxScore || 1)) * 100);
-    const classLabel = testData?.test?.classLevel
-      ?? testData?.test?.class
-      ?? (testData?.test as any)?.class_number
-      ?? (testData?.test as any)?.class_level
-      ?? "—";
+    const percentage = Math.round(
+      (stats.totalScore / (stats.maxScore || 1)) * 100,
+    );
+    const classLabel =
+      testData?.test?.classLevel ??
+      testData?.test?.class ??
+      (testData?.test as any)?.class_number ??
+      (testData?.test as any)?.class_level ??
+      "—";
 
     generateQuizPdf({
       title: testData?.test?.title || t("download_answer_sheet"),
       subject: getSubjectLabel(testData?.test?.subject, t),
       classLevel: classLabel,
-      difficulty: String(t(`difficulty.${testData?.test?.difficulty}`, testData?.test?.difficulty)),
+      difficulty: String(
+        t(
+          `difficulty.${testData?.test?.difficulty}`,
+          testData?.test?.difficulty,
+        ),
+      ),
       language: i18n.language || "en",
       shareCode,
       mode: "answers",
@@ -703,25 +795,32 @@ export default function CustomTestPage() {
         const result = results[q.id];
         return {
           question: q.question,
-          options: Array.isArray(q.options) ? q.options.map((opt: string) => cleanOption(getLocalizedText(opt, i18n.language))) : [],
-          correctAnswer: result?.correctAnswer || q.correctAnswer || q.correctOption,
+          options: Array.isArray(q.options)
+            ? q.options.map((opt: string) =>
+                cleanOption(getLocalizedText(opt, i18n.language)),
+              )
+            : [],
+          correctAnswer:
+            result?.correctAnswer || q.correctAnswer || q.correctOption,
           explanation: result?.explanation || q.explanation,
           userAnswer: answers[q.id],
           isCorrect: result?.isCorrect,
         };
       }),
-    }).then(() => {
-      toast({
-        title: t("download_answer_sheet"),
-        description: t("pdf_download_ready"),
+    })
+      .then(() => {
+        toast({
+          title: t("download_answer_sheet"),
+          description: t("pdf_download_ready"),
+        });
+      })
+      .catch(() => {
+        toast({
+          variant: "destructive",
+          title: t("error"),
+          description: t("pdf_generation_failed"),
+        });
       });
-    }).catch(() => {
-      toast({
-        variant: "destructive",
-        title: t("error"),
-        description: t("pdf_generation_failed"),
-      });
-    });
   };
 
   if (!testStarted) {
@@ -763,7 +862,12 @@ export default function CustomTestPage() {
               >
                 {isLoadingTest ? t("loading") : t("start_test")}
               </Button>
-              <Button variant="outline" onClick={() => navigate('/')} className="rounded-xl px-4" data-testid="button-back">
+              <Button
+                variant="outline"
+                onClick={() => navigate("/")}
+                className="rounded-xl px-4"
+                data-testid="button-back"
+              >
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 {t("back")}
               </Button>
@@ -790,16 +894,17 @@ export default function CustomTestPage() {
     const derivedCorrect =
       derivedResultsList.length > 0
         ? derivedResultsList.filter((r: any) => Boolean(r?.isCorrect)).length
-        : (finalResult?.correctAnswers || 0);
+        : finalResult?.correctAnswers || 0;
 
     const derivedScore =
       derivedResultsList.length > 0
         ? derivedResultsList.reduce(
             (sum: number, r: any) =>
-              sum + (typeof r?.score === "number" ? r.score : r?.isCorrect ? 10 : 0),
-            0
+              sum +
+              (typeof r?.score === "number" ? r.score : r?.isCorrect ? 10 : 0),
+            0,
           )
-        : (finalResult?.totalScore || 0);
+        : finalResult?.totalScore || 0;
 
     const stats = {
       totalScore: derivedScore,
@@ -808,14 +913,16 @@ export default function CustomTestPage() {
       maxScore: derivedTotal * 10,
       timeTakenSeconds: finalResult?.timeTakenSeconds || 0,
     };
-    const percentage = Math.round((stats.totalScore / (stats.maxScore || 1)) * 100);
+    const percentage = Math.round(
+      (stats.totalScore / (stats.maxScore || 1)) * 100,
+    );
     const performanceClasses = getPerformanceClasses(percentage);
     const formattedDate = new Date().toLocaleString(
       i18n.language?.startsWith("hi") ? "hi-IN" : "en-IN",
       {
         dateStyle: "medium",
         timeStyle: "short",
-      }
+      },
     );
 
     return (
@@ -828,52 +935,88 @@ export default function CustomTestPage() {
               </div>
               <CardTitle className="text-3xl">{t("test_completed")}</CardTitle>
               <CardDescription className="text-base">
-                {getSubjectTestTitle(testData?.test?.subject || testData?.test?.title, t)}
+                {getSubjectTestTitle(
+                  testData?.test?.subject || testData?.test?.title,
+                  t,
+                )}
               </CardDescription>
             </CardHeader>
             <CardContent className="p-5 sm:p-8">
               <div className="space-y-6">
                 <div className="grid gap-3 rounded-2xl border bg-muted/30 p-4 sm:grid-cols-3">
                   <div>
-                    <p className="text-sm text-muted-foreground">{t("result_subject")}</p>
-                    <p className="text-lg font-bold">{getSubjectLabel(testData?.test?.subject || testData?.test?.title, t)}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {t("result_subject")}
+                    </p>
+                    <p className="text-lg font-bold">
+                      {getSubjectLabel(
+                        testData?.test?.subject || testData?.test?.title,
+                        t,
+                      )}
+                    </p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">{t("result_date_time")}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {t("result_date_time")}
+                    </p>
                     <p className="font-semibold">{formattedDate}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">{t("result_language")}</p>
-                    <p className="font-semibold">{i18n.language?.startsWith("hi") ? t("language_hindi") : t("language_english")}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {t("result_language")}
+                    </p>
+                    <p className="font-semibold">
+                      {i18n.language?.startsWith("hi")
+                        ? t("language_hindi")
+                        : t("language_english")}
+                    </p>
                   </div>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-3">
                   <Card className="rounded-2xl bg-primary/5 p-4 text-center shadow-sm">
                     <Target className="mx-auto mb-2 h-7 w-7 text-primary" />
-                    <p className="text-sm text-muted-foreground">{t("total_score")}</p>
-                    <p className="text-2xl font-black text-primary">{stats.totalScore}/{stats.maxScore}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {t("total_score")}
+                    </p>
+                    <p className="text-2xl font-black text-primary">
+                      {stats.totalScore}/{stats.maxScore}
+                    </p>
                   </Card>
                   <Card className="rounded-2xl bg-green-50 p-4 text-center shadow-sm dark:bg-green-950/20">
                     <CheckCircle className="mx-auto mb-2 h-7 w-7 text-green-600" />
-                    <p className="text-sm text-muted-foreground">{t("correct_answers")}</p>
-                    <p className="text-2xl font-black text-green-600">{stats.correct}/{stats.total}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {t("correct_answers")}
+                    </p>
+                    <p className="text-2xl font-black text-green-600">
+                      {stats.correct}/{stats.total}
+                    </p>
                   </Card>
                   <Card className="rounded-2xl bg-accent/5 p-4 text-center shadow-sm">
                     <CalendarClock className="mx-auto mb-2 h-7 w-7 text-accent" />
-                    <p className="text-sm text-muted-foreground">{t("percentage")}</p>
-                    <p className="text-2xl font-black text-accent">{percentage}%</p>
+                    <p className="text-sm text-muted-foreground">
+                      {t("percentage")}
+                    </p>
+                    <p className="text-2xl font-black text-accent">
+                      {percentage}%
+                    </p>
                   </Card>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Card className="rounded-2xl border bg-card p-4 shadow-sm">
-                    <p className="text-sm text-muted-foreground">{t("total_questions")}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {t("total_questions")}
+                    </p>
                     <p className="text-2xl font-black">{stats.total}</p>
                   </Card>
                   <Card className="rounded-2xl border bg-card p-4 shadow-sm">
-                    <p className="text-sm text-muted-foreground">{t("performance")}</p>
-                    <p className={`inline-flex rounded-full px-3 py-1 text-sm font-bold ${performanceClasses.badge}`}>
+                    <p className="text-sm text-muted-foreground">
+                      {t("performance")}
+                    </p>
+                    <p
+                      className={`inline-flex rounded-full px-3 py-1 text-sm font-bold ${performanceClasses.badge}`}
+                    >
                       {t(getPerformanceKey(percentage))}
                     </p>
                   </Card>
@@ -882,14 +1025,18 @@ export default function CustomTestPage() {
                 <div className="rounded-2xl border bg-card p-5 shadow-sm">
                   <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-lg font-bold">{t("performance")}</p>
-                    <span className={`w-fit rounded-full px-4 py-2 text-sm font-bold ${performanceClasses.badge}`}>
+                    <span
+                      className={`w-fit rounded-full px-4 py-2 text-sm font-bold ${performanceClasses.badge}`}
+                    >
                       {t(getPerformanceKey(percentage))}
                     </span>
                   </div>
                   <div className="h-3 overflow-hidden rounded-full bg-muted">
                     <div
                       className={`h-full rounded-full transition-all duration-700 ${performanceClasses.bar}`}
-                      style={{ width: `${Math.min(100, Math.max(0, percentage))}%` }}
+                      style={{
+                        width: `${Math.min(100, Math.max(0, percentage))}%`,
+                      }}
                     />
                   </div>
                 </div>
@@ -904,9 +1051,12 @@ export default function CustomTestPage() {
                         (r: any) =>
                           String(r.questionId) === qId ||
                           (r.questionNumber !== undefined &&
-                            r.questionNumber === (question.questionNumber || index + 1))
+                            r.questionNumber ===
+                              (question.questionNumber || index + 1)),
                       );
-                    const explanation = getLocalizedText(result?.explanation || question?.explanation);
+                    const explanation = getLocalizedText(
+                      result?.explanation || question?.explanation,
+                    );
                     const studentAns =
                       answers[question.id] ||
                       answers[qId] ||
@@ -933,18 +1083,28 @@ export default function CustomTestPage() {
                           </div>
                         </CardHeader>
                         <CardContent className="text-sm space-y-3">
-                          <p className="font-medium">{getLocalizedText(question.question, i18n.language)}</p>
+                          <p className="font-medium">
+                            {getLocalizedText(question.question, i18n.language)}
+                          </p>
                           <div className="p-2 bg-blue-50 dark:bg-blue-950 rounded">
                             <p>
-                              <span className="font-semibold">{t("your_answer")}</span>{" "}
-                              <span className="text-blue-600">{studentAns}</span>
+                              <span className="font-semibold">
+                                {t("your_answer")}
+                              </span>{" "}
+                              <span className="text-blue-600">
+                                {studentAns}
+                              </span>
                             </p>
                           </div>
                           {correctAns && (
                             <div className="p-2 bg-green-50 dark:bg-green-950 rounded">
                               <p>
-                                <span className="font-semibold">{t("correct_answer")}</span>{" "}
-                                <span className="text-green-600">{getLocalizedText(correctAns, i18n.language)}</span>
+                                <span className="font-semibold">
+                                  {t("correct_answer")}
+                                </span>{" "}
+                                <span className="text-green-600">
+                                  {getLocalizedText(correctAns, i18n.language)}
+                                </span>
                               </p>
                             </div>
                           )}
@@ -952,9 +1112,13 @@ export default function CustomTestPage() {
                             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/60 dark:bg-amber-950/25">
                               <p className="mb-1 flex items-center gap-2 font-semibold text-amber-900 dark:text-amber-100">
                                 <Lightbulb className="h-4 w-4" />
-                                {result?.isCorrect ? t("why_correct") : t("why_wrong")}
+                                {result?.isCorrect
+                                  ? t("why_correct")
+                                  : t("why_wrong")}
                               </p>
-                              <p className="text-amber-950 dark:text-amber-50">{explanation}</p>
+                              <p className="text-amber-950 dark:text-amber-50">
+                                {explanation}
+                              </p>
                             </div>
                           )}
                         </CardContent>
@@ -1037,21 +1201,33 @@ export default function CustomTestPage() {
               <ArrowLeft className="h-4 w-4 mr-2" />
               {t("exit_test")}
             </Button>
-            <Button variant="outline" size="sm" onClick={downloadQuestionPaper} data-testid="button-download-question-paper">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={downloadQuestionPaper}
+              data-testid="button-download-question-paper"
+            >
               <Download className="h-4 w-4 mr-2" />
               {t("download_questions")}
             </Button>
           </div>
           <span className="text-sm text-muted-foreground">
-            {t("question")} {currentQuestionIndex + 1} {t("of")} {totalQuestions}
+            {t("question")} {currentQuestionIndex + 1} {t("of")}{" "}
+            {totalQuestions}
           </span>
         </div>
 
         <Card className="mt-4 shadow-xl">
           <CardHeader>
-            <CardTitle>{getSubjectTestTitle(testData?.test?.subject || testData?.test?.title, t)}</CardTitle>
+            <CardTitle>
+              {getSubjectTestTitle(
+                testData?.test?.subject || testData?.test?.title,
+                t,
+              )}
+            </CardTitle>
             <CardDescription>
-              {getSubjectLabel(testData?.test?.subject, t)} • {t("class")} {headerClassLabel} • {activeDurationMinutes} mins
+              {getSubjectLabel(testData?.test?.subject, t)} • {t("class")}{" "}
+              {headerClassLabel} • {activeDurationMinutes} mins
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -1064,25 +1240,35 @@ export default function CustomTestPage() {
             {isMCQ && currentQuestion?.options ? (
               <RadioGroup
                 value={currentAnswer}
-                onValueChange={(value) =>
-                  {
-                    if (timeRemaining <= 0 || isFinalizing) return;
-                    setAnswers((prev) => ({
-                      ...prev,
-                      [currentQuestion.id]: value,
-                    }));
-                  }
-                }
+                onValueChange={(value) => {
+                  if (timeRemaining <= 0 || isFinalizing) return;
+                  setAnswers((prev) => ({
+                    ...prev,
+                    [currentQuestion.id]: value,
+                  }));
+                }}
               >
                 <div className="space-y-3">
-                  {currentQuestion.options.map((option: string, idx: number) => (
-                    <div key={idx} className="flex items-center space-x-2 rounded-xl border p-3 transition-colors hover:bg-muted/60">
-                      <RadioGroupItem value={String.fromCharCode(65 + idx)} id={`option-${idx}`} disabled={timeRemaining <= 0 || isFinalizing} />
-                      <Label htmlFor={`option-${idx}`} className="flex-1 cursor-pointer text-base">
-                        {getLocalizedText(option, i18n.language)}
-                      </Label>
-                    </div>
-                  ))}
+                  {currentQuestion.options.map(
+                    (option: string, idx: number) => (
+                      <div
+                        key={idx}
+                        className="flex items-center space-x-2 rounded-xl border p-3 transition-colors hover:bg-muted/60"
+                      >
+                        <RadioGroupItem
+                          value={String.fromCharCode(65 + idx)}
+                          id={`option-${idx}`}
+                          disabled={timeRemaining <= 0 || isFinalizing}
+                        />
+                        <Label
+                          htmlFor={`option-${idx}`}
+                          className="flex-1 cursor-pointer text-base"
+                        >
+                          {getLocalizedText(option, i18n.language)}
+                        </Label>
+                      </div>
+                    ),
+                  )}
                 </div>
               </RadioGroup>
             ) : (
@@ -1103,7 +1289,9 @@ export default function CustomTestPage() {
 
             <Button
               onClick={handleSubmitAnswer}
-              disabled={isSubmittingAnswer || isFinalizing || timeRemaining <= 0}
+              disabled={
+                isSubmittingAnswer || isFinalizing || timeRemaining <= 0
+              }
               className="w-full rounded-xl py-6"
               data-testid="button-submit-answer"
             >
