@@ -1,5 +1,15 @@
 import crypto from "crypto";
 import type { Express, NextFunction, Request, Response } from "express";
+import {
+  generateAdminToken,
+  extractBearerToken,
+  verifyToken,
+  setAdminCookie,
+  clearAdminCookie,
+  parseCookie,
+  ADMIN_COOKIE_NAME,
+  type AdminTokenPayload,
+} from "./lib/authTokens";
 
 type AdminSessionPayload = {
   email: string;
@@ -58,11 +68,38 @@ export const requireAdminSession = (
 ) => {
   const adminReq = req as AdminRequest;
 
-  if (adminReq.session.admin) {
+  // 1. Check HttpOnly Admin Cookie first
+  const adminCookie = parseCookie(req, ADMIN_COOKIE_NAME);
+  if (adminCookie) {
+    const decoded = verifyToken<AdminTokenPayload>(adminCookie);
+    if (decoded && decoded.role === "admin") {
+      adminReq.session.admin = {
+        email: decoded.email,
+        authenticatedAt: new Date(decoded.iat * 1000).toISOString(),
+      };
+      return next();
+    }
+  }
+
+  // 2. Check Bearer Token
+  const token = extractBearerToken(req);
+  if (token) {
+    const decoded = verifyToken<AdminTokenPayload>(token);
+    if (decoded && decoded.role === "admin") {
+      adminReq.session.admin = {
+        email: decoded.email,
+        authenticatedAt: new Date(decoded.iat * 1000).toISOString(),
+      };
+      return next();
+    }
+  }
+
+  // 3. Check Session
+  if (adminReq.session?.admin) {
     return next();
   }
 
-  return res.status(401).json({ error: "Admin session required" });
+  return res.status(401).json({ error: "Admin authentication token or session required" });
 };
 
 export function registerAdminAuthRoutes(app: Express) {
@@ -116,8 +153,12 @@ export function registerAdminAuthRoutes(app: Express) {
         });
       });
 
+      const adminToken = generateAdminToken(adminSession.email);
+      setAdminCookie(res, adminToken);
+
       return res.json({
         admin: adminSession,
+        token: adminToken,
         message: "Admin login successful",
       });
     } catch (error) {
@@ -151,6 +192,7 @@ export function registerAdminAuthRoutes(app: Express) {
         });
       }
 
+      clearAdminCookie(res);
       res.clearCookie("mcqgyaan.admin.sid");
       return res.json({
         success: true,

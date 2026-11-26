@@ -1,3 +1,5 @@
+import { getAdminAuthHeaders } from "./adminAuth";
+
 export type AdminTeacher = {
   id: string;
   username: string;
@@ -309,10 +311,12 @@ export type AdminStudentsResponse = {
 };
 
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const authHeaders = getAdminAuthHeaders();
   const res = await fetch(url, {
     credentials: "include",
     ...init,
     headers: {
+      ...authHeaders,
       ...(init?.headers || {}),
       ...(init?.body ? { "Content-Type": "application/json" } : {}),
     },

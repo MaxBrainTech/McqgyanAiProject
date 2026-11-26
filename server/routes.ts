@@ -43,6 +43,15 @@ import { openai } from "./openai";
 import { registerAdminAuthRoutes } from "./adminAuth";
 import { registerAdminTeacherRoutes } from "./adminTeachers";
 import { registerAdminGeneratedTestRoutes } from "./adminGeneratedTests";
+import {
+  generateTeacherToken,
+  generateStudentToken,
+  requireTeacherAuth,
+  requireStudentAuth,
+  requireAdminAuth,
+  setAuthCookie,
+  clearAuthCookie,
+} from "./lib/authTokens";
 
 console.log("ROUTES FILE LOADED");
 
@@ -2732,6 +2741,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
 
       const teacher = result.rows[0];
+      const token = generateTeacherToken({
+        id: teacher.id,
+        email: teacher.email,
+        username: teacher.username,
+        fullName: (teacher as any).full_name ?? teacher.fullName ?? "",
+      });
+
+      // Set HttpOnly Secure Cookie
+      setAuthCookie(res, token);
+
       res.json({
         id: teacher.id,
         username: teacher.username,
@@ -2740,6 +2759,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         school: teacher.school ?? "",
         verified: false,
         approved: false,
+        token,
       });
     } catch (error) {
       console.error(error);
@@ -2784,10 +2804,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
           existingTeacher.isApproved ?? (existingTeacher as any).is_approved,
         );
 
+        const token = generateTeacherToken({
+          id: existingTeacher.id,
+          email: existingTeacher.email,
+          username: existingTeacher.username,
+          fullName: existingTeacher.fullName ?? "",
+        });
+
+        // Set HttpOnly Secure Cookie
+        setAuthCookie(res, token);
+
         return res.json({
           ...normalizeTeacherProfile(existingTeacher),
           verified: true,
           approved: isApproved,
+          token,
         });
       }
 
@@ -2814,10 +2845,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       createdTeacher.isVerified = "true";
       createdTeacher.isApproved = "true";
 
+      const token = generateTeacherToken({
+        id: createdTeacher.id,
+        email: createdTeacher.email,
+        username: createdTeacher.username,
+        fullName: createdTeacher.fullName ?? "",
+      });
+
+      // Set HttpOnly Secure Cookie
+      setAuthCookie(res, token);
+
       return res.status(201).json({
         ...normalizeTeacherProfile(createdTeacher),
         verified: true,
         approved: true,
+        token,
         message: "Teacher authenticated successfully with Google.",
       });
     } catch (error) {
@@ -2861,6 +2903,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(401).json({ error: "Invalid password" });
     }
 
+    const jwtToken = generateTeacherToken({
+      id: teacher.id,
+      email: teacher.email,
+      username: teacher.username,
+      fullName: teacher.full_name,
+    });
+
+    // Set HttpOnly Secure Cookie
+    setAuthCookie(res, jwtToken);
+
     res.json({
       id: teacher.id,
       username: teacher.username,
@@ -2869,8 +2921,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
       school: teacher.school ?? "",
       verified: toBoolean(teacher.is_verified),
       approved: toBoolean(teacher.is_approved),
+      token: jwtToken,
       message: "Verification email sent successfully.",
     });
+  });
+
+  // Dedicated Student Auth Token generator
+  app.post("/api/student/auth-token", async (req, res) => {
+    try {
+      const userId = String(req.body?.userId ?? "").trim();
+      const email = req.body?.email ? String(req.body.email).trim() : null;
+
+      if (!userId) {
+        return res
+          .status(400)
+          .json({ error: "userId is required to generate student token" });
+      }
+
+      const token = generateStudentToken({ userId, email });
+
+      // Set HttpOnly Secure Cookie
+      setAuthCookie(res, token);
+
+      return res.json({ token, role: "student", userId });
+    } catch (error: any) {
+      console.error("Error generating student token:", error);
+      return res
+        .status(500)
+        .json({ error: "Failed to generate student auth token" });
+    }
+  });
+
+  // Auth Logout endpoint to clear HttpOnly Cookie
+  app.post("/api/auth/logout", (req, res) => {
+    clearAuthCookie(res);
+    return res.json({ success: true, message: "Logged out successfully" });
+  });
+
+  app.post("/api/teacher/logout", (req, res) => {
+    clearAuthCookie(res);
+    return res.json({ success: true, message: "Teacher logged out successfully" });
   });
 
   app.post("/api/teacher/forgot-password", async (req, res) => {
@@ -3089,7 +3179,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/teacher/:teacherId", async (req, res) => {
+  app.get("/api/teacher/:teacherId", requireTeacherAuth, async (req, res) => {
     try {
       const { teacherId } = req.params;
       const teacher = await storage.getTeacher(teacherId);
@@ -3113,7 +3203,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/teacher/:teacherId/approval", async (req, res) => {
+  app.patch("/api/teacher/:teacherId/approval", requireAdminAuth, async (req, res) => {
     try {
       const { teacherId } = req.params;
       const approvedValue = req.body?.isApproved;
@@ -3146,7 +3236,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create and generate custom MCQ test
-  app.post("/api/teacher/:teacherId/generate-test", async (req, res) => {
+  app.post("/api/teacher/:teacherId/generate-test", requireTeacherAuth, async (req, res) => {
     try {
       const { teacherId } = req.params;
       const {
@@ -3493,7 +3583,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
   // Student custom test generation endpoint
-  app.post("/api/student/generate-custom-test", async (req, res) => {
+  app.post("/api/student/generate-custom-test", requireStudentAuth, async (req, res) => {
     try {
       const {
         subject,
@@ -3869,7 +3959,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/teacher/:teacherId/tests/:testId", async (req, res) => {
+  app.get("/api/teacher/:teacherId/tests/:testId", requireTeacherAuth, async (req, res) => {
     try {
       const { teacherId, testId } = req.params;
 
@@ -3921,7 +4011,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     }
   });
-  app.get("/api/teacher/:teacherId/tests", async (req, res) => {
+  app.get("/api/teacher/:teacherId/tests", requireTeacherAuth, async (req, res) => {
     try {
       const { teacherId } = req.params;
 
@@ -4287,19 +4377,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch(
     "/api/teacher/:teacherId/tests/:testId/question/:questionId/edit",
+    requireTeacherAuth,
     handleManualEditQuestion,
   );
   app.patch(
     "/api/teacher/:teacherId/question/:questionId/edit",
+    requireTeacherAuth,
     handleManualEditQuestion,
   );
 
   app.post(
     "/api/teacher/:teacherId/tests/:testId/question/:questionId/ai-edit",
+    requireTeacherAuth,
     handleAiEditQuestion,
   );
   app.post(
     "/api/teacher/:teacherId/question/:questionId/ai-edit",
+    requireTeacherAuth,
     handleAiEditQuestion,
   );
 
@@ -5364,7 +5458,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/student-score-history", async (req, res) => {
+  app.get("/api/student-score-history", requireStudentAuth, async (req, res) => {
     try {
       const userId = String(req.query.userId || "").trim();
       if (!userId) {
@@ -5379,7 +5473,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/student-score-history", async (req, res) => {
+  app.post("/api/student-score-history", requireStudentAuth, async (req, res) => {
     try {
       const {
         id,
@@ -5628,7 +5722,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   }
 
-  app.delete("/api/student-score-history", async (req, res) => {
+  app.delete("/api/student-score-history", requireStudentAuth, async (req, res) => {
     try {
       const userId = String(req.query.userId || req.body?.userId || "").trim();
       if (!userId) {
@@ -5753,10 +5847,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   };
 
-  app.get("/api/student-profile", handleGetStudentProfile);
-  app.get("/api/student/profile", handleGetStudentProfile);
-  app.post("/api/student-profile", handlePostStudentProfile);
-  app.post("/api/student/profile", handlePostStudentProfile);
+  app.get("/api/student-profile", requireStudentAuth, handleGetStudentProfile);
+  app.get("/api/student/profile", requireStudentAuth, handleGetStudentProfile);
+  app.post("/api/student-profile", requireStudentAuth, handlePostStudentProfile);
+  app.post("/api/student/profile", requireStudentAuth, handlePostStudentProfile);
 
   const httpServer = createServer(app);
   return httpServer;

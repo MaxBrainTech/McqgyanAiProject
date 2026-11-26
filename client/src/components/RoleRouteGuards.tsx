@@ -6,6 +6,7 @@ import {
   clearAuthSession,
   getStoredAuthRole,
   getStoredTeacherId,
+  authFetch,
   type AuthRole,
 } from "@/lib/authSession";
 
@@ -37,9 +38,7 @@ export function TeacherRouteGuard({ children }: { children: React.ReactNode }) {
 
     (async () => {
       try {
-        const res = await fetch(`/api/teacher/${teacherId}`, {
-          credentials: "include",
-        });
+        const res = await authFetch(`/api/teacher/${teacherId}`);
 
         if (!res.ok) {
           throw new Error("Failed to load teacher profile");

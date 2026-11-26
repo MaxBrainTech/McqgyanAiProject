@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { ShieldCheck, Clock3, ArrowLeft, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { getStoredTeacherId } from "@/lib/authSession";
+import { getStoredTeacherId, authFetch } from "@/lib/authSession";
 
 const toBoolean = (val: any): boolean =>
   val === true || val === "true" || val === 1 || val === "1";
@@ -37,9 +37,7 @@ export default function TeacherApprovalPending() {
 
     (async () => {
       try {
-        const res = await fetch(`/api/teacher/${teacherId}`, {
-          credentials: "include",
-        });
+        const res = await authFetch(`/api/teacher/${teacherId}`);
 
         if (!res.ok) {
           throw new Error(t("teacher_profile_load_failed"));
@@ -78,9 +76,7 @@ export default function TeacherApprovalPending() {
     try {
       setLoading(true);
 
-      const res = await fetch(`/api/teacher/${teacherId}`, {
-        credentials: "include",
-      });
+      const res = await authFetch(`/api/teacher/${teacherId}`);
 
       if (!res.ok) {
         throw new Error(t("teacher_profile_load_failed"));

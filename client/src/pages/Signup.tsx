@@ -11,7 +11,7 @@ import {
 import AuthBackground from "@/components/auth/AuthBackground";
 
 import { auth } from "@/pages/firebase";
-import { setStudentSession } from "@/lib/authSession";
+import { setStudentSession, ensureStudentToken } from "@/lib/authSession";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -71,7 +71,8 @@ export default function Signup() {
         displayName: name,
       });
 
-      setStudentSession();
+      setStudentSession(userCredential.user.uid);
+      await ensureStudentToken(userCredential.user.uid, userCredential.user.email);
       navigate("/");
     } catch (err: any) {
       console.error("Signup failed:", err);

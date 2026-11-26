@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "@/lib/queryClient";
+import { authFetch, ensureStudentToken } from "@/lib/authSession";
 import { useToast } from "@/hooks/use-toast";
 import { getStoredAuthRole } from "@/lib/authSession";
 import { Button } from "@/components/ui/button";
@@ -357,10 +358,10 @@ export default function StudentProfile() {
       setError("");
 
       try {
-        const res = await fetch(
+        await ensureStudentToken(user.uid, user.email);
+        const res = await authFetch(
           `/api/student-profile?userId=${encodeURIComponent(user.uid)}`,
           {
-            credentials: "include",
             headers: {
               Accept: "application/json",
             },

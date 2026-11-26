@@ -13,7 +13,7 @@ import { Loader2 } from "lucide-react";
 import { auth } from "@/pages/firebase";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { setStudentSession, setTeacherSession } from "@/lib/authSession";
+import { setStudentSession, setTeacherSession, ensureStudentToken } from "@/lib/authSession";
 
 interface SignInWithGoogleProps {
   role: "student" | "teacher";
@@ -75,7 +75,7 @@ export default function SignInWithGoogle({
       console.log("Teacher Response:", teacher);
 
       if (teacher.id) {
-        setTeacherSession(teacher.id);
+        setTeacherSession(teacher.id, teacher.token);
       }
 
       // If email not verified (regular registrations)
@@ -121,7 +121,8 @@ export default function SignInWithGoogle({
     // ==========================
     // Student Login
     // ==========================
-    setStudentSession();
+    setStudentSession(user.uid);
+    await ensureStudentToken(user.uid, user.email);
 
     toast({
       title: t("google.successTitle"),
