@@ -515,4 +515,68 @@ export const deleteAdminGeneratedTest = (id: string) =>
     method: "DELETE",
   });
 
+export type AdminPredefinedTopic = {
+  id: number;
+  title: {
+    english: string;
+    hindi: string;
+  };
+  description: {
+    english: string;
+    hindi: string;
+  };
+};
+
+export type AdminSubjectTopicsGroup = {
+  key: string;
+  label: string;
+  category: string;
+  topics: AdminPredefinedTopic[];
+};
+
+export const getAdminTopics = () =>
+  fetchJson<{ subjects: AdminSubjectTopicsGroup[] }>("/api/admin/topics");
+
+export const createAdminTopic = (payload: {
+  subjectKey: string;
+  titleEn: string;
+  titleHi?: string;
+  descriptionEn?: string;
+  descriptionHi?: string;
+}) =>
+  fetchJson<{ subjectKey: string; topic: AdminPredefinedTopic; message: string }>(
+    "/api/admin/topics",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
+
+export const updateAdminTopic = (
+  subjectKey: string,
+  chapterId: number,
+  payload: {
+    titleEn: string;
+    titleHi?: string;
+    descriptionEn?: string;
+    descriptionHi?: string;
+  },
+) =>
+  fetchJson<{ subjectKey: string; topic: AdminPredefinedTopic; message: string }>(
+    `/api/admin/topics/${encodeURIComponent(subjectKey)}/${chapterId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    },
+  );
+
+export const deleteAdminTopic = (subjectKey: string, chapterId: number) =>
+  fetchJson<{ success: boolean; subjectKey: string; chapterId: number; message: string }>(
+    `/api/admin/topics/${encodeURIComponent(subjectKey)}/${chapterId}`,
+    {
+      method: "DELETE",
+    },
+  );
+
+
 

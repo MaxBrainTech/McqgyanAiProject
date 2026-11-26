@@ -35,7 +35,8 @@ import { generateQuizPdf } from "@/lib/pdfGenerator";
 import TestTimerBar from "@/components/TestTimerBar";
 import { extractClassLevel, saveScoreHistoryAttempt } from "@/lib/scoreHistory";
 import { getClientAppUrl } from "@/lib/appUrl";
-import { getStoredStudentUserId } from "@/lib/authSession";
+import { authFetch, getStoredStudentUserId } from "@/lib/authSession";
+import { auth } from "@/pages/firebase";
 
 type ResultMap = Record<string, any>;
 type AnswerMap = Record<string, string>;
@@ -152,7 +153,9 @@ export default function CustomTestPage() {
   const initialSession = initialSessionRef.current;
 
   const [shareCode, setShareCode] = useState(initialSession?.shareCode || "");
-  const [studentName, setStudentName] = useState(initialSession?.studentName || "");
+  const [studentName, setStudentName] = useState(
+    () => initialSession?.studentName || auth.currentUser?.displayName || "",
+  );
   const [testData, setTestData] = useState<any>(initialSession?.testData || null);
   const [testStarted, setTestStarted] = useState(Boolean(initialSession?.testStarted));
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(
@@ -377,7 +380,7 @@ export default function CustomTestPage() {
   }, [submissionId, studentName, startTime, endTime, answers, testData]);
 
   const loadTestData = async (code: string) => {
-    const res = await fetch(`/api/custom-test/${code}`);
+    const res = await authFetch(`/api/custom-test/${code}`);
     if (!res.ok) {
       throw new Error("Test not found");
     }

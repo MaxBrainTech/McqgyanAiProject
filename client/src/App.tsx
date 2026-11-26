@@ -32,7 +32,11 @@ import CustomTestPage from "@/pages/CustomTestPage";
 import AnswerSheetEvaluator from "@/pages/AnswerSheetEvaluator";
 import Signup from "@/pages/Signup";
 import StudentProfile from "@/pages/StudentProfile";
-import { TeacherRouteGuard, StudentProfileRouteGuard } from "@/components/RoleRouteGuards";
+import {
+  TeacherRouteGuard,
+  StudentProfileRouteGuard,
+  StudentRouteGuard,
+} from "@/components/RoleRouteGuards";
 import TeacherVerificationPending from "@/pages/TeacherVerificationPending";
 import TeacherApprovalPending from "@/pages/TeacherApprovalPending";
 import AdminLogin from "@/pages/AdminLogin";
@@ -131,7 +135,14 @@ function AppShell() {
             path="/teacher-approval-pending"
             element={<TeacherApprovalPending />}
           />
-          <Route path="/custom-test" element={<CustomTestPage />} />
+          <Route
+            path="/custom-test"
+            element={
+              <StudentRouteGuard>
+                <CustomTestPage />
+              </StudentRouteGuard>
+            }
+          />
           <Route
             path="/answer-evaluator"
             element={<AnswerSheetEvaluator />}

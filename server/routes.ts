@@ -44,6 +44,10 @@ import { registerAdminAuthRoutes } from "./adminAuth";
 import { registerAdminTeacherRoutes } from "./adminTeachers";
 import { registerAdminGeneratedTestRoutes } from "./adminGeneratedTests";
 import {
+  initializePredefinedTopics,
+  registerAdminTopicRoutes,
+} from "./adminTopics";
+import {
   generateTeacherToken,
   generateStudentToken,
   requireTeacherAuth,
@@ -2613,9 +2617,11 @@ function filterChaptersByClassAndBoard(
 }
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  await initializePredefinedTopics(CHAPTERS);
   registerAdminAuthRoutes(app);
   registerAdminTeacherRoutes(app);
   registerAdminGeneratedTestRoutes(app);
+  registerAdminTopicRoutes(app, CHAPTERS);
 
   app.get("/api/test-email", async (req, res) => {
     try {
@@ -4398,7 +4404,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   );
 
   // Get custom test by share code (for students)
-  app.get("/api/custom-test/:shareCode", async (req, res) => {
+  app.get("/api/custom-test/:shareCode", requireStudentAuth, async (req, res) => {
     try {
       const { shareCode } = req.params;
 
@@ -4434,7 +4440,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Start a timed custom test session
-  app.post("/api/custom-test/start", async (req, res) => {
+  app.post("/api/custom-test/start", requireStudentAuth, async (req, res) => {
     try {
       const { testId, studentName, studentId: bodyStudentId } = req.body;
 
@@ -4546,7 +4552,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Submit answer for custom test question
-  app.post("/api/custom-test/evaluate", async (req, res) => {
+  app.post("/api/custom-test/evaluate", requireStudentAuth, async (req, res) => {
     try {
       const { testId, questionId, studentAnswer, submissionId } = req.body;
       console.log("[CUSTOM TEST][EVALUATE] payload:", {
@@ -4604,7 +4610,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Final timed test submission for manual/auto submit
-  app.post("/api/custom-test/submit", async (req, res) => {
+  app.post("/api/custom-test/submit", requireStudentAuth, async (req, res) => {
     try {
       const {
         submissionId,

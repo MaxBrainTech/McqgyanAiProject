@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "@/pages/firebase";
 
 import {
   clearAuthSession,
   getStoredAuthRole,
   getStoredTeacherId,
   authFetch,
+  ensureStudentToken,
   type AuthRole,
 } from "@/lib/authSession";
 
@@ -119,6 +122,72 @@ export function StudentProfileRouteGuard({
 
   if (role === "teacher") {
     return <Navigate to="/teacher-dashboard" replace />;
+  }
+
+  return <>{children}</>;
+}
+
+export function StudentRouteGuard({ children }: { children: React.ReactNode }) {
+  const role = getSessionRole();
+  const location = useLocation();
+  const [status, setStatus] = useState<"checking" | "allowed" | "auth">(
+    "checking",
+  );
+
+  useEffect(() => {
+    if (role === "teacher") {
+      return;
+    }
+
+    let cancelled = false;
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (cancelled) return;
+
+      if (!user) {
+        try {
+          sessionStorage.setItem(
+            "postLoginRedirect",
+            location.pathname + location.search,
+          );
+        } catch {
+          // ignore
+        }
+        setStatus("auth");
+        return;
+      }
+
+      await ensureStudentToken(user.uid, user.email);
+      if (!cancelled) {
+        setStatus("allowed");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [location.pathname, location.search, role]);
+
+  if (role === "teacher") {
+    return <Navigate to="/teacher-dashboard" replace />;
+  }
+
+  if (status === "checking") {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center px-4 text-center text-sm text-muted-foreground">
+        Checking student authentication...
+      </div>
+    );
+  }
+
+  if (status === "auth") {
+    return (
+      <Navigate
+        to="/student-login"
+        state={{ from: location }}
+        replace
+      />
+    );
   }
 
   return <>{children}</>;
