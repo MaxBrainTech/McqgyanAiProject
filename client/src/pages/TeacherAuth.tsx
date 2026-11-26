@@ -170,10 +170,11 @@ const passwordValidation = getPasswordValidation(registerPassword || "");
  async function handleLogin(data: LoginForm) {
   try {
     const res = await apiRequest("POST", "/api/teacher/login", data);
-    const response = normalizeTeacherProfile(await res.json());
+    const rawData = await res.json();
+    const response = normalizeTeacherProfile(rawData);
 
     if (response.verified) {
-      setTeacherSession(response.id);
+      setTeacherSession(response.id, rawData.token);
 
       if (!response.approved) {
         navigate("/teacher-approval-pending", {
@@ -220,7 +221,11 @@ const passwordValidation = getPasswordValidation(registerPassword || "");
         try {
 
       const res = await apiRequest("POST", "/api/teacher/register", data);
-      const response = normalizeTeacherProfile(await res.json());
+      const rawData = await res.json();
+      const response = normalizeTeacherProfile(rawData);
+      if (rawData.token) {
+        setTeacherSession(response.id, rawData.token);
+      }
 
       toast({
         title: t("teacher_register_success_title"),

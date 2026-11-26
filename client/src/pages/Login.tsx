@@ -16,7 +16,7 @@ import { useTranslation } from "react-i18next";
 
 import { auth } from "@/pages/firebase";
 import SignInWithGoogle from "@/pages/signInWithGoogle";
-import { setStudentSession } from "@/lib/authSession";
+import { setStudentSession, ensureStudentToken } from "@/lib/authSession";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -39,8 +39,9 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      setStudentSession();
+      const userCred = await signInWithEmailAndPassword(auth, email, password);
+      setStudentSession(userCred.user.uid);
+      await ensureStudentToken(userCred.user.uid, userCred.user.email);
       navigate("/profile");
     } catch (err: any) {
       console.error("Student login failed:", err);

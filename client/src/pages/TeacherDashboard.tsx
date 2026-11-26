@@ -37,6 +37,7 @@ import {
   clearAuthSession,
   setTeacherSession,
   getStoredTeacherId,
+  authFetch,
 } from "@/lib/authSession";
 import { getTopicValidationMessage } from "@/lib/topicValidation";
 import { getClientAppUrl } from "@/lib/appUrl";
@@ -248,7 +249,7 @@ export default function TeacherDashboard() {
 
     (async () => {
       try {
-        const res = await fetch(`/api/teacher/${storedTeacherId}`);
+        const res = await authFetch(`/api/teacher/${storedTeacherId}`);
         if (!res.ok) {
           throw new Error("Failed to load teacher profile");
         }
@@ -409,7 +410,7 @@ export default function TeacherDashboard() {
     queryKey: [`/api/teacher/${resolvedTeacherId}/tests`],
     enabled: Boolean(resolvedTeacherId),
     queryFn: async () => {
-      const res = await fetch(`/api/teacher/${resolvedTeacherId}/tests`);
+      const res = await authFetch(`/api/teacher/${resolvedTeacherId}/tests`);
 
       if (!res.ok) {
         throw new Error("Failed to fetch tests");
@@ -419,7 +420,7 @@ export default function TeacherDashboard() {
 
       const testsWithSubmissions = await Promise.all(
         (baseTests || []).map(async (test: any) => {
-          const detailRes = await fetch(
+          const detailRes = await authFetch(
             `/api/teacher/${resolvedTeacherId}/tests/${test.id}`,
           );
 
@@ -528,7 +529,7 @@ export default function TeacherDashboard() {
     queryKey: [`/api/teacher/${resolvedTeacherId}/tests/${selectedTestId}`],
     enabled: !!selectedTestId,
     queryFn: async () => {
-      const res = await fetch(
+      const res = await authFetch(
         `/api/teacher/${resolvedTeacherId}/tests/${selectedTestId}`,
       );
       const detailData = await res.json();
@@ -733,7 +734,7 @@ export default function TeacherDashboard() {
 
   async function downloadQuestionPaper(testId: string) {
     try {
-      const pdfResponse = await fetch(
+      const pdfResponse = await authFetch(
         `/api/teacher/${resolvedTeacherId}/tests/${testId}`,
       );
 

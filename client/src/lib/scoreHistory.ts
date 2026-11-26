@@ -1,4 +1,5 @@
 import { getAuth } from "firebase/auth";
+import { authFetch } from "./authSession";
 
 export const SCORE_HISTORY_STORAGE_KEY = "langbuddy_scores";
 
@@ -692,7 +693,7 @@ const normalizeRemotePath = () => "/api/student-score-history";
 export async function loadRemoteScoreHistory(userId: string) {
   if (!userId) return [];
 
-  const response = await fetch(`${normalizeRemotePath()}?userId=${encodeURIComponent(userId)}`);
+  const response = await authFetch(`${normalizeRemotePath()}?userId=${encodeURIComponent(userId)}`);
   if (!response.ok) {
     throw new Error("Failed to load score history");
   }
@@ -710,7 +711,7 @@ export async function syncScoreHistoryEntry(
 
   const resolvedInsights = insights ?? entry.insights ?? {};
 
-  const response = await fetch(normalizeRemotePath(), {
+  const response = await authFetch(normalizeRemotePath(), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -734,7 +735,7 @@ export async function syncScoreHistoryEntry(
 export async function resetRemoteScoreHistory(userId: string) {
   if (!userId) return null;
 
-  const response = await fetch(`${normalizeRemotePath()}?userId=${encodeURIComponent(userId)}`, {
+  const response = await authFetch(`${normalizeRemotePath()}?userId=${encodeURIComponent(userId)}`, {
     method: "DELETE",
   });
 

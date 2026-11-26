@@ -37,6 +37,7 @@ import {
 import LeaderboardCard from "@/components/LeaderboardCard";
 import { toast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { authFetch, ensureStudentToken } from "@/lib/authSession";
 import { getTopicValidationMessage } from "@/lib/topicValidation";
 import { getStoredAuthRole, getStoredTeacherId } from "@/lib/authSession";
 import {
@@ -408,9 +409,9 @@ export default function Home() {
       setProfileLoaded(false);
 
       try {
-        const res = await fetch(
+        await ensureStudentToken(currentUser.uid, currentUser.email);
+        const res = await authFetch(
           `/api/student-profile?userId=${encodeURIComponent(currentUser.uid)}`,
-          { credentials: "include" },
         );
 
         if (!res.ok) {
