@@ -1,6 +1,6 @@
 
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import QuestionCard from "@/components/QuestionCard";
@@ -31,11 +31,70 @@ const normalizeAnswer = (text?: string) =>
     .trim()
     .toLowerCase();
 
+const TEST_SESSION_STORAGE_KEY = "mcqgyaan_active_test_session";
+
+type StoredTestPageSession = {
+  locationKey?: string;
+  config: any;
+  sessionId: string | null;
+  customQuestions: any[];
+  currentQuestionIndex: number;
+  currentQuestion: string;
+  questionType: string;
+  questionOptions: string[];
+  questionNumber: number;
+  showFeedback: boolean;
+  feedbackData: any;
+  totalScore: number;
+  correctAnswers: number;
+  questionReview: any[];
+  showSummary: boolean;
+  totalQuestions: number;
+  updatedAt: number;
+};
+
+const loadStoredTestPageSession = (
+  routeConfig: any,
+  locationKey: string,
+): StoredTestPageSession | null => {
+  if (typeof window === "undefined") return null;
+
+  try {
+    const raw = localStorage.getItem(TEST_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredTestPageSession | null;
+    if (!parsed?.config || parsed.showSummary) {
+      localStorage.removeItem(TEST_SESSION_STORAGE_KEY);
+      return null;
+    }
+
+    // If navigated fresh from Home (new location.key), start a fresh test instead of restoring old one
+    if (routeConfig && parsed.locationKey && parsed.locationKey !== locationKey) {
+      localStorage.removeItem(TEST_SESSION_STORAGE_KEY);
+      return null;
+    }
+
+    return parsed;
+  } catch {
+    localStorage.removeItem(TEST_SESSION_STORAGE_KEY);
+    return null;
+  }
+};
+
+const clearStoredTestPageSession = () => {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem(TEST_SESSION_STORAGE_KEY);
+};
+
 export default function TestPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
-  const config = location.state?.config;
+  const initialSessionRef = useRef<StoredTestPageSession | null>(
+    loadStoredTestPageSession(location.state?.config, location.key),
+  );
+  const restoredSession = initialSessionRef.current;
+  const config = restoredSession?.config || location.state?.config;
 
   // Scroll to top when page loads
   useEffect(() => {
@@ -62,23 +121,97 @@ export default function TestPage() {
   }
 
   const isCustomStudentTest = config.mode === "custom-student";
-  const [sessionId, setSessionId] = useState<string | null>(null);
-  const [customQuestions, setCustomQuestions] = useState<any[]>(config.customQuestions || []);
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [currentQuestion, setCurrentQuestion] = useState("");
-  const [questionType, setQuestionType] = useState("");
-  const [questionOptions, setQuestionOptions] = useState<string[]>([]);
-  const [questionNumber, setQuestionNumber] = useState(0);
-  const [showFeedback, setShowFeedback] = useState(false);
-  const [feedbackData, setFeedbackData] = useState<any>(null);
-  const [totalScore, setTotalScore] = useState(0);
-  const [correctAnswers, setCorrectAnswers] = useState(0);
-  const [questionReview, setQuestionReview] = useState<any[]>([]);
-  const [showSummary, setShowSummary] = useState(false);
+  const [sessionId, setSessionId] = useState<string | null>(restoredSession?.sessionId ?? null);
+  const [customQuestions, setCustomQuestions] = useState<any[]>(
+    restoredSession?.customQuestions ?? config.customQuestions ?? [],
+  );
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(
+    restoredSession?.currentQuestionIndex ?? 0,
+  );
+  const [currentQuestion, setCurrentQuestion] = useState(
+    restoredSession?.currentQuestion ?? "",
+  );
+  const [questionType, setQuestionType] = useState(
+    restoredSession?.questionType ?? "",
+  );
+  const [questionOptions, setQuestionOptions] = useState<string[]>(
+    restoredSession?.questionOptions ?? [],
+  );
+  const [questionNumber, setQuestionNumber] = useState(
+    restoredSession?.questionNumber ?? 0,
+  );
+  const [showFeedback, setShowFeedback] = useState(
+    restoredSession?.showFeedback ?? false,
+  );
+  const [feedbackData, setFeedbackData] = useState<any>(
+    restoredSession?.feedbackData ?? null,
+  );
+  const [totalScore, setTotalScore] = useState(
+    restoredSession?.totalScore ?? 0,
+  );
+  const [correctAnswers, setCorrectAnswers] = useState(
+    restoredSession?.correctAnswers ?? 0,
+  );
+  const [questionReview, setQuestionReview] = useState<any[]>(
+    restoredSession?.questionReview ?? [],
+  );
+  const [showSummary, setShowSummary] = useState(
+    restoredSession?.showSummary ?? false,
+  );
   const [showEndTestConfirm, setShowEndTestConfirm] = useState(false);
-  const [totalQuestions, setTotalQuestions] = useState(isCustomStudentTest ? customQuestions.length : 10);
+  const [totalQuestions, setTotalQuestions] = useState(
+    restoredSession?.totalQuestions ??
+      (isCustomStudentTest ? (config.customQuestions?.length || 0) : 10),
+  );
   const isLastQuestion = questionNumber >= totalQuestions;
   const { toast } = useToast();
+
+  // Persist active test session to localStorage so refresh restores the exact question
+  useEffect(() => {
+    if (!config) return;
+    if (showSummary) {
+      clearStoredTestPageSession();
+      return;
+    }
+    if (!sessionId && customQuestions.length === 0 && !currentQuestion) return;
+
+    const payload: StoredTestPageSession = {
+      locationKey: location.key,
+      config,
+      sessionId,
+      customQuestions,
+      currentQuestionIndex,
+      currentQuestion,
+      questionType,
+      questionOptions,
+      questionNumber,
+      showFeedback,
+      feedbackData,
+      totalScore,
+      correctAnswers,
+      questionReview,
+      showSummary,
+      totalQuestions,
+      updatedAt: Date.now(),
+    };
+    localStorage.setItem(TEST_SESSION_STORAGE_KEY, JSON.stringify(payload));
+  }, [
+    config,
+    sessionId,
+    customQuestions,
+    currentQuestionIndex,
+    currentQuestion,
+    questionType,
+    questionOptions,
+    questionNumber,
+    showFeedback,
+    feedbackData,
+    totalScore,
+    correctAnswers,
+    questionReview,
+    showSummary,
+    totalQuestions,
+  ]);
 
   const normalizeQuestionType = (type?: string, options?: string[]) => {
     const normalized = (type || "").toString().trim().toLowerCase();
@@ -100,8 +233,12 @@ export default function TestPage() {
     return normalized || "open-ended";
   };
 
-  // Start test session (skip for custom student tests)
+  // Start test session (skip if already restored from storage or custom student tests)
   useEffect(() => {
+    if (restoredSession && (restoredSession.sessionId || restoredSession.customQuestions.length > 0)) {
+      return;
+    }
+
     if (isCustomStudentTest) {
       // For custom student tests, load first question from pre-generated questions
       if (customQuestions.length > 0) {
@@ -418,10 +555,12 @@ export default function TestPage() {
       console.warn("Failed to save score history on exit", error);
     });
 
+    clearStoredTestPageSession();
     navigate("/");
   };
 
   const handleNewTest = () => {
+    clearStoredTestPageSession();
     navigate('/');
   };
 

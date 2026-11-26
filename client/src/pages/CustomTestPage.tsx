@@ -35,6 +35,7 @@ import { generateQuizPdf } from "@/lib/pdfGenerator";
 import TestTimerBar from "@/components/TestTimerBar";
 import { extractClassLevel, saveScoreHistoryAttempt } from "@/lib/scoreHistory";
 import { getClientAppUrl } from "@/lib/appUrl";
+import { getStoredStudentUserId } from "@/lib/authSession";
 
 type ResultMap = Record<string, any>;
 type AnswerMap = Record<string, string>;
@@ -47,6 +48,7 @@ type StoredSession = {
   endTime?: string;
   durationMinutes?: number;
   testId?: string;
+  testData?: any;
   currentQuestionIndex?: number;
   answers?: AnswerMap;
   results?: ResultMap;
@@ -54,9 +56,69 @@ type StoredSession = {
   testCompleted?: boolean;
   finalResult?: any;
   scoreHistorySaved?: boolean;
+  updatedAt?: number;
 };
 
 const STORAGE_PREFIX = "mcqgyaan_custom_test";
+const ACTIVE_CODE_KEY = "mcqgyaan_custom_test_active_code";
+
+const getStorageKey = (code: string) =>
+  `${STORAGE_PREFIX}:${code || "pending"}`;
+
+const clearStoredSession = (code?: string) => {
+  if (typeof window === "undefined") return;
+  if (code) {
+    localStorage.removeItem(getStorageKey(code));
+  }
+  localStorage.removeItem(ACTIVE_CODE_KEY);
+};
+
+const loadInitialStoredSession = (): StoredSession | null => {
+  if (typeof window === "undefined") return null;
+
+  const activeCode = localStorage.getItem(ACTIVE_CODE_KEY);
+  if (activeCode) {
+    try {
+      const raw = localStorage.getItem(getStorageKey(activeCode));
+      if (raw) {
+        const parsed = JSON.parse(raw) as StoredSession | null;
+        if (parsed?.shareCode && parsed.testStarted) {
+          return parsed;
+        }
+      }
+    } catch {
+      localStorage.removeItem(getStorageKey(activeCode));
+    }
+  }
+
+  // Fallback: scan started sessions and pick the most recently updated one, cleaning up unstarted drafts
+  const validEntries: StoredSession[] = [];
+  const keysToRemove: string[] = [];
+
+  for (let index = 0; index < localStorage.length; index += 1) {
+    const key = localStorage.key(index);
+    if (!key || !key.startsWith(`${STORAGE_PREFIX}:`)) continue;
+
+    try {
+      const parsed = JSON.parse(
+        localStorage.getItem(key) || "null",
+      ) as StoredSession | null;
+      if (parsed?.shareCode && parsed.testStarted) {
+        validEntries.push(parsed);
+      } else {
+        keysToRemove.push(key);
+      }
+    } catch {
+      keysToRemove.push(key);
+    }
+  }
+
+  keysToRemove.forEach((key) => localStorage.removeItem(key));
+
+  if (validEntries.length === 0) return null;
+  validEntries.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  return validEntries[0];
+};
 
 const normalizeQuestionType = (type?: string, options?: any[]) => {
   const normalized = (type || "").toString().trim().toLowerCase();
@@ -86,37 +148,53 @@ export default function CustomTestPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const [shareCode, setShareCode] = useState("");
-  const [studentName, setStudentName] = useState("");
-  const [testData, setTestData] = useState<any>(null);
-  const [testStarted, setTestStarted] = useState(false);
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [answers, setAnswers] = useState<AnswerMap>({});
-  const [results, setResults] = useState<ResultMap>({});
-  const [testCompleted, setTestCompleted] = useState(false);
-  const [finalResult, setFinalResult] = useState<any>(null);
-  const [submissionId, setSubmissionId] = useState<string | null>(null);
-  const [startTime, setStartTime] = useState<string | null>(null);
-  const [endTime, setEndTime] = useState<string | null>(null);
-  const [durationMinutes, setDurationMinutes] = useState<number>(0);
-  const [timeRemaining, setTimeRemaining] = useState<number>(0);
+  const initialSessionRef = useRef<StoredSession | null>(loadInitialStoredSession());
+  const initialSession = initialSessionRef.current;
+
+  const [shareCode, setShareCode] = useState(initialSession?.shareCode || "");
+  const [studentName, setStudentName] = useState(initialSession?.studentName || "");
+  const [testData, setTestData] = useState<any>(initialSession?.testData || null);
+  const [testStarted, setTestStarted] = useState(Boolean(initialSession?.testStarted));
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(
+    initialSession?.currentQuestionIndex || 0,
+  );
+  const [answers, setAnswers] = useState<AnswerMap>(initialSession?.answers || {});
+  const [results, setResults] = useState<ResultMap>(initialSession?.results || {});
+  const [testCompleted, setTestCompleted] = useState(Boolean(initialSession?.testCompleted));
+  const [finalResult, setFinalResult] = useState<any>(initialSession?.finalResult || null);
+  const [submissionId, setSubmissionId] = useState<string | null>(
+    initialSession?.submissionId || null,
+  );
+  const [startTime, setStartTime] = useState<string | null>(
+    initialSession?.startTime || null,
+  );
+  const [endTime, setEndTime] = useState<string | null>(
+    initialSession?.endTime || null,
+  );
+  const [durationMinutes, setDurationMinutes] = useState<number>(
+    initialSession?.durationMinutes || 0,
+  );
+  const [timeRemaining, setTimeRemaining] = useState<number>(() => {
+    if (!initialSession?.endTime) return 0;
+    return Math.max(
+      0,
+      Math.ceil((new Date(initialSession.endTime).getTime() - Date.now()) / 1000),
+    );
+  });
   const [isFinalizing, setIsFinalizing] = useState(false);
   const [isLoadingTest, setIsLoadingTest] = useState(false);
   const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
-  const hydratedRef = useRef(false);
   const finalizingRef = useRef(false);
-  const scoreHistorySavedRef = useRef(false);
+  const scoreHistorySavedRef = useRef(Boolean(initialSession?.scoreHistorySaved));
   const latestSessionRef = useRef({
-    submissionId: null as string | null,
-    studentName: "",
-    startTime: null as string | null,
-    endTime: null as string | null,
-    answers: {} as AnswerMap,
-    testData: null as any,
+    submissionId: initialSession?.submissionId || (null as string | null),
+    studentName: initialSession?.studentName || "",
+    startTime: initialSession?.startTime || (null as string | null),
+    endTime: initialSession?.endTime || (null as string | null),
+    answers: (initialSession?.answers || {}) as AnswerMap,
+    testData: initialSession?.testData || (null as any),
   });
 
-  const getStorageKey = (code: string) =>
-    `${STORAGE_PREFIX}:${code || "pending"}`;
   const storageKey = getStorageKey(shareCode);
 
   const currentQuestion = testData?.questions?.[currentQuestionIndex];
@@ -256,23 +334,27 @@ export default function CustomTestPage() {
   };
 
   const persistSession = (patch?: Partial<StoredSession>) => {
-    if (!shareCode) return;
+    const activeShareCode = patch?.shareCode ?? shareCode;
+    const isStarted = patch?.testStarted ?? testStarted;
+    if (!activeShareCode || !isStarted) return;
 
     const session: StoredSession = {
-      shareCode,
+      shareCode: activeShareCode,
       studentName,
       submissionId: submissionId || undefined,
       startTime: startTime || undefined,
       endTime: endTime || undefined,
       durationMinutes,
       testId: testData?.test?.id,
+      testData: testData || undefined,
       currentQuestionIndex,
       answers,
       results,
-      testStarted,
+      testStarted: isStarted,
       testCompleted,
       finalResult,
       scoreHistorySaved: scoreHistorySavedRef.current,
+      updatedAt: Date.now(),
       ...patch,
     };
 
@@ -280,6 +362,7 @@ export default function CustomTestPage() {
       getStorageKey(session.shareCode),
       JSON.stringify(session),
     );
+    localStorage.setItem(ACTIVE_CODE_KEY, session.shareCode);
   };
 
   useEffect(() => {
@@ -302,49 +385,6 @@ export default function CustomTestPage() {
   };
 
   useEffect(() => {
-    if (hydratedRef.current) return;
-
-    const savedEntries: StoredSession[] = [];
-    for (let index = 0; index < localStorage.length; index += 1) {
-      const key = localStorage.key(index);
-      if (!key || !key.startsWith(STORAGE_PREFIX)) continue;
-
-      try {
-        const parsed = JSON.parse(
-          localStorage.getItem(key) || "null",
-        ) as StoredSession | null;
-        if (parsed?.shareCode) {
-          savedEntries.push(parsed);
-        }
-      } catch {
-        // Ignore malformed storage entries.
-      }
-    }
-
-    const savedEntry = savedEntries[0];
-
-    if (!savedEntry) {
-      hydratedRef.current = true;
-      return;
-    }
-
-    hydratedRef.current = true;
-    setShareCode(savedEntry.shareCode);
-    setStudentName(savedEntry.studentName || "");
-    setSubmissionId(savedEntry.submissionId || null);
-    setStartTime(savedEntry.startTime || null);
-    setEndTime(savedEntry.endTime || null);
-    setDurationMinutes(savedEntry.durationMinutes || 0);
-    setCurrentQuestionIndex(savedEntry.currentQuestionIndex || 0);
-    setAnswers(savedEntry.answers || {});
-    setResults(savedEntry.results || {});
-    setTestStarted(!!savedEntry.testStarted);
-    setTestCompleted(!!savedEntry.testCompleted);
-    setFinalResult(savedEntry.finalResult || null);
-    scoreHistorySavedRef.current = !!savedEntry.scoreHistorySaved;
-  }, []);
-
-  useEffect(() => {
     if (!shareCode || testData || !testStarted) return;
 
     let cancelled = false;
@@ -354,8 +394,13 @@ export default function CustomTestPage() {
         if (cancelled) return;
         setTestData(data);
         setDurationMinutes(getTestDurationMinutes(data.test));
+        persistSession({ testData: data, durationMinutes: getTestDurationMinutes(data.test) });
       } catch {
         if (!cancelled) {
+          clearStoredSession(shareCode);
+          setTestStarted(false);
+          setTestData(null);
+          setShareCode("");
           toast({
             variant: "destructive",
             title: t("test_not_found"),
@@ -374,6 +419,7 @@ export default function CustomTestPage() {
     const res = await apiRequest("POST", "/api/custom-test/start", {
       testId,
       studentName: name,
+      studentId: getStoredStudentUserId(),
     });
     return res.json();
   };
@@ -426,33 +472,7 @@ export default function CustomTestPage() {
   };
 
   useEffect(() => {
-    const raw = localStorage.getItem(storageKey);
-    if (!raw || hydratedRef.current) return;
-
-    try {
-      const saved: StoredSession = JSON.parse(raw);
-      hydratedRef.current = true;
-      if (saved.shareCode) {
-        setShareCode(saved.shareCode);
-        setStudentName(saved.studentName || "");
-        setSubmissionId(saved.submissionId || null);
-        setStartTime(saved.startTime || null);
-        setDurationMinutes(saved.durationMinutes || 0);
-        setCurrentQuestionIndex(saved.currentQuestionIndex || 0);
-        setAnswers(saved.answers || {});
-        setResults(saved.results || {});
-        setTestStarted(!!saved.testStarted);
-        setTestCompleted(!!saved.testCompleted);
-        setFinalResult(saved.finalResult || null);
-        scoreHistorySavedRef.current = !!saved.scoreHistorySaved;
-      }
-    } catch {
-      localStorage.removeItem(storageKey);
-    }
-  }, [storageKey]);
-
-  useEffect(() => {
-    if (!shareCode) return;
+    if (!shareCode || !testStarted) return;
     persistSession();
   }, [
     shareCode,
@@ -460,6 +480,7 @@ export default function CustomTestPage() {
     submissionId,
     startTime,
     durationMinutes,
+    testData,
     currentQuestionIndex,
     answers,
     results,
@@ -536,6 +557,7 @@ export default function CustomTestPage() {
           shareCode: normalizedCode,
           studentName: studentName.trim(),
           testId: data.test.id,
+          testData: data,
           submissionId: session.submissionId,
           startTime: resolvedStartTime,
           endTime: resolvedEndTime,
@@ -546,13 +568,27 @@ export default function CustomTestPage() {
           testStarted: true,
           testCompleted: false,
           scoreHistorySaved: false,
+          updatedAt: Date.now(),
         }),
       );
+      localStorage.setItem(ACTIVE_CODE_KEY, normalizedCode);
     } catch (error: any) {
+      let description = error?.message || t("invalid_share_code");
+      if (typeof description === "string" && description.includes("{")) {
+        try {
+          const jsonPart = description.slice(description.indexOf("{"));
+          const parsedErr = JSON.parse(jsonPart);
+          if (parsedErr?.error) description = parsedErr.error;
+        } catch {
+          // Keep original error message
+        }
+      }
       toast({
         variant: "destructive",
-        title: t("test_not_found"),
-        description: error?.message || t("invalid_share_code"),
+        title: description.toLowerCase().includes("already submitted")
+          ? t("error")
+          : t("test_not_found"),
+        description,
       });
     } finally {
       setIsLoadingTest(false);
@@ -578,6 +614,7 @@ export default function CustomTestPage() {
         testId: testData.test.id,
         questionId: currentQuestion.id,
         studentAnswer: answer,
+        submissionId,
       });
       const result = await res.json();
 
@@ -705,13 +742,31 @@ export default function CustomTestPage() {
       return;
     }
 
+    let submittedData: any = null;
+    if (testStarted && !testCompleted && testData?.test?.id) {
+      try {
+        const res = await apiRequest("POST", "/api/custom-test/submit", {
+          submissionId,
+          testId: testData.test.id,
+          studentName,
+          answers,
+          submissionType: "manual",
+          startTime,
+          endTime: new Date().toISOString(),
+        });
+        submittedData = await res.json();
+      } catch (submitErr) {
+        console.warn("Failed to submit partial custom test on exit", submitErr);
+      }
+    }
+
     if (!scoreHistorySavedRef.current) {
-      await saveCurrentAttemptToHistory().catch((error) => {
+      await saveCurrentAttemptToHistory(submittedData || undefined).catch((error) => {
         console.warn("Failed to save custom test history on exit", error);
       });
     }
 
-    localStorage.removeItem(storageKey);
+    clearStoredSession(shareCode);
     setTestStarted(false);
     setTestData(null);
     setShareCode("");
@@ -1139,7 +1194,7 @@ export default function CustomTestPage() {
                   </Button>
                   <Button
                     onClick={() => {
-                      localStorage.removeItem(storageKey);
+                      clearStoredSession(shareCode);
                       window.location.reload();
                     }}
                     className="flex-1 rounded-xl px-4 py-6"

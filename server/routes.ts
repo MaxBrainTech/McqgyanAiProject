@@ -4436,7 +4436,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Start a timed custom test session
   app.post("/api/custom-test/start", async (req, res) => {
     try {
-      const { testId, studentName } = req.body;
+      const { testId, studentName, studentId: bodyStudentId } = req.body;
 
       if (!testId || !studentName?.trim()) {
         return res
@@ -4449,16 +4449,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Test not found" });
       }
 
-      const existingActive = (
-        await storage.getCustomTestSubmissionsByTestId(testId)
-      ).find(
+      const decodedAuth = (req as any).studentAuth || (req as any).authUser;
+      const resolvedStudentId =
+        decodedAuth?.userId ||
+        (typeof bodyStudentId === "string" && bodyStudentId.trim()
+          ? bodyStudentId.trim()
+          : null);
+      const normalizedStudentName = studentName.trim().toLowerCase();
+
+      const allSubmissions =
+        await storage.getCustomTestSubmissionsByTestId(testId);
+
+      const matchesStudent = (submission: any) => {
+        const subStudentId = submission.student_id ?? submission.studentId;
+        if (resolvedStudentId && subStudentId && subStudentId === resolvedStudentId) {
+          return true;
+        }
+        const subName = (
+          submission.student_name ??
+          submission.studentName ??
+          ""
+        )
+          .toString()
+          .trim()
+          .toLowerCase();
+        return subName === normalizedStudentName;
+      };
+
+      const existingCompleted = allSubmissions.find(
         (submission: any) =>
-          submission.student_name === studentName.trim() &&
+          matchesStudent(submission) &&
+          Boolean(
+            submission.end_time ||
+              submission.endTime ||
+              submission.submission_type ||
+              submission.submissionType,
+          ),
+      );
+
+      if (existingCompleted) {
+        return res.status(403).json({
+          error:
+            "You have already submitted this test. Each test code can only be used once per student.",
+          alreadySubmitted: true,
+        });
+      }
+
+      const existingActive = allSubmissions.find(
+        (submission: any) =>
+          matchesStudent(submission) &&
           !submission.end_time &&
           !submission.endTime,
       );
 
       if (existingActive) {
+        if (
+          resolvedStudentId &&
+          !(existingActive.student_id ?? existingActive.studentId)
+        ) {
+          await storage
+            .updateCustomTestSubmission(existingActive.id, {
+              studentId: resolvedStudentId,
+            })
+            .catch(() => {});
+        }
         return res.json({
           submissionId: existingActive.id,
           startTime: existingActive.start_time ?? existingActive.startTime,
@@ -4470,6 +4524,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const submission = await storage.createCustomTestSubmission({
         testId,
         studentName: studentName.trim(),
+        studentId: resolvedStudentId,
         score: 0,
         totalQuestions: test.numQuestions,
         timeTakenSeconds: 0,
@@ -4493,7 +4548,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Submit answer for custom test question
   app.post("/api/custom-test/evaluate", async (req, res) => {
     try {
-      const { testId, questionId, studentAnswer } = req.body;
+      const { testId, questionId, studentAnswer, submissionId } = req.body;
       console.log("[CUSTOM TEST][EVALUATE] payload:", {
         testId,
         questionId,
@@ -4517,6 +4572,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         question,
         studentAnswer,
       );
+
+      if (submissionId && questionId) {
+        try {
+          const existingSub = await storage.getCustomTestSubmission(submissionId);
+          if (existingSub && !(existingSub as any).end_time && !existingSub.endTime) {
+            const currentAnswers = normalizeSubmissionAnswers(existingSub.answers);
+            currentAnswers[questionId.toString()] = (studentAnswer ?? "").toString();
+            await storage.updateCustomTestSubmission(submissionId, {
+              answers: JSON.stringify(currentAnswers),
+            });
+          }
+        } catch (saveErr) {
+          console.warn("[CUSTOM TEST][EVALUATE] Failed to persist partial answer:", saveErr);
+        }
+      }
       console.log("[CUSTOM TEST][EVALUATE] result:", {
         questionId,
         questionType: question.questionType,

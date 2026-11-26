@@ -198,7 +198,81 @@ export default function Header() {
     navigate("/login");
   };
 
+  const isTestInProgress = () => {
+    if (typeof window === "undefined") return false;
+
+    if (location.pathname === "/custom-test") {
+      const activeCode = localStorage.getItem("mcqgyaan_custom_test_active_code");
+      if (!activeCode) return false;
+      try {
+        const raw = localStorage.getItem(`mcqgyaan_custom_test:${activeCode}`);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        return Boolean(parsed?.testStarted && !parsed?.testCompleted);
+      } catch {
+        return false;
+      }
+    }
+
+    if (location.pathname === "/test") {
+      try {
+        const raw = localStorage.getItem("mcqgyaan_active_test_session");
+        if (!raw) return true;
+        const parsed = JSON.parse(raw);
+        return Boolean(!parsed?.showSummary);
+      } catch {
+        return true;
+      }
+    }
+
+    return false;
+  };
+
+  const confirmLeaveActiveTest = () => {
+    if (!isTestInProgress()) return true;
+    const confirmed = window.confirm(t("confirm_exit_test"));
+    if (!confirmed) return false;
+
+    if (location.pathname === "/custom-test") {
+      const activeCode = localStorage.getItem("mcqgyaan_custom_test_active_code");
+      if (activeCode) {
+        try {
+          const raw = localStorage.getItem(`mcqgyaan_custom_test:${activeCode}`);
+          const saved = raw ? JSON.parse(raw) : null;
+          if (saved?.testStarted && !saved?.testCompleted && saved?.testData?.test?.id) {
+            void fetch("/api/custom-test/submit", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              credentials: "include",
+              keepalive: true,
+              body: JSON.stringify({
+                submissionId: saved.submissionId,
+                testId: saved.testData.test.id,
+                studentName: saved.studentName,
+                answers: saved.answers || {},
+                submissionType: "manual",
+                startTime: saved.startTime,
+                endTime: new Date().toISOString(),
+              }),
+            }).catch(() => {});
+          }
+          localStorage.removeItem(`mcqgyaan_custom_test:${activeCode}`);
+        } catch {
+          // Ignore storage parse error on exit
+        }
+        localStorage.removeItem("mcqgyaan_custom_test_active_code");
+      }
+    }
+
+    if (location.pathname === "/test") {
+      localStorage.removeItem("mcqgyaan_active_test_session");
+    }
+
+    return true;
+  };
+
   const handleLogoClick = () => {
+    if (!confirmLeaveActiveTest()) return;
     setIsMenuOpen(false);
     navigate("/");
   };
@@ -243,6 +317,9 @@ export default function Header() {
             <Link
               key={item.to}
               to={item.to}
+              onClick={(e) => {
+                if (!confirmLeaveActiveTest()) e.preventDefault();
+              }}
               className="transition-colors hover:text-primary"
             >
               {item.label}
@@ -279,14 +356,18 @@ export default function Header() {
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
-                    onClick={() => navigate(profileRoute)}
+                    onClick={() => {
+                      if (confirmLeaveActiveTest()) navigate(profileRoute);
+                    }}
                     className="cursor-pointer"
                   >
                     {profileLabel}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
-                    onSelect={handleLogout}
+                    onSelect={() => {
+                      if (confirmLeaveActiveTest()) void handleLogout();
+                    }}
                     className="cursor-pointer"
                   >
                     <LogOut className="h-4 w-4" />
@@ -296,7 +377,12 @@ export default function Header() {
               </DropdownMenu>
             </div>
           ) : (
-            <Link to="/login">
+            <Link
+              to="/login"
+              onClick={(e) => {
+                if (!confirmLeaveActiveTest()) e.preventDefault();
+              }}
+            >
               <Button size="sm">{t("nav_login")}</Button>
             </Link>
           )}
@@ -343,7 +429,13 @@ export default function Header() {
               <Link
                 key={item.to}
                 to={item.to}
-                onClick={() => setIsMenuOpen(false)}
+                onClick={(e) => {
+                  if (!confirmLeaveActiveTest()) {
+                    e.preventDefault();
+                    return;
+                  }
+                  setIsMenuOpen(false);
+                }}
                 className="rounded-lg px-3 py-2 text-sm font-semibold transition-colors hover:bg-muted"
               >
                 {item.label}
@@ -366,7 +458,16 @@ export default function Header() {
                   </div>
                 </div>
 
-                <Link to={profileRoute} onClick={() => setIsMenuOpen(false)}>
+                <Link
+                  to={profileRoute}
+                  onClick={(e) => {
+                    if (!confirmLeaveActiveTest()) {
+                      e.preventDefault();
+                      return;
+                    }
+                    setIsMenuOpen(false);
+                  }}
+                >
                   <Button size="sm" className="w-full justify-center">
                     {profileLabel}
                   </Button>
@@ -375,7 +476,9 @@ export default function Header() {
                 <Button
                   variant="destructive"
                   size="sm"
-                  onClick={handleLogout}
+                  onClick={() => {
+                    if (confirmLeaveActiveTest()) void handleLogout();
+                  }}
                   className="w-full justify-center gap-2"
                 >
                   <LogOut className="h-4 w-4" />
@@ -383,7 +486,16 @@ export default function Header() {
                 </Button>
               </div>
             ) : (
-              <Link to="/login" onClick={() => setIsMenuOpen(false)}>
+              <Link
+                to="/login"
+                onClick={(e) => {
+                  if (!confirmLeaveActiveTest()) {
+                    e.preventDefault();
+                    return;
+                  }
+                  setIsMenuOpen(false);
+                }}
+              >
                 <Button size="sm" className="w-full">
                   {t("nav_login")}
                 </Button>

@@ -740,12 +740,13 @@ async clearTeacherResetToken(
   async createCustomTestSubmission(submission: InsertCustomTestSubmission): Promise<CustomTestSubmission> {
     const result = await pool.query(
       `INSERT INTO custom_test_submissions
-      (test_id,student_name,score,total_questions,time_taken_seconds,submission_type,start_time,end_time,answers)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+      (test_id,student_name,student_id,score,total_questions,time_taken_seconds,submission_type,start_time,end_time,answers)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
       RETURNING *`,
       [
         submission.testId,
         submission.studentName,
+        submission.studentId ?? null,
         submission.score,
         submission.totalQuestions,
         submission.timeTakenSeconds,
@@ -791,6 +792,7 @@ async clearTeacherResetToken(
     const fieldMap: Record<string, string> = {
       testId: "test_id",
       studentName: "student_name",
+      studentId: "student_id",
       totalQuestions: "total_questions",
       timeTakenSeconds: "time_taken_seconds",
       submissionType: "submission_type",
