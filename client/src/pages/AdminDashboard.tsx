@@ -46,6 +46,7 @@ import {
 } from "@/lib/adminApi";
 import AdminAnalytics from "@/pages/AdminAnalytics";
 import AdminGeneratedTests from "@/components/AdminGeneratedTests";
+import AdminPredefinedTopics from "@/components/AdminPredefinedTopics";
 
 const DASHBOARD_QUERY_KEY = ["admin", "dashboard"];
 const TEACHERS_QUERY_KEY = ["admin", "teachers", "all"];
@@ -881,7 +882,7 @@ export default function AdminDashboard() {
 
           <CardContent className="p-6">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-5 rounded-xl border border-slate-200 bg-slate-100 p-1">
+              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 rounded-xl border border-slate-200 bg-slate-100 p-1">
                 <TabsTrigger
                   value="overview"
                   className="rounded-lg py-2 text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs"
@@ -905,6 +906,12 @@ export default function AdminDashboard() {
                   className="rounded-lg py-2 text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs"
                 >
                   Generated Tests
+                </TabsTrigger>
+                <TabsTrigger
+                  value="topics"
+                  className="rounded-lg py-2 text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs"
+                >
+                  Predefined Topics
                 </TabsTrigger>
                 <TabsTrigger
                   value="analytics"
@@ -1009,7 +1016,12 @@ export default function AdminDashboard() {
                 <AdminGeneratedTests />
               </TabsContent>
 
-              {/* Tab 5: Analytics */}
+              {/* Tab 5: Predefined Topics */}
+              <TabsContent value="topics" className="mt-6">
+                <AdminPredefinedTopics />
+              </TabsContent>
+
+              {/* Tab 6: Analytics */}
               <TabsContent value="analytics" className="mt-6">
                 <AdminAnalytics />
               </TabsContent>

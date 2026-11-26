@@ -367,6 +367,25 @@ export async function ensureBaseTables() {
     try {
       await pool.query(`CREATE INDEX IF NOT EXISTS "idx_generated_test_questions_test_id" ON "generated_test_questions" ("generated_test_id");`);
     } catch {}
+
+    // 14. predefined_topics
+    await safeCreateTable(
+      "predefined_topics",
+      `CREATE TABLE IF NOT EXISTS "predefined_topics" (
+        "id" serial PRIMARY KEY NOT NULL,
+        "subject_key" text NOT NULL,
+        "chapter_id" integer NOT NULL,
+        "title_en" text NOT NULL,
+        "title_hi" text NOT NULL,
+        "description_en" text NOT NULL DEFAULT '',
+        "description_hi" text NOT NULL DEFAULT '',
+        "updated_at" timestamp DEFAULT now() NOT NULL,
+        UNIQUE ("subject_key", "chapter_id")
+      );`
+    );
+    try {
+      await pool.query(`CREATE INDEX IF NOT EXISTS "idx_predefined_topics_subject_key" ON "predefined_topics" ("subject_key");`);
+    } catch {}
   })();
 
   return baseTablesPromise;

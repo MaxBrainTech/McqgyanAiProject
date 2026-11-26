@@ -35,6 +35,8 @@ import { generateQuizPdf } from "@/lib/pdfGenerator";
 import TestTimerBar from "@/components/TestTimerBar";
 import { extractClassLevel, saveScoreHistoryAttempt } from "@/lib/scoreHistory";
 import { getClientAppUrl } from "@/lib/appUrl";
+import { authFetch } from "@/lib/authSession";
+import { auth } from "@/pages/firebase";
 
 type ResultMap = Record<string, any>;
 type AnswerMap = Record<string, string>;
@@ -87,7 +89,9 @@ export default function CustomTestPage() {
   const { toast } = useToast();
 
   const [shareCode, setShareCode] = useState("");
-  const [studentName, setStudentName] = useState("");
+  const [studentName, setStudentName] = useState(
+    () => auth.currentUser?.displayName || "",
+  );
   const [testData, setTestData] = useState<any>(null);
   const [testStarted, setTestStarted] = useState(false);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
@@ -294,7 +298,7 @@ export default function CustomTestPage() {
   }, [submissionId, studentName, startTime, endTime, answers, testData]);
 
   const loadTestData = async (code: string) => {
-    const res = await fetch(`/api/custom-test/${code}`);
+    const res = await authFetch(`/api/custom-test/${code}`);
     if (!res.ok) {
       throw new Error("Test not found");
     }

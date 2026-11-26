@@ -73,7 +73,13 @@ export default function Signup() {
 
       setStudentSession(userCredential.user.uid);
       await ensureStudentToken(userCredential.user.uid, userCredential.user.email);
-      navigate("/");
+      const redirectTo = sessionStorage.getItem("postLoginRedirect");
+      if (redirectTo) {
+        sessionStorage.removeItem("postLoginRedirect");
+        navigate(redirectTo, { replace: true });
+      } else {
+        navigate("/");
+      }
     } catch (err: any) {
       console.error("Signup failed:", err);
       setError(t("signup.signupFailed"));
