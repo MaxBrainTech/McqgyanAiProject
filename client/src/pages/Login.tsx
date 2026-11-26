@@ -42,7 +42,13 @@ export default function LoginPage() {
       const userCred = await signInWithEmailAndPassword(auth, email, password);
       setStudentSession(userCred.user.uid);
       await ensureStudentToken(userCred.user.uid, userCred.user.email);
-      navigate("/profile");
+      const redirectTo = sessionStorage.getItem("postLoginRedirect");
+      if (redirectTo) {
+        sessionStorage.removeItem("postLoginRedirect");
+        navigate(redirectTo, { replace: true });
+      } else {
+        navigate("/profile");
+      }
     } catch (err: any) {
       console.error("Student login failed:", err);
       setError(t("loginPage.invalidCredentials"));

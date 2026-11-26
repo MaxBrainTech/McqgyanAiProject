@@ -2687,7 +2687,7 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-1 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {[
                   {
                     label: t("chapter_predefined"),
@@ -2698,15 +2698,15 @@ export default function Home() {
                     iconColor: "text-blue-500",
                     pastel: "bg-[rgb(74_153_255)] dark:bg-[rgb(74_153_255)]",
                   },
-                  // {
-                  //   label: t("chapter_custom"),
-                  //   description: t("chapter_custom_desc"),
-                  //   details: t("chapter_custom_details"),
-                  //   value: "custom",
-                  //   iconBg: "bg-purple-500/10",
-                  //   iconColor: "text-purple-500",
-                  //   pastel: "bg-[rgb(177_118_236)] dark:bg-[rgb(177_118_236)]",
-                  // },
+                  {
+                    label: t("chapter_custom"),
+                    description: t("chapter_custom_desc"),
+                    details: t("chapter_custom_details"),
+                    value: "custom",
+                    iconBg: "bg-purple-500/10",
+                    iconColor: "text-purple-500",
+                    pastel: "bg-[rgb(177_118_236)] dark:bg-[rgb(177_118_236)]",
+                  },
                 ].map((item) => (
                   <Card
                     key={item.value}

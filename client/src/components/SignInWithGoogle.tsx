@@ -130,7 +130,13 @@ export default function SignInWithGoogle({
         user.email ?? t("google.successDesc"),
     });
 
-    navigate("/profile", { replace: true });
+    const redirectTo = sessionStorage.getItem("postLoginRedirect");
+    if (redirectTo) {
+      sessionStorage.removeItem("postLoginRedirect");
+      navigate(redirectTo, { replace: true });
+    } else {
+      navigate("/profile", { replace: true });
+    }
   };
 
   // Check for redirect result on mount (for mobile / redirect logins)
