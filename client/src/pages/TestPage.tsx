@@ -23,6 +23,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { useTranslation } from "react-i18next";
 import { getLocalizedText, getSubjectTestTitle } from "@/lib/quizText";
 import { saveScoreHistoryAttempt, extractClassLevel } from "@/lib/scoreHistory";
+import TestTimerBar from "@/components/TestTimerBar";
+import { auth } from "@/pages/firebase";
 
 const normalizeAnswer = (text?: string) =>
   text
@@ -50,6 +52,8 @@ type StoredTestPageSession = {
   questionReview: any[];
   showSummary: boolean;
   totalQuestions: number;
+  durationMinutes?: number;
+  endTime?: string | null;
   updatedAt: number;
 };
 
@@ -161,10 +165,28 @@ export default function TestPage() {
   const [showEndTestConfirm, setShowEndTestConfirm] = useState(false);
   const [totalQuestions, setTotalQuestions] = useState(
     restoredSession?.totalQuestions ??
-      (isCustomStudentTest ? (config.customQuestions?.length || 0) : 10),
+      (isCustomStudentTest ? (config.customQuestions?.length || 0) : (Number(config.testLength) || 10)),
   );
+  const resolvedDurationMinutes =
+    restoredSession?.durationMinutes ||
+    Number(config.durationMinutes) ||
+    Number(config.testLength) ||
+    totalQuestions ||
+    10;
+  const [durationMinutes, setDurationMinutes] = useState<number>(resolvedDurationMinutes);
+  const [endTime, setEndTime] = useState<string | null>(restoredSession?.endTime ?? null);
   const isLastQuestion = questionNumber >= totalQuestions;
   const { toast } = useToast();
+
+  // Initialize countdown endTime as soon as questions are ready
+  useEffect(() => {
+    if (!config || showSummary || endTime) return;
+    if (customQuestions.length > 0 || currentQuestion) {
+      const mins = Number(config.durationMinutes) || totalQuestions || Number(config.testLength) || 10;
+      setDurationMinutes(mins);
+      setEndTime(new Date(Date.now() + mins * 60 * 1000).toISOString());
+    }
+  }, [config, showSummary, endTime, customQuestions.length, currentQuestion, totalQuestions]);
 
   // Persist active test session to localStorage so refresh restores the exact question
   useEffect(() => {
@@ -192,6 +214,8 @@ export default function TestPage() {
       questionReview,
       showSummary,
       totalQuestions,
+      durationMinutes,
+      endTime,
       updatedAt: Date.now(),
     };
     localStorage.setItem(TEST_SESSION_STORAGE_KEY, JSON.stringify(payload));
@@ -211,7 +235,33 @@ export default function TestPage() {
     questionReview,
     showSummary,
     totalQuestions,
+    durationMinutes,
+    endTime,
   ]);
+
+  useEffect(() => {
+    const isActive =
+      Boolean(config) &&
+      !showSummary &&
+      Boolean(sessionId || customQuestions.length > 0 || currentQuestion);
+    if (!isActive) return;
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+
+    const handleUnload = () => {
+      clearStoredTestPageSession();
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener("unload", handleUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("unload", handleUnload);
+    };
+  }, [config, showSummary, sessionId, customQuestions.length, currentQuestion]);
 
   const normalizeQuestionType = (type?: string, options?: string[]) => {
     const normalized = (type || "").toString().trim().toLowerCase();
@@ -642,8 +692,35 @@ export default function TestPage() {
     );
   }
 
+  const timerBadgeLabel = String(
+    config.scienceCategory || config.subjectLanguage || config.mode || "QUIZ",
+  ).toUpperCase();
+  const timerStudentName =
+    auth.currentUser?.displayName ||
+    auth.currentUser?.email?.split("@")[0] ||
+    "Student";
+  const timerClassLabel = config.class ?? config.classLevel ?? "—";
+
   return (
     <div className="min-h-screen bg-background">
+      {endTime && (
+        <TestTimerBar
+          endTime={endTime}
+          shareCode={timerBadgeLabel}
+          studentName={timerStudentName}
+          classLabel={timerClassLabel}
+          durationMinutes={durationMinutes}
+          onExpire={() => {
+            if (!showSummary) {
+              toast({
+                title: "Time's Up!",
+                description: "Your test time has ended and your attempt has been submitted.",
+              });
+              setShowSummary(true);
+            }
+          }}
+        />
+      )}
       <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6 md:py-8 max-w-4xl">
         <div className="space-y-4 sm:space-y-6">
           <div className="flex items-center justify-between flex-wrap gap-3 sm:gap-4">

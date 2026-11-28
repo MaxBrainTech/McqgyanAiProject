@@ -93,7 +93,7 @@ export default function TestTimerBar({
 
             {/* Avatar */}
             <div className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-blue-600 text-white flex items-center justify-center font-semibold shadow-lg">
-              {studentName[0]}
+              {(studentName || "S").trim().charAt(0).toUpperCase()}
             </div>
 
             <div>

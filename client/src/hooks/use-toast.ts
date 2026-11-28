@@ -139,13 +139,65 @@ function dispatch(action: Action) {
 
 type Toast = Omit<ToasterToast, "id">
 
+function sanitizeToastNode<T>(node: T, isTitle = false): T {
+  if (typeof node !== "string") return node
+
+  let text = node.trim()
+
+  // Extract message if string contains a JSON payload like `403: {"error":"..."}`
+  if (text.includes("{") && text.includes("}")) {
+    const jsonStart = text.indexOf("{")
+    try {
+      const parsed = JSON.parse(text.slice(jsonStart))
+      if (typeof parsed?.message === "string" && parsed.message.trim()) {
+        text = parsed.message.trim()
+      } else if (typeof parsed?.error === "string" && parsed.error.trim()) {
+        text = parsed.error.trim()
+      }
+    } catch {
+      // Ignore JSON parse errors and continue string sanitization
+    }
+  }
+
+  // Remove HTTP status codes like "400:", "403:", "404 -", "Error 500:", etc.
+  text = text
+    .replace(/\b(?:status|code|error)?\s*[:#-]?\s*[45]\d{2}\s*[:\-–—]?\s*/gi, " ")
+    .replace(/\berrors?\b\s*[:\-–—]?\s*/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim()
+
+  if (isTitle && !text) {
+    return "Notice" as unknown as T
+  }
+
+  return text as unknown as T
+}
+
 function toast({ ...props }: Toast) {
   const id = genId()
 
-  const update = (props: ToasterToast) =>
+  const sanitizedTitle =
+    props.title !== undefined ? sanitizeToastNode(props.title, true) : undefined
+  const sanitizedDescription =
+    props.description !== undefined
+      ? sanitizeToastNode(props.description, false)
+      : undefined
+
+  const update = (nextProps: ToasterToast) =>
     dispatch({
       type: "UPDATE_TOAST",
-      toast: { ...props, id },
+      toast: {
+        ...nextProps,
+        title:
+          nextProps.title !== undefined
+            ? sanitizeToastNode(nextProps.title, true)
+            : undefined,
+        description:
+          nextProps.description !== undefined
+            ? sanitizeToastNode(nextProps.description, false)
+            : undefined,
+        id,
+      },
     })
   const dismiss = () => dispatch({ type: "DISMISS_TOAST", toastId: id })
 
@@ -153,6 +205,9 @@ function toast({ ...props }: Toast) {
     type: "ADD_TOAST",
     toast: {
       ...props,
+      title: sanitizedTitle,
+      description: sanitizedDescription,
+      duration: props.duration ?? 15000,
       id,
       open: true,
       onOpenChange: (open) => {

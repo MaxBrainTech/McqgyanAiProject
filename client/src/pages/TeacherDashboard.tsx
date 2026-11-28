@@ -1905,14 +1905,28 @@ export default function TeacherDashboard() {
                                             </p>
                                             <p className="text-[10px] text-slate-400">
                                               Submitted{" "}
-                                              {sub.submitted_at
-                                                ? new Date(
-                                                    sub.submitted_at,
-                                                  ).toLocaleTimeString([], {
-                                                    hour: "2-digit",
-                                                    minute: "2-digit",
-                                                  })
-                                                : "Recently"}
+                                              {(() => {
+                                                const rawDate =
+                                                  sub.end_time ||
+                                                  sub.endTime ||
+                                                  sub.submitted_at ||
+                                                  sub.submittedAt ||
+                                                  sub.created_at ||
+                                                  sub.createdAt;
+                                                if (!rawDate) return "Recently";
+                                                const parsed = new Date(rawDate);
+                                                if (Number.isNaN(parsed.getTime())) {
+                                                  return "Recently";
+                                                }
+                                                return parsed.toLocaleString("en-IN", {
+                                                  day: "2-digit",
+                                                  month: "short",
+                                                  year: "numeric",
+                                                  hour: "2-digit",
+                                                  minute: "2-digit",
+                                                  hour12: true,
+                                                });
+                                              })()}
                                             </p>
                                           </div>
                                         </div>
@@ -2173,6 +2187,24 @@ export default function TeacherDashboard() {
                                 (submission.timeTakenSeconds || 0) % 60,
                               )}{" "}
                               sec
+                              {(() => {
+                                const rawDate =
+                                  submission.endTime ||
+                                  submission.end_time ||
+                                  submission.createdAt ||
+                                  submission.created_at;
+                                if (!rawDate) return null;
+                                const parsed = new Date(rawDate);
+                                if (Number.isNaN(parsed.getTime())) return null;
+                                return ` • Submitted: ${parsed.toLocaleString("en-IN", {
+                                  day: "2-digit",
+                                  month: "short",
+                                  year: "numeric",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                  hour12: true,
+                                })}`;
+                              })()}
                             </p>
                           </div>
                           <Badge variant="secondary" className="font-bold">

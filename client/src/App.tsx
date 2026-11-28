@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import NotFound from "@/pages/NotFound";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -47,9 +48,44 @@ import { AdminRouteGuard } from "@/components/AdminRouteGuard";
 
 // <Route path="/signup" element={<Signup />} />
 
+function isCustomTestActiveInStorage() {
+  if (typeof window === "undefined") return false;
+  const activeCode = localStorage.getItem("mcqgyaan_custom_test_active_code");
+  if (!activeCode) return false;
+  try {
+    const raw = localStorage.getItem(`mcqgyaan_custom_test:${activeCode}`);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    return Boolean(parsed?.testStarted && !parsed?.testCompleted);
+  } catch {
+    return false;
+  }
+}
+
 function AppShell() {
   const location = useLocation();
   const isAdminRoute = location.pathname.startsWith("/admin");
+  const [isCustomTestActive, setIsCustomTestActive] = useState(() =>
+    isCustomTestActiveInStorage(),
+  );
+
+  useEffect(() => {
+    const syncTestState = () => {
+      setIsCustomTestActive(isCustomTestActiveInStorage());
+    };
+    syncTestState();
+    window.addEventListener("mcqgyaan:test-state-change", syncTestState);
+    window.addEventListener("storage", syncTestState);
+    return () => {
+      window.removeEventListener("mcqgyaan:test-state-change", syncTestState);
+      window.removeEventListener("storage", syncTestState);
+    };
+  }, [location.pathname]);
+
+  const hideFooter =
+    isAdminRoute ||
+    location.pathname === "/test" ||
+    (location.pathname === "/custom-test" && isCustomTestActive);
 
   return (
     <div className="min-h-screen flex flex-col overflow-x-hidden bg-background">
@@ -159,7 +195,7 @@ function AppShell() {
         </Routes>
       </main>
 
-      {!isAdminRoute && <Footer />}
+      {!hideFooter && <Footer />}
     </div>
   );
 }

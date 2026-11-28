@@ -475,8 +475,33 @@ export default function CustomTestPage() {
   };
 
   useEffect(() => {
+    window.dispatchEvent(new Event("mcqgyaan:test-state-change"));
+  }, [testStarted, testCompleted]);
+
+  useEffect(() => {
+    if (!testStarted || testCompleted) return;
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+
+    const handleUnload = () => {
+      clearStoredSession(shareCode);
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener("unload", handleUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("unload", handleUnload);
+    };
+  }, [testStarted, testCompleted, shareCode]);
+
+  useEffect(() => {
     if (!shareCode || !testStarted) return;
     persistSession();
+    window.dispatchEvent(new Event("mcqgyaan:test-state-change"));
   }, [
     shareCode,
     studentName,
