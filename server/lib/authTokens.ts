@@ -160,6 +160,97 @@ export function generateAdminToken(email: string): string {
 export const AUTH_COOKIE_NAME = "mcqgyan_auth_token";
 export const ADMIN_COOKIE_NAME = "mcqgyan_admin_token";
 
+const AES_ALGORITHM = "aes-256-gcm";
+const AES_IV_LENGTH = 12; // 96-bit standard IV for GCM
+const AES_AUTH_TAG_LENGTH = 16; // 128-bit GCM auth tag
+const ENCRYPTED_PREFIX = "enc1";
+
+/**
+ * Resolves a 32-byte (256-bit) encryption key from process.env.TOKEN_ENCRYPTION_KEY.
+ * Never exposed to the frontend.
+ */
+function getTokenEncryptionKey(): Buffer {
+  const raw = String(
+    process.env.TOKEN_ENCRYPTION_KEY ||
+      process.env.SESSION_SECRET ||
+      JWT_SECRET,
+  ).trim();
+
+  if (/^[0-9a-fA-F]{64}$/.test(raw)) {
+    return Buffer.from(raw, "hex");
+  }
+
+  return crypto.createHash("sha256").update(raw, "utf8").digest();
+}
+
+/**
+ * Encrypts a signed JWT string using AES-256-GCM with a fresh random 12-byte IV.
+ * Format: enc1.<iv_base64url>.<authTag_base64url>.<ciphertext_base64url>
+ */
+export function encryptToken(jwtToken: string): string {
+  const key = getTokenEncryptionKey();
+  const iv = crypto.randomBytes(AES_IV_LENGTH);
+  const cipher = crypto.createCipheriv(AES_ALGORITHM, key, iv, {
+    authTagLength: AES_AUTH_TAG_LENGTH,
+  });
+
+  const encrypted = Buffer.concat([
+    cipher.update(jwtToken, "utf8"),
+    cipher.final(),
+  ]);
+  const authTag = cipher.getAuthTag();
+
+  return [
+    ENCRYPTED_PREFIX,
+    iv.toString("base64url"),
+    authTag.toString("base64url"),
+    encrypted.toString("base64url"),
+  ].join(".");
+}
+
+/**
+ * Safely decrypts an AES-256-GCM encrypted token string.
+ * Returns null if tampered, malformed, or decryption fails.
+ */
+export function decryptToken(encryptedValue: string | null | undefined): string | null {
+  if (!encryptedValue || typeof encryptedValue !== "string") {
+    return null;
+  }
+
+  const trimmed = encryptedValue.trim();
+  const parts = trimmed.split(".");
+  if (parts.length !== 4 || parts[0] !== ENCRYPTED_PREFIX) {
+    return null;
+  }
+
+  try {
+    const [, ivB64, tagB64, cipherB64] = parts;
+    const iv = Buffer.from(ivB64, "base64url");
+    const authTag = Buffer.from(tagB64, "base64url");
+    const ciphertext = Buffer.from(cipherB64, "base64url");
+
+    if (iv.length !== AES_IV_LENGTH || authTag.length !== AES_AUTH_TAG_LENGTH) {
+      return null;
+    }
+
+    const key = getTokenEncryptionKey();
+    const decipher = crypto.createDecipheriv(AES_ALGORITHM, key, iv, {
+      authTagLength: AES_AUTH_TAG_LENGTH,
+    });
+    decipher.setAuthTag(authTag);
+
+    const decrypted = Buffer.concat([
+      decipher.update(ciphertext),
+      decipher.final(),
+    ]);
+
+    return decrypted.toString("utf8");
+  } catch {
+    // Decryption or authentication tag verification failed
+    return null;
+  }
+}
+
 /**
  * Extracts a specific cookie value from the request's raw Cookie header.
  */
@@ -173,7 +264,21 @@ export function parseCookie(req: Request, name: string): string | null {
 }
 
 /**
- * Sets an HttpOnly, secure authentication cookie on the response.
+ * Reads an HttpOnly cookie and decrypts it via AES-256-GCM if encrypted.
+ */
+export function parseEncryptedCookie(req: Request, name: string): string | null {
+  const rawCookie = parseCookie(req, name);
+  if (!rawCookie) {
+    return null;
+  }
+  if (rawCookie.startsWith(`${ENCRYPTED_PREFIX}.`)) {
+    return decryptToken(rawCookie);
+  }
+  return rawCookie;
+}
+
+/**
+ * Sets an AES-256-GCM encrypted HttpOnly, secure authentication cookie on the response.
  * Cannot be read by client JavaScript, providing full protection against XSS.
  */
 export function setAuthCookie(
@@ -182,7 +287,8 @@ export function setAuthCookie(
   maxAgeSeconds: number = 7 * 24 * 3600 // 7 days default
 ) {
   const isProduction = process.env.NODE_ENV === "production";
-  res.cookie(AUTH_COOKIE_NAME, token, {
+  const encryptedToken = encryptToken(token);
+  res.cookie(AUTH_COOKIE_NAME, encryptedToken, {
     httpOnly: true,
     secure: isProduction,
     sameSite: "lax",
@@ -205,7 +311,7 @@ export function clearAuthCookie(res: Response) {
 }
 
 /**
- * Sets an HttpOnly, secure admin authentication cookie on the response.
+ * Sets an AES-256-GCM encrypted HttpOnly, secure admin authentication cookie on the response.
  */
 export function setAdminCookie(
   res: Response,
@@ -213,7 +319,8 @@ export function setAdminCookie(
   maxAgeSeconds: number = 24 * 3600 // 24 hours
 ) {
   const isProduction = process.env.NODE_ENV === "production";
-  res.cookie(ADMIN_COOKIE_NAME, token, {
+  const encryptedToken = encryptToken(token);
+  res.cookie(ADMIN_COOKIE_NAME, encryptedToken, {
     httpOnly: true,
     secure: isProduction,
     sameSite: "lax",
@@ -236,12 +343,12 @@ export function clearAdminCookie(res: Response) {
 }
 
 /**
- * Extracts the authentication token from HttpOnly Cookie first,
+ * Extracts and decrypts the authentication token from HttpOnly Cookie first,
  * falling back to Bearer Authorization header, custom headers, or query param.
  */
 export function extractAuthToken(req: Request): string | null {
-  // 1. Check HttpOnly Cookie first (Most Secure)
-  const cookieToken = parseCookie(req, AUTH_COOKIE_NAME);
+  // 1. Check Encrypted HttpOnly Cookie first (Most Secure)
+  const cookieToken = parseEncryptedCookie(req, AUTH_COOKIE_NAME);
   if (cookieToken) {
     return cookieToken;
   }
@@ -356,8 +463,8 @@ export function requireStudentAuth(req: Request, res: Response, next: NextFuncti
  * Express middleware to protect Admin endpoints via JWT Token OR Session.
  */
 export function requireAdminAuth(req: Request, res: Response, next: NextFunction) {
-  // 1. Check HttpOnly Admin Cookie first
-  const adminCookie = parseCookie(req, ADMIN_COOKIE_NAME);
+  // 1. Check Encrypted HttpOnly Admin Cookie first
+  const adminCookie = parseEncryptedCookie(req, ADMIN_COOKIE_NAME);
   if (adminCookie) {
     const decoded = verifyToken<AdminTokenPayload>(adminCookie);
     if (decoded && decoded.role === "admin") {
