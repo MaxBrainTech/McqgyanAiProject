@@ -29,6 +29,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "@/lib/queryClient";
 import { authFetch, ensureStudentToken } from "@/lib/authSession";
+import ActivePlanBadge from "@/components/ActivePlanBadge";
 import { useToast } from "@/hooks/use-toast";
 import { getStoredAuthRole } from "@/lib/authSession";
 import { Button } from "@/components/ui/button";
@@ -596,6 +597,7 @@ export default function StudentProfile() {
               </Button>
 
               <div className="flex items-center gap-2">
+                <ActivePlanBadge />
                 <Badge
                   className={
                     profileComplete

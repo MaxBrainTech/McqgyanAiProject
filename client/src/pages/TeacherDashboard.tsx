@@ -41,6 +41,7 @@ import {
 } from "@/lib/authSession";
 import { getTopicValidationMessage } from "@/lib/topicValidation";
 import { getClientAppUrl } from "@/lib/appUrl";
+import ActivePlanBadge from "@/components/ActivePlanBadge";
 import {
   GraduationCap,
   LogOut,
@@ -895,6 +896,7 @@ export default function TeacherDashboard() {
 
           {/* User Profile & Logout */}
           <div className="flex items-center gap-3">
+            <ActivePlanBadge />
             <div className="hidden md:flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 text-xs">
               <div className="h-6 w-6 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs">
                 {(teacherData?.fullName || "T")[0].toUpperCase()}

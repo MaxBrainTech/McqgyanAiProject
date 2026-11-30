@@ -578,5 +578,39 @@ export const deleteAdminTopic = (subjectKey: string, chapterId: number) =>
     },
   );
 
+export type AdminPaymentItem = {
+  id: string;
+  user_role: "student" | "teacher";
+  user_id: string;
+  user_email: string | null;
+  user_name: string | null;
+  plan_id: string;
+  plan_name: string;
+  amount_inr: number;
+  currency: string;
+  razorpay_order_id: string;
+  razorpay_payment_id: string | null;
+  status: "created" | "paid" | "failed";
+  failure_reason: string | null;
+  valid_from: string | null;
+  valid_until: string | null;
+  created_at: string;
+};
+
+export type AdminPaymentsResponse = {
+  stats: {
+    paid_count: number;
+    pending_count: number;
+    failed_count: number;
+    total_revenue_inr: number;
+    pro_count: number;
+    premium_count: number;
+  };
+  payments: AdminPaymentItem[];
+};
+
+export const getAdminPayments = () =>
+  fetchJson<AdminPaymentsResponse>("/api/admin/payments");
+
 
 
