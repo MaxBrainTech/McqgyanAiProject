@@ -6,7 +6,7 @@ import {
   verifyToken,
   setAdminCookie,
   clearAdminCookie,
-  parseCookie,
+  parseEncryptedCookie,
   ADMIN_COOKIE_NAME,
   type AdminTokenPayload,
 } from "./lib/authTokens";
@@ -68,8 +68,8 @@ export const requireAdminSession = (
 ) => {
   const adminReq = req as AdminRequest;
 
-  // 1. Check HttpOnly Admin Cookie first
-  const adminCookie = parseCookie(req, ADMIN_COOKIE_NAME);
+  // 1. Check Encrypted HttpOnly Admin Cookie first
+  const adminCookie = parseEncryptedCookie(req, ADMIN_COOKIE_NAME);
   if (adminCookie) {
     const decoded = verifyToken<AdminTokenPayload>(adminCookie);
     if (decoded && decoded.role === "admin") {
