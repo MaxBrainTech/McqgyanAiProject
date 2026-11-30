@@ -1,0 +1,463 @@
+import crypto from "crypto";
+import type { Express, Request, Response, NextFunction } from "express";
+import Razorpay from "razorpay";
+import pool, { ensureBaseTables } from "./db";
+import {
+  extractAuthToken,
+  verifyToken,
+  type StudentTokenPayload,
+  type TeacherTokenPayload,
+} from "./lib/authTokens";
+import { requireAdminSession } from "./adminAuth";
+
+export interface PlanDefinition {
+  id: "pro" | "premium";
+  name: string;
+  amountInr: number;
+  amountPaise: number;
+  durationDays: number;
+}
+
+export const SUBSCRIPTION_PLANS: Record<"pro" | "premium", PlanDefinition> = {
+  pro: {
+    id: "pro",
+    name: "Pro Plan",
+    amountInr: 99,
+    amountPaise: 99 * 100,
+    durationDays: 30,
+  },
+  premium: {
+    id: "premium",
+    name: "Premium Plan",
+    amountInr: 299,
+    amountPaise: 299 * 100,
+    durationDays: 30,
+  },
+};
+
+interface AuthenticatedUser {
+  role: "student" | "teacher";
+  userId: string;
+  email?: string;
+  name?: string;
+}
+
+const getRazorpayCredentials = () => {
+  const keyId = String(process.env.RAZORPAY_KEY_ID ?? "").trim();
+  const keySecret = String(process.env.RAZORPAY_KEY_SECRET ?? "").trim();
+  return { keyId, keySecret, configured: Boolean(keyId && keySecret) };
+};
+
+const createRazorpayClient = () => {
+  const { keyId, keySecret, configured } = getRazorpayCredentials();
+  if (!configured) {
+    return null;
+  }
+  return new Razorpay({
+    key_id: keyId,
+    key_secret: keySecret,
+  });
+};
+
+/**
+ * Middleware allowing either an authenticated Student OR Teacher (via HttpOnly Cookie or Bearer token).
+ */
+function requireAuthenticatedUser(req: Request, res: Response, next: NextFunction) {
+  const token = extractAuthToken(req);
+  if (!token) {
+    return res.status(401).json({
+      error: "Please login as a student or teacher to continue with payment.",
+    });
+  }
+
+  const decoded = verifyToken<StudentTokenPayload | TeacherTokenPayload>(token);
+  if (!decoded || (decoded.role !== "student" && decoded.role !== "teacher")) {
+    return res.status(401).json({
+      error: "Invalid or expired session. Please login again.",
+    });
+  }
+
+  if (decoded.role === "teacher") {
+    (req as any).authUser = {
+      role: "teacher",
+      userId: String(decoded.id),
+      email: decoded.email,
+      name: decoded.fullName || decoded.username,
+    } satisfies AuthenticatedUser;
+  } else {
+    (req as any).authUser = {
+      role: "student",
+      userId: String(decoded.userId),
+      email: decoded.email,
+    } satisfies AuthenticatedUser;
+  }
+
+  next();
+}
+
+export function registerRazorpayRoutes(app: Express) {
+  // 1. Public payment config check (never exposes key_secret)
+  app.get("/api/payment/config", (_req, res) => {
+    const { keyId, configured } = getRazorpayCredentials();
+    return res.json({
+      configured,
+      keyId: configured ? keyId : null,
+      plans: Object.values(SUBSCRIPTION_PLANS),
+    });
+  });
+
+  // 2. Get current user's active subscription plan & payment history
+  app.get("/api/payment/my-plan", requireAuthenticatedUser, async (req, res) => {
+    try {
+      await ensureBaseTables();
+      const authUser = (req as any).authUser as AuthenticatedUser;
+
+      let plan = "free";
+      let planStatus = "active";
+      let expiresAt: string | null = null;
+      let userName = authUser.name || null;
+      let userEmail = authUser.email || null;
+
+      if (authUser.role === "student") {
+        const profileRes = await pool.query(
+          `SELECT full_name, display_name, email_address, subscription_plan, plan_status, plan_expires_at
+           FROM student_profiles WHERE user_id = $1 LIMIT 1`,
+          [authUser.userId],
+        );
+        const row = profileRes.rows[0];
+        if (row) {
+          plan = row.subscription_plan || "free";
+          planStatus = row.plan_status || "active";
+          expiresAt = row.plan_expires_at ? new Date(row.plan_expires_at).toISOString() : null;
+          userName = row.full_name || row.display_name || userName;
+          userEmail = row.email_address || userEmail;
+        }
+      } else {
+        const teacherRes = await pool.query(
+          `SELECT full_name, email, subscription_plan, plan_status, plan_expires_at
+           FROM teachers WHERE id = $1 LIMIT 1`,
+          [authUser.userId],
+        );
+        const row = teacherRes.rows[0];
+        if (row) {
+          plan = row.subscription_plan || "free";
+          planStatus = row.plan_status || "active";
+          expiresAt = row.plan_expires_at ? new Date(row.plan_expires_at).toISOString() : null;
+          userName = row.full_name || userName;
+          userEmail = row.email || userEmail;
+        }
+      }
+
+      // Check expiration
+      if (plan !== "free" && expiresAt && new Date(expiresAt).getTime() < Date.now()) {
+        plan = "free";
+        planStatus = "expired";
+      }
+
+      const historyRes = await pool.query(
+        `SELECT id, plan_id, plan_name, amount_inr, currency, razorpay_order_id, razorpay_payment_id, status, valid_from, valid_until, created_at
+         FROM payments
+         WHERE user_role = $1 AND user_id = $2
+         ORDER BY created_at DESC
+         LIMIT 20`,
+        [authUser.role, authUser.userId],
+      );
+
+      return res.json({
+        role: authUser.role,
+        userId: authUser.userId,
+        userName,
+        userEmail,
+        plan,
+        planStatus,
+        expiresAt,
+        payments: historyRes.rows,
+      });
+    } catch (error: any) {
+      console.error("[RAZORPAY MY-PLAN ERROR]", error);
+      return res.status(500).json({ error: "Failed to load subscription status" });
+    }
+  });
+
+  // 3. Create Razorpay Order
+  app.post("/api/payment/create-order", requireAuthenticatedUser, async (req, res) => {
+    try {
+      await ensureBaseTables();
+      const authUser = (req as any).authUser as AuthenticatedUser;
+      const planKey = String(req.body?.planId ?? "").trim().toLowerCase() as "pro" | "premium";
+
+      const plan = SUBSCRIPTION_PLANS[planKey];
+      if (!plan) {
+        return res.status(400).json({ error: "Invalid plan selected. Choose 'pro' or 'premium'." });
+      }
+
+      const { keyId, configured } = getRazorpayCredentials();
+      const client = createRazorpayClient();
+      if (!configured || !client) {
+        return res.status(503).json({
+          error: "Razorpay keys are not configured yet. Please add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in .env.",
+        });
+      }
+
+      let resolvedName = authUser.name || "";
+      let resolvedEmail = authUser.email || "";
+
+      if (authUser.role === "student") {
+        const profileRes = await pool.query(
+          `SELECT full_name, display_name, email_address FROM student_profiles WHERE user_id = $1 LIMIT 1`,
+          [authUser.userId],
+        );
+        const row = profileRes.rows[0];
+        if (row) {
+          resolvedName = row.full_name || row.display_name || resolvedName;
+          resolvedEmail = row.email_address || resolvedEmail;
+        }
+      } else {
+        const teacherRes = await pool.query(
+          `SELECT full_name, email FROM teachers WHERE id = $1 LIMIT 1`,
+          [authUser.userId],
+        );
+        const row = teacherRes.rows[0];
+        if (row) {
+          resolvedName = row.full_name || resolvedName;
+          resolvedEmail = row.email || resolvedEmail;
+        }
+      }
+
+      const receipt = `mcq_${authUser.role.slice(0, 3)}_${Date.now()}`.slice(0, 40);
+
+      const order = await client.orders.create({
+        amount: plan.amountPaise,
+        currency: "INR",
+        receipt,
+        notes: {
+          userRole: authUser.role,
+          userId: authUser.userId,
+          planId: plan.id,
+          planName: plan.name,
+        },
+      });
+
+      await pool.query(
+        `INSERT INTO payments (
+          user_role, user_id, user_email, user_name,
+          plan_id, plan_name, amount_inr, amount_paise, currency,
+          razorpay_order_id, status
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'created')`,
+        [
+          authUser.role,
+          authUser.userId,
+          resolvedEmail || null,
+          resolvedName || null,
+          plan.id,
+          plan.name,
+          plan.amountInr,
+          plan.amountPaise,
+          "INR",
+          order.id,
+        ],
+      );
+
+      return res.json({
+        orderId: order.id,
+        amount: plan.amountPaise,
+        amountInr: plan.amountInr,
+        currency: "INR",
+        keyId,
+        plan,
+        prefill: {
+          name: resolvedName || "MCQGyaan User",
+          email: resolvedEmail || "",
+        },
+      });
+    } catch (error: any) {
+      console.error("[RAZORPAY CREATE-ORDER ERROR]", error);
+      return res.status(500).json({
+        error: error?.error?.description || error?.message || "Failed to create Razorpay order",
+      });
+    }
+  });
+
+  // 4. Verify Payment Signature & Activate Plan
+  app.post("/api/payment/verify", requireAuthenticatedUser, async (req, res) => {
+    try {
+      await ensureBaseTables();
+      const authUser = (req as any).authUser as AuthenticatedUser;
+      const razorpayOrderId = String(req.body?.razorpay_order_id ?? "").trim();
+      const razorpayPaymentId = String(req.body?.razorpay_payment_id ?? "").trim();
+      const razorpaySignature = String(req.body?.razorpay_signature ?? "").trim();
+
+      if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+        return res.status(400).json({ error: "Missing Razorpay payment verification parameters" });
+      }
+
+      const { keySecret } = getRazorpayCredentials();
+      if (!keySecret) {
+        return res.status(503).json({ error: "Razorpay secret is not configured on server" });
+      }
+
+      // Look up order & verify ownership
+      const orderRes = await pool.query(
+        `SELECT * FROM payments WHERE razorpay_order_id = $1 LIMIT 1`,
+        [razorpayOrderId],
+      );
+      const paymentRow = orderRes.rows[0];
+      if (!paymentRow) {
+        return res.status(404).json({ error: "Payment order not found" });
+      }
+      if (paymentRow.user_id !== authUser.userId || paymentRow.user_role !== authUser.role) {
+        return res.status(403).json({ error: "Order does not belong to the authenticated user" });
+      }
+
+      // Cryptographic HMAC-SHA256 verification
+      const expectedSignature = crypto
+        .createHmac("sha256", keySecret)
+        .update(`${razorpayOrderId}|${razorpayPaymentId}`)
+        .digest("hex");
+
+      const sigBuf = Buffer.from(razorpaySignature, "utf8");
+      const expectedBuf = Buffer.from(expectedSignature, "utf8");
+      const isValidSignature =
+        sigBuf.length === expectedBuf.length && crypto.timingSafeEqual(sigBuf, expectedBuf);
+
+      if (!isValidSignature) {
+        await pool.query(
+          `UPDATE payments
+           SET status = 'failed', failure_reason = 'Invalid payment signature', updated_at = NOW()
+           WHERE razorpay_order_id = $1`,
+          [razorpayOrderId],
+        );
+        return res.status(400).json({ error: "Payment verification failed: Invalid signature" });
+      }
+
+      const planId = String(paymentRow.plan_id) as "pro" | "premium";
+      const planDef = SUBSCRIPTION_PLANS[planId] || SUBSCRIPTION_PLANS.pro;
+
+      const validFrom = new Date();
+      const validUntil = new Date(validFrom.getTime() + planDef.durationDays * 24 * 60 * 60 * 1000);
+
+      await pool.query(
+        `UPDATE payments
+         SET razorpay_payment_id = $1,
+             razorpay_signature = $2,
+             status = 'paid',
+             valid_from = $3,
+             valid_until = $4,
+             updated_at = NOW()
+         WHERE razorpay_order_id = $5`,
+        [razorpayPaymentId, razorpaySignature, validFrom, validUntil, razorpayOrderId],
+      );
+
+      if (authUser.role === "student") {
+        await pool.query(
+          `INSERT INTO student_profiles (user_id, email_address, full_name, display_name, subscription_plan, plan_status, plan_expires_at)
+           VALUES ($1, $2, $3, $3, $4, 'active', $5)
+           ON CONFLICT (user_id) DO UPDATE SET
+             subscription_plan = EXCLUDED.subscription_plan,
+             plan_status = 'active',
+             plan_expires_at = EXCLUDED.plan_expires_at,
+             updated_at = NOW()`,
+          [
+            authUser.userId,
+            authUser.email || null,
+            authUser.name || "Student",
+            planDef.id,
+            validUntil,
+          ],
+        );
+      } else {
+        await pool.query(
+          `UPDATE teachers
+           SET subscription_plan = $1,
+               plan_status = 'active',
+               plan_expires_at = $2
+           WHERE id = $3`,
+          [planDef.id, validUntil, authUser.userId],
+        );
+      }
+
+      return res.json({
+        success: true,
+        plan: planDef.id,
+        planName: planDef.name,
+        paymentId: razorpayPaymentId,
+        validUntil: validUntil.toISOString(),
+        message: `${planDef.name} activated successfully!`,
+      });
+    } catch (error: any) {
+      console.error("[RAZORPAY VERIFY ERROR]", error);
+      return res.status(500).json({ error: "Failed to verify payment" });
+    }
+  });
+
+  // 5. Mark failed/cancelled checkout attempt
+  app.post("/api/payment/mark-failed", requireAuthenticatedUser, async (req, res) => {
+    try {
+      const authUser = (req as any).authUser as AuthenticatedUser;
+      const razorpayOrderId = String(req.body?.razorpay_order_id ?? "").trim();
+      const reason = String(req.body?.reason ?? "Payment cancelled or failed").trim();
+
+      if (!razorpayOrderId) {
+        return res.status(400).json({ error: "razorpay_order_id is required" });
+      }
+
+      await pool.query(
+        `UPDATE payments
+         SET status = CASE WHEN status = 'paid' THEN 'paid' ELSE 'failed' END,
+             failure_reason = CASE WHEN status = 'paid' THEN failure_reason ELSE $1 END,
+             updated_at = NOW()
+         WHERE razorpay_order_id = $2 AND user_id = $3 AND user_role = $4`,
+        [reason, razorpayOrderId, authUser.userId, authUser.role],
+      );
+
+      return res.json({ success: true });
+    } catch (error: any) {
+      console.error("[RAZORPAY MARK-FAILED ERROR]", error);
+      return res.status(500).json({ error: "Failed to update payment status" });
+    }
+  });
+
+  // 6. Admin Payments & Revenue Overview
+  app.get("/api/admin/payments", requireAdminSession, async (_req, res) => {
+    try {
+      await ensureBaseTables();
+
+      const statsRes = await pool.query(`
+        SELECT
+          COUNT(*) FILTER (WHERE status = 'paid')::int AS paid_count,
+          COUNT(*) FILTER (WHERE status = 'created')::int AS pending_count,
+          COUNT(*) FILTER (WHERE status = 'failed')::int AS failed_count,
+          COALESCE(SUM(amount_inr) FILTER (WHERE status = 'paid'), 0)::int AS total_revenue_inr,
+          COUNT(*) FILTER (WHERE status = 'paid' AND plan_id = 'pro')::int AS pro_count,
+          COUNT(*) FILTER (WHERE status = 'paid' AND plan_id = 'premium')::int AS premium_count
+        FROM payments
+      `);
+
+      const listRes = await pool.query(`
+        SELECT
+          id, user_role, user_id, user_email, user_name,
+          plan_id, plan_name, amount_inr, currency,
+          razorpay_order_id, razorpay_payment_id, status,
+          failure_reason, valid_from, valid_until, created_at
+        FROM payments
+        ORDER BY created_at DESC
+        LIMIT 100
+      `);
+
+      return res.json({
+        stats: statsRes.rows[0] || {
+          paid_count: 0,
+          pending_count: 0,
+          failed_count: 0,
+          total_revenue_inr: 0,
+          pro_count: 0,
+          premium_count: 0,
+        },
+        payments: listRes.rows,
+      });
+    } catch (error: any) {
+      console.error("[ADMIN PAYMENTS ERROR]", error);
+      return res.status(500).json({ error: "Failed to fetch admin payments" });
+    }
+  });
+}

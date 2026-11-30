@@ -47,6 +47,7 @@ import {
 import AdminAnalytics from "@/pages/AdminAnalytics";
 import AdminGeneratedTests from "@/components/AdminGeneratedTests";
 import AdminPredefinedTopics from "@/components/AdminPredefinedTopics";
+import AdminPayments from "@/components/AdminPayments";
 
 const DASHBOARD_QUERY_KEY = ["admin", "dashboard"];
 const TEACHERS_QUERY_KEY = ["admin", "teachers", "all"];
@@ -882,7 +883,7 @@ export default function AdminDashboard() {
 
           <CardContent className="p-6">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 rounded-xl border border-slate-200 bg-slate-100 p-1">
+              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 rounded-xl border border-slate-200 bg-slate-100 p-1">
                 <TabsTrigger
                   value="overview"
                   className="rounded-lg py-2 text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs"
@@ -912,6 +913,12 @@ export default function AdminDashboard() {
                   className="rounded-lg py-2 text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs"
                 >
                   Predefined Topics
+                </TabsTrigger>
+                <TabsTrigger
+                  value="payments"
+                  className="rounded-lg py-2 text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs"
+                >
+                  Payments
                 </TabsTrigger>
                 <TabsTrigger
                   value="analytics"
@@ -1021,7 +1028,12 @@ export default function AdminDashboard() {
                 <AdminPredefinedTopics />
               </TabsContent>
 
-              {/* Tab 6: Analytics */}
+              {/* Tab 6: Payments */}
+              <TabsContent value="payments" className="mt-6">
+                <AdminPayments />
+              </TabsContent>
+
+              {/* Tab 7: Analytics */}
               <TabsContent value="analytics" className="mt-6">
                 <AdminAnalytics />
               </TabsContent>

@@ -386,6 +386,44 @@ export async function ensureBaseTables() {
     try {
       await pool.query(`CREATE INDEX IF NOT EXISTS "idx_predefined_topics_subject_key" ON "predefined_topics" ("subject_key");`);
     } catch {}
+
+    // 15. payments (Razorpay transactions & subscriptions)
+    await safeCreateTable(
+      "payments",
+      `CREATE TABLE IF NOT EXISTS "payments" (
+        "id" varchar PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+        "user_role" text NOT NULL,
+        "user_id" text NOT NULL,
+        "user_email" text,
+        "user_name" text,
+        "plan_id" text NOT NULL,
+        "plan_name" text NOT NULL,
+        "amount_inr" integer NOT NULL,
+        "amount_paise" integer NOT NULL,
+        "currency" text DEFAULT 'INR' NOT NULL,
+        "razorpay_order_id" text NOT NULL UNIQUE,
+        "razorpay_payment_id" text,
+        "razorpay_signature" text,
+        "status" text DEFAULT 'created' NOT NULL,
+        "failure_reason" text,
+        "valid_from" timestamp,
+        "valid_until" timestamp,
+        "created_at" timestamp DEFAULT now() NOT NULL,
+        "updated_at" timestamp DEFAULT now() NOT NULL
+      );`
+    );
+    try {
+      await pool.query(`CREATE INDEX IF NOT EXISTS "idx_payments_user" ON "payments" ("user_role", "user_id");`);
+      await pool.query(`CREATE INDEX IF NOT EXISTS "idx_payments_status" ON "payments" ("status");`);
+    } catch {}
+
+    await safeAddColumn("student_profiles", '"subscription_plan" text DEFAULT \'free\'');
+    await safeAddColumn("student_profiles", '"plan_status" text DEFAULT \'active\'');
+    await safeAddColumn("student_profiles", '"plan_expires_at" timestamp');
+
+    await safeAddColumn("teachers", '"subscription_plan" text DEFAULT \'free\'');
+    await safeAddColumn("teachers", '"plan_status" text DEFAULT \'active\'');
+    await safeAddColumn("teachers", '"plan_expires_at" timestamp');
   })();
 
   return baseTablesPromise;

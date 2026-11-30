@@ -1,16 +1,123 @@
-import { Check, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Crown, Loader2, ShieldCheck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "@/pages/firebase";
+import { useToast } from "@/hooks/use-toast";
+import {
+  ensureStudentToken,
+  getStoredAuthRole,
+  getStoredTeacherId,
+} from "@/lib/authSession";
+import {
+  fetchMySubscriptionPlan,
+  startRazorpayCheckout,
+  type MyPlanResponse,
+} from "@/lib/razorpay";
 
 export default function PricingPage() {
   const navigate = useNavigate();
-
+  const { toast } = useToast();
   const { t } = useTranslation();
+
+  const [myPlan, setMyPlan] = useState<MyPlanResponse | null>(null);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [processingPlan, setProcessingPlan] = useState<"pro" | "premium" | null>(null);
+
+  const loadPlanState = async () => {
+    const role = getStoredAuthRole();
+    const teacherId = getStoredTeacherId();
+    if (role === "teacher" && teacherId) {
+      setIsLoggedIn(true);
+      const data = await fetchMySubscriptionPlan();
+      setMyPlan(data);
+      return;
+    }
+
+    const currentUser = auth.currentUser;
+    if (currentUser) {
+      setIsLoggedIn(true);
+      await ensureStudentToken(currentUser.uid, currentUser.email);
+      const data = await fetchMySubscriptionPlan();
+      setMyPlan(data);
+    }
+  };
+
+  useEffect(() => {
+    loadPlanState();
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      const role = getStoredAuthRole();
+      if (role === "teacher" && getStoredTeacherId()) {
+        setIsLoggedIn(true);
+        const data = await fetchMySubscriptionPlan();
+        setMyPlan(data);
+        return;
+      }
+      if (user) {
+        setIsLoggedIn(true);
+        await ensureStudentToken(user.uid, user.email);
+        const data = await fetchMySubscriptionPlan();
+        setMyPlan(data);
+      } else {
+        setIsLoggedIn(false);
+        setMyPlan(null);
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  const handlePlanSelect = async (planId: "free" | "pro" | "premium") => {
+    if (planId === "free") {
+      navigate("/");
+      return;
+    }
+
+    if (!isLoggedIn) {
+      try {
+        sessionStorage.setItem("postLoginRedirect", "/pricing");
+      } catch {
+        // ignore
+      }
+      toast({
+        title: "Login Required",
+        description: "Please login as a Student or Teacher to upgrade your plan.",
+      });
+      navigate("/login");
+      return;
+    }
+
+    setProcessingPlan(planId);
+    await startRazorpayCheckout({
+      planId,
+      onSuccess: async (res) => {
+        setProcessingPlan(null);
+        toast({
+          title: "Payment Successful!",
+          description: res.message || `${res.planName} is now active!`,
+        });
+        await loadPlanState();
+      },
+      onError: (msg) => {
+        setProcessingPlan(null);
+        toast({
+          variant: "destructive",
+          title: "Payment Failed",
+          description: msg,
+        });
+      },
+      onCancel: () => {
+        setProcessingPlan(null);
+      },
+    });
+  };
 
   const plans = [
     {
+      id: "free" as const,
       name: t("plan_free"),
       price: "0",
       description: t("plan_free_desc"),
@@ -28,6 +135,7 @@ export default function PricingPage() {
       highlighted: false,
     },
     {
+      id: "pro" as const,
       name: t("plan_pro"),
       price: "99",
       period: t("month"),
@@ -46,6 +154,7 @@ export default function PricingPage() {
       highlighted: true,
     },
     {
+      id: "premium" as const,
       name: t("plan_premium"),
       price: "299",
       period: t("month"),
@@ -92,20 +201,37 @@ export default function PricingPage() {
             {t("pricing_desc_after")}
           </p>
 
-        {/* Free Until Badge */}
-        <div className="inline-block bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 border border-green-200 dark:border-green-800 rounded-full px-6 py-3 mb-12">
-          <p className="text-sm font-semibold text-green-700 dark:text-green-400">
-            {t("free_access_notice")}
-          </p>
-        </div>
+        {/* Free Until / Active Plan Badge */}
+        {myPlan && myPlan.plan !== "free" && myPlan.planStatus === "active" ? (
+          <div className="inline-flex flex-wrap items-center justify-center gap-2 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/30 dark:to-indigo-900/30 border border-blue-200 dark:border-blue-800 rounded-full px-6 py-3 mb-12 shadow-sm">
+            <Crown className="h-4 w-4 text-amber-500" />
+            <p className="text-sm font-semibold text-blue-800 dark:text-blue-200">
+              Active Plan: <span className="uppercase">{myPlan.plan}</span>
+              {myPlan.expiresAt
+                ? ` • Valid until ${new Date(myPlan.expiresAt).toLocaleDateString("en-IN", { dateStyle: "medium" })}`
+                : ""}
+            </p>
+          </div>
+        ) : (
+          <div className="inline-block bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 border border-green-200 dark:border-green-800 rounded-full px-6 py-3 mb-12">
+            <p className="text-sm font-semibold text-green-700 dark:text-green-400">
+              {t("free_access_notice")}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Pricing Cards */}
       <div className="container mx-auto px-4 sm:px-6 py-12">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
-          {plans.map((plan) => (
+          {plans.map((plan) => {
+            const isCurrentActive =
+              myPlan?.plan === plan.id && myPlan?.planStatus === "active";
+            const isBusy = processingPlan === plan.id;
+
+            return (
             <Card
-              key={plan.name}
+              key={plan.id}
               className={`flex flex-col h-full transition-all duration-300 ${
                 plan.highlighted
                   ? "md:scale-105 border-2 border-blue-500 shadow-2xl"
@@ -120,7 +246,15 @@ export default function PricingPage() {
 
               <div className="flex-1 p-6 sm:p-8">
                 {/* Plan Name */}
-                <h3 className="text-2xl font-bold mb-2">{plan.name}</h3>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <h3 className="text-2xl font-bold">{plan.name}</h3>
+                  {isCurrentActive && (
+                    <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-100">
+                      <ShieldCheck className="h-3.5 w-3.5 mr-1" />
+                      Active
+                    </Badge>
+                  )}
+                </div>
                 <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
                   {plan.description}
                 </p>
@@ -136,13 +270,14 @@ export default function PricingPage() {
                     )}
                   </div>
                   <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">
-                    {t("free_until_date")}
+                    {plan.id === "free" ? t("free_until_date") : "Instant activation via Razorpay"}
                   </p>
                 </div>
 
                 {/* CTA Button */}
                 <Button
-                  onClick={() => navigate("/")}
+                  onClick={() => handlePlanSelect(plan.id)}
+                  disabled={Boolean(processingPlan) || (plan.id !== "free" && isCurrentActive)}
                   className={`w-full mb-8 ${
                     plan.highlighted
                       ? "bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700"
@@ -150,7 +285,12 @@ export default function PricingPage() {
                   }`}
                   variant={plan.highlighted ? "default" : "outline"}
                 >
-                  {plan.cta}
+                  {isBusy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isCurrentActive && plan.id !== "free"
+                    ? "Current Active Plan"
+                    : isBusy
+                      ? "Opening Razorpay..."
+                      : plan.cta}
                 </Button>
 
                 {/* Features List */}
@@ -176,7 +316,8 @@ export default function PricingPage() {
                 </div>
               </div>
             </Card>
-          ))}
+            );
+          })}
         </div>
 
         {/* Detailed Comparison Table */}

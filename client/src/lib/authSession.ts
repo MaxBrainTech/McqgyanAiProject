@@ -76,6 +76,26 @@ export const clearAuthSession = () => {
   localStorage.removeItem(TEACHER_ID_KEY);
   localStorage.removeItem(AUTH_TOKEN_KEY);
   localStorage.removeItem(STUDENT_USER_ID_KEY);
+  localStorage.removeItem("langbuddy_scores");
+
+  // Clear any user-specific custom test progress and Razorpay checkout keys
+  const keysToRemove: string[] = [];
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i);
+    if (
+      key &&
+      (key.startsWith("mcqgyaan_custom_test") || key.startsWith("rzp_"))
+    ) {
+      keysToRemove.push(key);
+    }
+  }
+  keysToRemove.forEach((key) => localStorage.removeItem(key));
+
+  try {
+    sessionStorage.removeItem("postLoginRedirect");
+  } catch {
+    // ignore
+  }
 
   // Call server to clear HttpOnly Cookie
   fetch("/api/auth/logout", {
