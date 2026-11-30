@@ -461,8 +461,34 @@ export default function TeacherDashboard() {
     return 0;
   };
 
+  const getLatestActivityTime = (item: any) => {
+    const createdTs = getCreatedTime(item);
+    const submissions = Array.isArray(item?.submissions) ? item.submissions : [];
+    let latestSubTs = 0;
+
+    for (const sub of submissions) {
+      const rawDate =
+        sub?.end_time ||
+        sub?.endTime ||
+        sub?.submitted_at ||
+        sub?.submittedAt ||
+        sub?.created_at ||
+        sub?.createdAt;
+      if (rawDate) {
+        const ts = new Date(rawDate).getTime();
+        if (!Number.isNaN(ts) && ts > latestSubTs) {
+          latestSubTs = ts;
+        }
+      }
+    }
+
+    return Math.max(createdTs, latestSubTs);
+  };
+
   const orderedTests = useMemo(() => {
-    return [...tests].sort((a, b) => getCreatedTime(b) - getCreatedTime(a));
+    return [...tests].sort(
+      (a, b) => getLatestActivityTime(b) - getLatestActivityTime(a),
+    );
   }, [tests]);
 
   const filteredTests = useMemo(() => {

@@ -167,7 +167,7 @@ function sanitizeToastNode<T>(node: T, isTitle = false): T {
     .trim()
 
   if (isTitle && !text) {
-    return "Notice" as unknown as T
+    return "Alert" as unknown as T
   }
 
   return text as unknown as T
@@ -177,7 +177,11 @@ function toast({ ...props }: Toast) {
   const id = genId()
 
   const sanitizedTitle =
-    props.title !== undefined ? sanitizeToastNode(props.title, true) : undefined
+    props.title !== undefined
+      ? sanitizeToastNode(props.title, true)
+      : props.variant === "destructive"
+        ? "Alert"
+        : undefined
   const sanitizedDescription =
     props.description !== undefined
       ? sanitizeToastNode(props.description, false)

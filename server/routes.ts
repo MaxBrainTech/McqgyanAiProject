@@ -19,8 +19,10 @@ import {
   verifyAnswer,
   generateTestQuestionsBatch,
   getModelForDifficulty,
+  isReasoningOrFixedTempModel,
 } from "./openai";
 import { generateFromHF } from "./services/huggingface";
+import { saveGeneratedTestOutput } from "./lib/testOutputLogger";
 
 import express, { Router, Request, Response } from "express";
 
@@ -3320,7 +3322,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         numQuestions,
         language,
         testType: testType || "mcq",
-        gptModel: gptModel || "gpt-4o-mini",
+        gptModel: getModelForDifficulty(difficulty, gptModel),
         instructions: instructions || undefined,
         status: "draft",
       });
@@ -3328,6 +3330,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(
         `[CUSTOM TEST] Created test ${test.id} with share code: ${test.shareCode}`,
       );
+      const teacherGenStartTime = Date.now();
 
       // Load past questions from previous tests for these topics to prevent repeats
       const pastTopicQuestions = await getPastQuestionsForTopics(
@@ -3436,7 +3439,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             questionNumber: currentQuestionNumber,
             previousQuestions: previousQuestionsList.slice(-15),
             isMcq: testType === "mcq",
-            gptModel: gptModel || "gpt-4o-mini",
+            gptModel: getModelForDifficulty(difficulty, gptModel),
           });
 
           if (!questionData) {
@@ -3577,6 +3580,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
         `[CUSTOM TEST] Generated ${questions.length}/${numQuestions} questions successfully across ${topics.length} topic(s)`,
       );
 
+      saveGeneratedTestOutput({
+        source: "teacher-custom",
+        testId: test.id,
+        shareCode: test.shareCode,
+        subject,
+        classLevel,
+        difficulty,
+        language,
+        questionCount: questions.length,
+        modelRequested: getModelForDifficulty(difficulty, gptModel),
+        modelUsed: getModelForDifficulty(difficulty, gptModel),
+        generationTimeMs: Date.now() - teacherGenStartTime,
+        input: {
+          title,
+          subject,
+          classLevel,
+          difficulty,
+          syllabus,
+          topics,
+          numQuestions,
+          language,
+          testType,
+        },
+        rawModelOutput: questions,
+        parsedResult: questions,
+      });
+
       // Update test status to published
       await storage.updateCustomTest(test.id, { status: "published" });
 
@@ -3671,7 +3701,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         medium: resolvedTestLanguage,
         testLanguage: resolvedTestLanguage,
         scienceCategory,
-        gptModel: gptModel || "gpt-4o",
+        gptModel: getModelForDifficulty(difficulty, gptModel),
         board: resolvedBoard,
         mode,
         questions: [] as any[],
@@ -3811,9 +3841,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           `);
         } else {
           // 🤖 OpenAI
-          const response = await openai.chat.completions.create({
-            model: testSession.gptModel,
-            temperature: 0.85,
+          const modelForStudentCustom = testSession.gptModel || "gpt-4o";
+          const openaiPayload: any = {
+            model: modelForStudentCustom,
             messages: [
               {
                 role: "user",
@@ -3859,8 +3889,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
         `,
               },
             ],
-          });
+          };
+          if (!isReasoningOrFixedTempModel(modelForStudentCustom)) {
+            openaiPayload.temperature = 0.85;
+          }
+          const customGenStart = Date.now();
+          const response = await openai.chat.completions.create(openaiPayload);
+          const customGenMs = Date.now() - customGenStart;
           raw = response.choices?.[0]?.message?.content ?? undefined;
+          saveGeneratedTestOutput({
+            source: "student-custom",
+            subject,
+            classLevel: resolvedClassLevel,
+            difficulty,
+            language: resolvedTestLanguage,
+            questionCount: requestedCount,
+            modelRequested: modelForStudentCustom,
+            modelUsed: response.model || modelForStudentCustom,
+            generationTimeMs: customGenMs,
+            tokenUsage: {
+              promptTokens: response.usage?.prompt_tokens ?? 0,
+              completionTokens: response.usage?.completion_tokens ?? 0,
+              totalTokens: response.usage?.total_tokens ?? 0,
+            },
+            input: openaiPayload,
+            rawModelOutput: raw,
+            parsedResult: (() => {
+              try {
+                return JSON.parse((raw || "").replace(/```json/g, "").replace(/```/g, "").trim());
+              } catch {
+                return null;
+              }
+            })(),
+          });
         }
         if (!raw) throw new Error("Empty AI response");
 
@@ -4857,7 +4918,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             difficulty: safeDifficulty,
             chapterTitle: chapterTitle || req.body?.topic,
             testLength: Number(testLength) || 10,
-            gptModel: process.env.OPENAI_QUESTION_MODEL || req.body?.gptModel || "gpt-6.1-sol",
+            gptModel: getModelForDifficulty(safeDifficulty, req.body?.gptModel),
           });
 
           batchQuestions = Array.isArray(batchResult) ? batchResult : (batchResult?.questions || []);
@@ -4865,7 +4926,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const completionTokens = batchResult?.completionTokens || 0;
           const totalTokens = batchResult?.totalTokens || (promptTokens + completionTokens);
           const generationTimeMs = batchResult?.generationTimeMs || 0;
-          const modelUsed = batchResult?.modelUsed || process.env.OPENAI_QUESTION_MODEL || (req.body?.gptModel || "gpt-6.1-sol");
+          const modelUsed = batchResult?.modelUsed || getModelForDifficulty(safeDifficulty, req.body?.gptModel);
 
           if (batchQuestions.length > 0) {
             await storage.updateTestSession(session.id, {
@@ -4937,7 +4998,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           completionTokens: batchResult?.completionTokens || 0,
           totalTokens: batchResult?.totalTokens || 0,
           generationTimeMs: batchResult?.generationTimeMs || 0,
-          modelUsed: batchResult?.modelUsed || (req.body?.gptModel || "gpt-6.1-sol"),
+          modelUsed: batchResult?.modelUsed || getModelForDifficulty(safeDifficulty, req.body?.gptModel),
         });
       } catch (error) {
         console.error("Error starting test:", error);

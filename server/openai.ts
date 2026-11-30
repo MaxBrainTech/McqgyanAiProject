@@ -2,6 +2,7 @@ import dotenv from "dotenv";
 dotenv.config({ override: true });
 import OpenAI from "openai";
 import { generateFromHF } from "./services/huggingface";
+import { saveGeneratedTestOutput } from "./lib/testOutputLogger";
 // import { GPT_MODELS } from "./gptModels";
 
 
@@ -85,6 +86,7 @@ export function cosineSimilarity(vecA: number[], vecB: number[]): number {
 export const GPT_MODELS = {
 
   // 🧠 Recommended New Model
+  GPT_6_1_TERRA: "gpt-6.1-terra",
   GPT_6_1_SOL: "gpt-6.1-sol",
 
   // 🔥 my Fine-Tuned Model
@@ -112,12 +114,12 @@ export const GPT_MODELS = {
 
 export function getModelForDifficulty(difficulty?: string, explicitModel?: string): string {
   // If user or caller explicitly requested a specific model (other than default placeholders)
-  if (explicitModel && explicitModel !== "default" && explicitModel !== "gpt-6.1-sol" && explicitModel !== "gpt-4o" && explicitModel !== "gpt-4o-mini") {
+  if (explicitModel && explicitModel !== "default" && explicitModel !== "gpt-6.1-sol" && explicitModel !== "gpt-6.1-terra" && explicitModel !== "gpt-4o" && explicitModel !== "gpt-4o-mini") {
     return explicitModel;
   }
   const diff = (difficulty || "medium").toString().trim().toLowerCase();
   if (diff === "hard") {
-    return process.env.OPENAI_HARD_MODEL || process.env.OPENAI_QUESTION_MODEL || "gpt-6.1-sol";
+    return process.env.OPENAI_HARD_MODEL || process.env.OPENAI_QUESTION_MODEL || "gpt-6.1-terra";
   }
   // For 'easy' and 'medium', use fast gpt-4o (~25-35s)
   return process.env.OPENAI_EASY_MEDIUM_MODEL || "gpt-4o";
@@ -138,7 +140,7 @@ export function isReasoningOrFixedTempModel(model: string): boolean {
 // });
 
 // Current model in use - Change this to switch models globally  
-const CURRENT_MODEL = process.env.OPENAI_QUESTION_MODEL || "gpt-6.1-sol";
+const CURRENT_MODEL = process.env.OPENAI_QUESTION_MODEL || "gpt-6.1-terra";
 
 // CBSE Blueprint Metadata - Defines age-appropriate expectations for each class level
 const CBSE_CLASS_GUIDELINES = {
@@ -1898,6 +1900,31 @@ Return ONLY a valid JSON object in this exact format:
       correctAnswer: finalAns,
       questionType: "mcq",
     };
+  });
+
+  saveGeneratedTestOutput({
+    source: "student-batch",
+    subject: subjectName,
+    classLevel,
+    difficulty,
+    language: languageCode,
+    questionCount: mappedQuestions.length,
+    modelRequested: SAFE_MODEL,
+    modelUsed: response.model || SAFE_MODEL,
+    generationTimeMs,
+    tokenUsage: {
+      promptTokens,
+      completionTokens,
+      totalTokens,
+    },
+    input: {
+      model: requestConfig.model,
+      max_completion_tokens: requestConfig.max_completion_tokens,
+      temperature: requestConfig.temperature ?? null,
+      prompt,
+    },
+    rawModelOutput: content,
+    parsedResult: mappedQuestions,
   });
 
   return {
