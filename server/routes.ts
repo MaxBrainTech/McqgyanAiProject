@@ -23,6 +23,10 @@ import {
 } from "./openai";
 import { generateFromHF } from "./services/huggingface";
 import { saveGeneratedTestOutput } from "./lib/testOutputLogger";
+import {
+  validateCurriculumSelection,
+  type CurriculumSelection,
+} from "@shared/curriculum";
 
 import express, { Router, Request, Response } from "express";
 
@@ -4813,7 +4817,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
           chapterId,
           testLength,
           testType,
+          curriculumSelection,
+          syllabus,
+          supplementarySyllabusNotes,
         } = req.body;
+
+        let validatedCurriculumSelection: CurriculumSelection | null = null;
+        if (curriculumSelection !== undefined && curriculumSelection !== null) {
+          const validation = validateCurriculumSelection(curriculumSelection);
+          if (!validation.valid) {
+            return res.status(400).json({ error: validation.error });
+          }
+          validatedCurriculumSelection = validation.data;
+        }
 
         const resolvedClassLevel = Number(classLevel ?? legacyClass);
         const safeClassLevel =
@@ -4919,6 +4935,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             chapterTitle: chapterTitle || req.body?.topic,
             testLength: Number(testLength) || 10,
             gptModel: getModelForDifficulty(safeDifficulty, req.body?.gptModel),
+            curriculumSelection: validatedCurriculumSelection,
+            supplementarySyllabusNotes: supplementarySyllabusNotes ?? syllabus ?? null,
           });
 
           batchQuestions = Array.isArray(batchResult) ? batchResult : (batchResult?.questions || []);

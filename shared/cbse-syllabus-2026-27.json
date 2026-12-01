@@ -1,0 +1,3560 @@
+{
+  "title": "CBSE Syllabus — Classes 6 to 10 (Chapter-wise with Sub-headings)",
+  "board": "Central Board of Secondary Education (CBSE)",
+  "academic_session": "2026-27",
+  "compiled_on": "2026-11-27",
+  "curricular_framework": "NEP 2020 and NCF-SE 2023",
+  "textbook_publisher": "NCERT",
+  "official_sources": [
+    "https://cbseacademic.nic.in (Curriculum 2026-27)",
+    "https://ncert.nic.in/textbook.php"
+  ],
+  "notes": [
+    "Chapter titles and order follow the NCERT textbooks prescribed for 2026-27.",
+    "Classes 6-8 use the new NCF-aligned books (Ganita Prakash, Curiosity, Exploring Society, Poorvi, Malhar). Class 9 moved to new books in 2026-27 (Ganita Manjari, Exploration, Understanding Society, Kaveri, Ganga). Class 10 continues with the rationalised older books.",
+    "Where a book has Part 1 and Part 2 with separately numbered chapters, this file numbers chapters continuously and records the part in the 'part' field.",
+    "Subtopics summarise the main concepts of each chapter for planning; they are not verbatim NCERT section headings. For Class 9 new books, subtopics are indicative.",
+    "The third language (e.g., Sanskrit - Deepakam / Sharda), Art Education, Physical Education, Vocational/Skill subjects and Computational Thinking/AI are not detailed here.",
+    "Unit weightages for Class 10 follow the recent CBSE pattern; verify against the current curriculum PDF before setting papers."
+  ],
+  "classes": [
+    {
+      "class": 6,
+      "stage": "Middle Stage (NCF-SE 2023)",
+      "textbook_status": "New NCERT textbooks (introduced 2024-25)",
+      "subjects": [
+        {
+          "subject": "Mathematics",
+          "textbook": "Ganita Prakash",
+          "structure": "1 book, 10 chapters",
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "Patterns in Mathematics",
+              "subtopics": [
+                "What is mathematics",
+                "Number sequences: counting, odd, even, triangular, square and cube numbers",
+                "Visualising number sequences",
+                "Relations among number sequences",
+                "Patterns in shapes and their relation to numbers"
+              ]
+            },
+            {
+              "chapter_no": 2,
+              "title": "Lines and Angles",
+              "subtopics": [
+                "Point, line segment, line and ray",
+                "Angles and their naming",
+                "Comparing angles",
+                "Measuring angles in degrees; using a protractor",
+                "Types of angles: acute, right, obtuse, straight, reflex"
+              ]
+            },
+            {
+              "chapter_no": 3,
+              "title": "Number Play",
+              "subtopics": [
+                "Numbers that tell us things",
+                "Supercells",
+                "Patterns of numbers on the number line",
+                "Playing with digits; palindromic patterns",
+                "Kaprekar's magic number (6174)",
+                "Clock and calendar numbers",
+                "Collatz conjecture",
+                "Simple estimation",
+                "Games and winning strategies"
+              ]
+            },
+            {
+              "chapter_no": 4,
+              "title": "Data Handling and Presentation",
+              "subtopics": [
+                "Collecting and organising data",
+                "Tally marks",
+                "Pictographs",
+                "Bar graphs and choosing a scale",
+                "Reading infographics"
+              ]
+            },
+            {
+              "chapter_no": 5,
+              "title": "Prime Time",
+              "subtopics": [
+                "Common multiples and common factors",
+                "Prime and composite numbers",
+                "Sieve of Eratosthenes",
+                "Co-prime numbers",
+                "Prime factorisation",
+                "Divisibility tests (2, 4, 5, 8, 10)"
+              ]
+            },
+            {
+              "chapter_no": 6,
+              "title": "Perimeter and Area",
+              "subtopics": [
+                "Perimeter of rectangle, square and regular polygons",
+                "Area of rectangle and square",
+                "Area on a grid (counting squares)",
+                "Area of a triangle",
+                "Shapes with same area or same perimeter"
+              ]
+            },
+            {
+              "chapter_no": 7,
+              "title": "Fractions",
+              "subtopics": [
+                "Fractional units and equal shares",
+                "Fractions on the number line",
+                "Mixed fractions",
+                "Equivalent fractions and simplest form",
+                "Comparing fractions",
+                "Addition and subtraction of fractions",
+                "Brahmagupta's method; history of fractions in India"
+              ]
+            },
+            {
+              "chapter_no": 8,
+              "title": "Playing with Constructions",
+              "subtopics": [
+                "Artwork with circles using a compass",
+                "Constructing squares and rectangles",
+                "Properties of diagonals of a rectangle",
+                "Points equidistant from two given points"
+              ]
+            },
+            {
+              "chapter_no": 9,
+              "title": "Symmetry",
+              "subtopics": [
+                "Line of symmetry",
+                "Figures with multiple lines of symmetry",
+                "Rotational symmetry",
+                "Angle and order of rotational symmetry",
+                "Symmetry in Indian art (rangoli, kolam)"
+              ]
+            },
+            {
+              "chapter_no": 10,
+              "title": "The Other Side of Zero",
+              "subtopics": [
+                "Negative numbers in daily life (temperature, lifts, sea level)",
+                "Integers on the number line",
+                "Addition and subtraction of integers",
+                "Token model for integers",
+                "Historical note: Brahmagupta's rules for zero and negatives"
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "Science",
+          "textbook": "Curiosity",
+          "structure": "1 book, 12 chapters",
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "The Wonderful World of Science",
+              "subtopics": [
+                "Science as a way of thinking",
+                "Curiosity, observation and questioning",
+                "Steps of scientific inquiry",
+                "Science in everyday life"
+              ]
+            },
+            {
+              "chapter_no": 2,
+              "title": "Diversity in the Living World",
+              "subtopics": [
+                "Diversity of plants: herbs, shrubs, trees, climbers, creepers",
+                "Leaf venation and root types (tap, fibrous)",
+                "Grouping plants and animals",
+                "Habitats and adaptations (desert, mountain, aquatic)",
+                "Biodiversity and its conservation"
+              ]
+            },
+            {
+              "chapter_no": 3,
+              "title": "Mindful Eating: A Path to a Healthy Body",
+              "subtopics": [
+                "Diversity of food across India",
+                "Components of food: carbohydrates, proteins, fats, vitamins, minerals, dietary fibre, water",
+                "Tests for starch, protein and fat",
+                "Balanced diet and millets",
+                "Deficiency diseases",
+                "Healthy eating habits"
+              ]
+            },
+            {
+              "chapter_no": 4,
+              "title": "Exploring Magnets",
+              "subtopics": [
+                "Magnetic and non-magnetic materials",
+                "Poles of a magnet",
+                "Magnetic compass and finding directions",
+                "Attraction and repulsion",
+                "Making a magnet; care of magnets"
+              ]
+            },
+            {
+              "chapter_no": 5,
+              "title": "Measurement of Length and Motion",
+              "subtopics": [
+                "History of measurement (hand span, cubit)",
+                "Standard units and the SI system",
+                "Correct way of measuring length",
+                "Measuring curved lines",
+                "Types of motion: linear, circular, oscillatory/periodic"
+              ]
+            },
+            {
+              "chapter_no": 6,
+              "title": "Materials Around Us",
+              "subtopics": [
+                "Objects and the materials they are made of",
+                "Properties: appearance, hardness, solubility, transparency, floating/sinking",
+                "Grouping materials based on properties"
+              ]
+            },
+            {
+              "chapter_no": 7,
+              "title": "Temperature and its Measurement",
+              "subtopics": [
+                "Hot and cold; concept of temperature",
+                "Clinical and laboratory thermometers",
+                "Celsius scale",
+                "Digital thermometers",
+                "Precautions while measuring temperature"
+              ]
+            },
+            {
+              "chapter_no": 8,
+              "title": "A Journey through States of Water",
+              "subtopics": [
+                "Solid, liquid and gaseous states of water",
+                "Evaporation and condensation",
+                "Melting and freezing",
+                "Factors affecting evaporation",
+                "Cooling effect of evaporation"
+              ]
+            },
+            {
+              "chapter_no": 9,
+              "title": "Methods of Separation in Everyday Life",
+              "subtopics": [
+                "Need for separation",
+                "Handpicking, threshing, winnowing, sieving",
+                "Sedimentation, decantation, filtration",
+                "Evaporation and churning",
+                "Magnetic separation"
+              ]
+            },
+            {
+              "chapter_no": 10,
+              "title": "Living Creatures: Exploring their Characteristics",
+              "subtopics": [
+                "Characteristics of living beings: growth, movement, respiration, response, excretion, reproduction",
+                "Conditions for seed germination",
+                "Life cycles (plants, frog, mosquito)",
+                "Living and non-living"
+              ]
+            },
+            {
+              "chapter_no": 11,
+              "title": "Nature's Treasures",
+              "subtopics": [
+                "Air, water, sunlight, soil, forests, minerals and fossil fuels as resources",
+                "Renewable and non-renewable resources",
+                "Sustainable use and conservation"
+              ]
+            },
+            {
+              "chapter_no": 12,
+              "title": "Beyond Earth",
+              "subtopics": [
+                "Stars and constellations (Ursa Major, Orion, Pole Star)",
+                "The Solar System: Sun, planets and moons",
+                "Asteroids and comets",
+                "Space exploration and ISRO missions"
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "Social Science",
+          "textbook": "Exploring Society: India and Beyond",
+          "structure": "1 book, 14 chapters in 5 themes",
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "Locating Places on the Earth",
+              "theme": "A. India and the World: Land and the People",
+              "subtopics": [
+                "Types of maps: sketch, physical, political, thematic",
+                "Map components: distance (scale), direction, symbols",
+                "Globe; latitudes and longitudes",
+                "Prime Meridian and time zones",
+                "Indian Standard Time"
+              ]
+            },
+            {
+              "chapter_no": 2,
+              "title": "Oceans and Continents",
+              "theme": "A. India and the World: Land and the People",
+              "subtopics": [
+                "Distribution of land and water",
+                "Major oceans",
+                "The continents and their features"
+              ]
+            },
+            {
+              "chapter_no": 3,
+              "title": "Landforms and Life",
+              "theme": "A. India and the World: Land and the People",
+              "subtopics": [
+                "Mountains, plateaus and plains",
+                "Deserts and islands",
+                "How landforms shape human life and culture"
+              ]
+            },
+            {
+              "chapter_no": 4,
+              "title": "Timeline and Sources of History",
+              "theme": "B. Tapestry of the Past",
+              "subtopics": [
+                "What is history",
+                "Timelines; BCE and CE",
+                "Archaeological, literary and oral sources",
+                "Work of archaeologists",
+                "Early humans"
+              ]
+            },
+            {
+              "chapter_no": 5,
+              "title": "India, That Is Bharat",
+              "theme": "B. Tapestry of the Past",
+              "subtopics": [
+                "Names of India: Bharata, Jambudvipa, Hindustan, India",
+                "References in ancient Indian texts",
+                "Accounts of foreign travellers"
+              ]
+            },
+            {
+              "chapter_no": 6,
+              "title": "The Beginnings of Indian Civilisation",
+              "theme": "B. Tapestry of the Past",
+              "subtopics": [
+                "Harappan (Sindhu-Sarasvati) civilisation",
+                "Town planning and drainage",
+                "Major sites: Harappa, Mohenjo-daro, Dholavira, Lothal, Rakhigarhi",
+                "Crafts, trade and daily life",
+                "Decline of the civilisation"
+              ]
+            },
+            {
+              "chapter_no": 7,
+              "title": "India's Cultural Roots",
+              "theme": "C. Our Cultural Heritage and Knowledge Traditions",
+              "subtopics": [
+                "Vedas and Vedic culture",
+                "Upanishads and schools of thought",
+                "Buddhism and Jainism",
+                "Tribal and folk traditions"
+              ]
+            },
+            {
+              "chapter_no": 8,
+              "title": "Unity in Diversity, or 'Many in the One'",
+              "theme": "C. Our Cultural Heritage and Knowledge Traditions",
+              "subtopics": [
+                "Diversity in food, dress, language and festivals",
+                "Shared values and epics across regions",
+                "Unity within diversity"
+              ]
+            },
+            {
+              "chapter_no": 9,
+              "title": "Family and Community",
+              "theme": "D. Governance and Democracy",
+              "subtopics": [
+                "Family as a social unit",
+                "Roles and responsibilities",
+                "Community and interdependence"
+              ]
+            },
+            {
+              "chapter_no": 10,
+              "title": "Grassroots Democracy — Part 1: Governance",
+              "theme": "D. Governance and Democracy",
+              "subtopics": [
+                "Meaning of government",
+                "Levels of government",
+                "Legislature, executive and judiciary",
+                "Separation of powers; democracy"
+              ]
+            },
+            {
+              "chapter_no": 11,
+              "title": "Grassroots Democracy — Part 2: Local Government in Rural Areas",
+              "theme": "D. Governance and Democracy",
+              "subtopics": [
+                "Panchayati Raj system",
+                "Gram Sabha and Gram Panchayat",
+                "Panchayat Samiti and Zila Parishad"
+              ]
+            },
+            {
+              "chapter_no": 12,
+              "title": "Grassroots Democracy — Part 3: Local Government in Urban Areas",
+              "theme": "D. Governance and Democracy",
+              "subtopics": [
+                "Municipal corporations and councils",
+                "Ward committees",
+                "Urban civic services"
+              ]
+            },
+            {
+              "chapter_no": 13,
+              "title": "The Value of Work",
+              "theme": "E. Economic Life Around Us",
+              "subtopics": [
+                "Economic and non-economic activities",
+                "Value of work; paid and unpaid work",
+                "Work and community"
+              ]
+            },
+            {
+              "chapter_no": 14,
+              "title": "Economic Activities Around Us",
+              "theme": "E. Economic Life Around Us",
+              "subtopics": [
+                "Primary, secondary and tertiary sectors",
+                "Interdependence of sectors"
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "English",
+          "textbook": "Poorvi",
+          "structure": "5 thematic units (story, poem and non-fiction pieces in each unit)",
+          "language_skills": {
+            "reading": [
+              "Reading comprehension (seen and unseen passages)",
+              "Inference and critical reflection",
+              "Vocabulary in context"
+            ],
+            "grammar": [
+              "Nouns, pronouns, adjectives, adverbs",
+              "Tenses and verb forms",
+              "Prepositions and conjunctions",
+              "Subject-verb agreement",
+              "Active and passive voice",
+              "Direct and reported speech",
+              "Punctuation and sentence types"
+            ],
+            "writing": [
+              "Paragraph and descriptive writing",
+              "Notice and message writing",
+              "Informal and formal letters",
+              "Diary entry",
+              "Story writing",
+              "Email writing"
+            ],
+            "speaking_listening": [
+              "Recitation",
+              "Role play",
+              "Group discussion",
+              "Listening comprehension"
+            ]
+          },
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "A Bottle of Dew",
+              "unit": "1. Language and Literature"
+            },
+            {
+              "chapter_no": 2,
+              "title": "The Raven and the Fox",
+              "unit": "1. Language and Literature"
+            },
+            {
+              "chapter_no": 3,
+              "title": "Rama to the Rescue",
+              "unit": "1. Language and Literature"
+            },
+            {
+              "chapter_no": 4,
+              "title": "The Unlikely Best Friends",
+              "unit": "2. Friendship"
+            },
+            {
+              "chapter_no": 5,
+              "title": "A Friend's Prayer",
+              "unit": "2. Friendship"
+            },
+            {
+              "chapter_no": 6,
+              "title": "The Chair",
+              "unit": "2. Friendship"
+            },
+            {
+              "chapter_no": 7,
+              "title": "Neem Baba",
+              "unit": "3. Nurturing Nature"
+            },
+            {
+              "chapter_no": 8,
+              "title": "What a Bird Thought",
+              "unit": "3. Nurturing Nature"
+            },
+            {
+              "chapter_no": 9,
+              "title": "Spices that Heal Us",
+              "unit": "3. Nurturing Nature"
+            },
+            {
+              "chapter_no": 10,
+              "title": "Change of Heart",
+              "unit": "4. Sports and Wellness"
+            },
+            {
+              "chapter_no": 11,
+              "title": "The Winner",
+              "unit": "4. Sports and Wellness"
+            },
+            {
+              "chapter_no": 12,
+              "title": "Yoga — A Way of Life",
+              "unit": "4. Sports and Wellness"
+            },
+            {
+              "chapter_no": 13,
+              "title": "Hamara Bharat — Incredible India!",
+              "unit": "5. Culture and Tradition"
+            },
+            {
+              "chapter_no": 14,
+              "title": "The Kites",
+              "unit": "5. Culture and Tradition"
+            },
+            {
+              "chapter_no": 15,
+              "title": "Ila Sachani: Embroidering Dreams with her Feet",
+              "unit": "5. Culture and Tradition"
+            },
+            {
+              "chapter_no": 16,
+              "title": "National War Memorial",
+              "unit": "5. Culture and Tradition"
+            }
+          ]
+        },
+        {
+          "subject": "Hindi",
+          "textbook": "मल्हार (Malhar)",
+          "structure": "13 पाठ (गद्य एवं पद्य)",
+          "language_skills": {
+            "व्याकरण": [
+              "वर्ण-विचार",
+              "संज्ञा, सर्वनाम, विशेषण",
+              "क्रिया और काल",
+              "लिंग, वचन, कारक",
+              "उपसर्ग-प्रत्यय",
+              "संधि और समास (प्रारंभिक)",
+              "पर्यायवाची, विलोम, अनेकार्थी शब्द",
+              "मुहावरे और लोकोक्तियाँ",
+              "वाक्य-शुद्धि"
+            ],
+            "लेखन": [
+              "अनुच्छेद लेखन",
+              "पत्र लेखन (औपचारिक/अनौपचारिक)",
+              "सूचना एवं संदेश लेखन",
+              "कहानी लेखन",
+              "संवाद लेखन",
+              "चित्र-वर्णन"
+            ],
+            "पठन": [
+              "अपठित गद्यांश",
+              "अपठित काव्यांश"
+            ]
+          },
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "मातृभूमि",
+              "genre": "कविता"
+            },
+            {
+              "chapter_no": 2,
+              "title": "गोल",
+              "genre": "संस्मरण"
+            },
+            {
+              "chapter_no": 3,
+              "title": "पहली बूँद",
+              "genre": "कविता"
+            },
+            {
+              "chapter_no": 4,
+              "title": "हार की जीत",
+              "genre": "कहानी"
+            },
+            {
+              "chapter_no": 5,
+              "title": "रहीम के दोहे",
+              "genre": "दोहे"
+            },
+            {
+              "chapter_no": 6,
+              "title": "मेरी माँ",
+              "genre": "आत्मकथा अंश"
+            },
+            {
+              "chapter_no": 7,
+              "title": "जलाते चलो",
+              "genre": "कविता"
+            },
+            {
+              "chapter_no": 8,
+              "title": "सत्रिया और बिहू नृत्य",
+              "genre": "लेख"
+            },
+            {
+              "chapter_no": 9,
+              "title": "मैया मैं नहिं माखन खायो",
+              "genre": "पद"
+            },
+            {
+              "chapter_no": 10,
+              "title": "परीक्षा",
+              "genre": "कहानी"
+            },
+            {
+              "chapter_no": 11,
+              "title": "चेतक की वीरता",
+              "genre": "कविता"
+            },
+            {
+              "chapter_no": 12,
+              "title": "हिंद महासागर में छोटा-सा हिंदुस्तान",
+              "genre": "यात्रा-वृत्तांत"
+            },
+            {
+              "chapter_no": 13,
+              "title": "पेड़ की बात",
+              "genre": "निबंध"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "class": 7,
+      "stage": "Middle Stage (NCF-SE 2023)",
+      "textbook_status": "New NCERT textbooks (introduced 2025-26)",
+      "subjects": [
+        {
+          "subject": "Mathematics",
+          "textbook": "Ganita Prakash (Part 1 and Part 2)",
+          "structure": "Part 1: 8 chapters; Part 2: 7 chapters (Part 2 numbering restarts at 1 in the book; continuous numbering used here)",
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "Large Numbers Around Us",
+              "part": "Part 1",
+              "subtopics": [
+                "Lakhs and crores",
+                "Indian and international place-value systems",
+                "Reading and writing large numbers",
+                "Estimation and rounding"
+              ]
+            },
+            {
+              "chapter_no": 2,
+              "title": "Arithmetic Expressions",
+              "part": "Part 1",
+              "subtopics": [
+                "Expressions and their values",
+                "Comparing expressions",
+                "Terms in an expression",
+                "Brackets and order of operations",
+                "Swapping and grouping; distributive property"
+              ]
+            },
+            {
+              "chapter_no": 3,
+              "title": "A Peek Beyond the Point",
+              "part": "Part 1",
+              "subtopics": [
+                "Tenths, hundredths and thousandths",
+                "Decimal place value",
+                "Decimals on the number line",
+                "Comparing, adding and subtracting decimals",
+                "Decimals in units of measurement"
+              ]
+            },
+            {
+              "chapter_no": 4,
+              "title": "Expressions using Letter-Numbers",
+              "part": "Part 1",
+              "subtopics": [
+                "Letters as numbers (variables)",
+                "Forming and evaluating expressions",
+                "Simplifying like terms",
+                "Patterns and formulae"
+              ]
+            },
+            {
+              "chapter_no": 5,
+              "title": "Parallel and Intersecting Lines",
+              "part": "Part 1",
+              "subtopics": [
+                "Intersecting lines; linear pair; vertically opposite angles",
+                "Perpendicular lines",
+                "Parallel lines and transversals",
+                "Corresponding, alternate and interior angles",
+                "Drawing parallel lines"
+              ]
+            },
+            {
+              "chapter_no": 6,
+              "title": "Number Play",
+              "part": "Part 1",
+              "subtopics": [
+                "Arrangement puzzles",
+                "Parity (odd and even)",
+                "Magic squares",
+                "Virahanka–Fibonacci numbers",
+                "Digits in disguise (cryptarithms)"
+              ]
+            },
+            {
+              "chapter_no": 7,
+              "title": "A Tale of Three Intersecting Lines",
+              "part": "Part 1",
+              "subtopics": [
+                "Types of triangles",
+                "Triangle inequality",
+                "Constructing triangles (SSS, SAS, ASA)",
+                "Angle sum property",
+                "Altitudes"
+              ]
+            },
+            {
+              "chapter_no": 8,
+              "title": "Working with Fractions",
+              "part": "Part 1",
+              "subtopics": [
+                "Multiplication of fractions",
+                "Fraction of a fraction",
+                "Division of fractions; reciprocals",
+                "Word problems"
+              ]
+            },
+            {
+              "chapter_no": 9,
+              "title": "Geometric Twins",
+              "part": "Part 2",
+              "subtopics": [
+                "Congruence of figures",
+                "Congruent triangles",
+                "Criteria: SSS, SAS, ASA, RHS",
+                "Corresponding parts of congruent triangles"
+              ]
+            },
+            {
+              "chapter_no": 10,
+              "title": "Operations with Integers",
+              "part": "Part 2",
+              "subtopics": [
+                "Recap of integers",
+                "Multiplication of integers and sign rules",
+                "Division of integers",
+                "Properties of integer operations"
+              ]
+            },
+            {
+              "chapter_no": 11,
+              "title": "Finding Common Ground",
+              "part": "Part 2",
+              "subtopics": [
+                "Common factors and multiples",
+                "HCF and LCM",
+                "Prime factorisation method",
+                "Applications"
+              ]
+            },
+            {
+              "chapter_no": 12,
+              "title": "Another Peek Beyond the Point",
+              "part": "Part 2",
+              "subtopics": [
+                "Multiplication and division of decimals",
+                "Multiplying and dividing by powers of 10",
+                "Conversion between decimals and fractions"
+              ]
+            },
+            {
+              "chapter_no": 13,
+              "title": "Connecting the Dots...",
+              "part": "Part 2",
+              "subtopics": [
+                "Questions and statements from data",
+                "Representative values: average (mean)",
+                "Median",
+                "Range and spread of data",
+                "Comparing data sets"
+              ]
+            },
+            {
+              "chapter_no": 14,
+              "title": "Constructions and Tilings",
+              "part": "Part 2",
+              "subtopics": [
+                "Ruler-and-compass constructions",
+                "Constructing perpendicular bisectors and angles",
+                "Tilings (tessellations) with polygons"
+              ]
+            },
+            {
+              "chapter_no": 15,
+              "title": "Finding the Unknown",
+              "part": "Part 2",
+              "subtopics": [
+                "Forming simple equations",
+                "Solving linear equations in one variable",
+                "Word problems"
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "Science",
+          "textbook": "Curiosity",
+          "structure": "1 book, 12 chapters",
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "The Ever-Evolving World of Science",
+              "subtopics": [
+                "Science as a continuously evolving process",
+                "Questioning and investigation",
+                "Contributions of scientists"
+              ]
+            },
+            {
+              "chapter_no": 2,
+              "title": "Exploring Substances: Acidic, Basic, and Neutral",
+              "subtopics": [
+                "Acids, bases and neutral substances",
+                "Natural indicators (litmus, turmeric, china rose)",
+                "Neutralisation and its applications"
+              ]
+            },
+            {
+              "chapter_no": 3,
+              "title": "Electricity: Circuits and their Components",
+              "subtopics": [
+                "Electric cell and battery",
+                "Circuit components and symbols",
+                "Closed and open circuits",
+                "Conductors and insulators",
+                "Switches"
+              ]
+            },
+            {
+              "chapter_no": 4,
+              "title": "The World of Metals and Non-metals",
+              "subtopics": [
+                "Physical properties of metals and non-metals",
+                "Reaction with oxygen, water and acids",
+                "Uses of metals and non-metals"
+              ]
+            },
+            {
+              "chapter_no": 5,
+              "title": "Changes Around Us: Physical and Chemical",
+              "subtopics": [
+                "Physical and chemical changes",
+                "Rusting and its prevention",
+                "Crystallisation",
+                "Reversible and irreversible changes"
+              ]
+            },
+            {
+              "chapter_no": 6,
+              "title": "Adolescence: A Stage of Growth and Change",
+              "subtopics": [
+                "Puberty and changes during adolescence",
+                "Hormones (introductory)",
+                "Health, hygiene and nutrition in adolescence",
+                "Emotional well-being"
+              ]
+            },
+            {
+              "chapter_no": 7,
+              "title": "Heat Transfer in Nature",
+              "subtopics": [
+                "Conduction, convection and radiation",
+                "Land and sea breeze",
+                "Heat transfer in daily life",
+                "Water cycle"
+              ]
+            },
+            {
+              "chapter_no": 8,
+              "title": "Measurement of Time and Motion",
+              "subtopics": [
+                "Measurement of time: sundial to modern clocks",
+                "Simple pendulum",
+                "Speed and its units",
+                "Distance–time graphs"
+              ]
+            },
+            {
+              "chapter_no": 9,
+              "title": "Life Processes in Animals",
+              "subtopics": [
+                "Nutrition and digestion in humans and animals",
+                "Respiration and breathing",
+                "Circulation (introductory)",
+                "Excretion"
+              ]
+            },
+            {
+              "chapter_no": 10,
+              "title": "Life Processes in Plants",
+              "subtopics": [
+                "Photosynthesis",
+                "Transport of water and minerals",
+                "Transpiration",
+                "Respiration in plants"
+              ]
+            },
+            {
+              "chapter_no": 11,
+              "title": "Light: Shadows and Reflections",
+              "subtopics": [
+                "Luminous and non-luminous objects",
+                "Transparent, translucent, opaque",
+                "Formation of shadows",
+                "Reflection; plane mirror images",
+                "Pinhole camera"
+              ]
+            },
+            {
+              "chapter_no": 12,
+              "title": "Earth, Moon, and the Sun",
+              "subtopics": [
+                "Rotation and revolution of the Earth",
+                "Day and night; seasons",
+                "Phases of the Moon",
+                "Solar and lunar eclipses"
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "Social Science",
+          "textbook": "Exploring Society: India and Beyond (Part 1 and Part 2)",
+          "structure": "Part 1: 12 chapters; Part 2: 8 chapters; 5 themes",
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "Geographical Diversity of India",
+              "part": "Part 1",
+              "theme": "A. India and the World: Land and the People",
+              "subtopics": [
+                "Himalayas, northern plains, Thar desert, peninsular plateau, coasts and islands",
+                "Rivers and their role",
+                "Biodiversity of regions"
+              ]
+            },
+            {
+              "chapter_no": 2,
+              "title": "Understanding the Weather",
+              "part": "Part 1",
+              "theme": "A. India and the World: Land and the People",
+              "subtopics": [
+                "Elements of weather: temperature, pressure, humidity, wind, rainfall",
+                "Weather instruments",
+                "Weather forecasting"
+              ]
+            },
+            {
+              "chapter_no": 3,
+              "title": "Climates of India",
+              "part": "Part 1",
+              "theme": "A. India and the World: Land and the People",
+              "subtopics": [
+                "Weather vs climate",
+                "Factors influencing India's climate",
+                "Monsoon and seasons",
+                "Climate change"
+              ]
+            },
+            {
+              "chapter_no": 4,
+              "title": "New Beginnings: Cities and States",
+              "part": "Part 1",
+              "theme": "B. Tapestry of the Past",
+              "subtopics": [
+                "Janapadas and Mahajanapadas",
+                "Second urbanisation",
+                "Sources for the period"
+              ]
+            },
+            {
+              "chapter_no": 5,
+              "title": "The Rise of Empires",
+              "part": "Part 1",
+              "theme": "B. Tapestry of the Past",
+              "subtopics": [
+                "Magadha",
+                "The Mauryan Empire: Chandragupta, Ashoka",
+                "Administration; Arthashastra"
+              ]
+            },
+            {
+              "chapter_no": 6,
+              "title": "The Age of Reorganisation",
+              "part": "Part 1",
+              "theme": "B. Tapestry of the Past",
+              "subtopics": [
+                "Post-Mauryan kingdoms (Shungas, Satavahanas, Kushanas etc.)",
+                "Trade and cultural developments"
+              ]
+            },
+            {
+              "chapter_no": 7,
+              "title": "The Gupta Era: An Age of Tireless Creativity",
+              "part": "Part 1",
+              "theme": "B. Tapestry of the Past",
+              "subtopics": [
+                "Gupta rulers and administration",
+                "Science, mathematics and literature (Aryabhata, Kalidasa)",
+                "Art and architecture"
+              ]
+            },
+            {
+              "chapter_no": 8,
+              "title": "How the Land Becomes Sacred",
+              "part": "Part 1",
+              "theme": "C. Our Cultural Heritage and Knowledge Traditions",
+              "subtopics": [
+                "Sacred geography of India",
+                "Pilgrimage traditions (tirthas, rivers, mountains)",
+                "Sacred groves and ecology"
+              ]
+            },
+            {
+              "chapter_no": 9,
+              "title": "From the Rulers to the Ruled: Types of Governments",
+              "part": "Part 1",
+              "theme": "D. Governance and Democracy",
+              "subtopics": [
+                "Monarchy, oligarchy, theocracy, dictatorship, democracy",
+                "Features of democratic government"
+              ]
+            },
+            {
+              "chapter_no": 10,
+              "title": "The Constitution of India — An Introduction",
+              "part": "Part 1",
+              "theme": "D. Governance and Democracy",
+              "subtopics": [
+                "Making of the Constitution; Constituent Assembly",
+                "Preamble",
+                "Key features and values"
+              ]
+            },
+            {
+              "chapter_no": 11,
+              "title": "From Barter to Money",
+              "part": "Part 1",
+              "theme": "E. Economic Life Around Us",
+              "subtopics": [
+                "Barter system and its limitations",
+                "Evolution of money: coins, paper, digital",
+                "Functions of money"
+              ]
+            },
+            {
+              "chapter_no": 12,
+              "title": "Understanding Markets",
+              "part": "Part 1",
+              "theme": "E. Economic Life Around Us",
+              "subtopics": [
+                "Types of markets",
+                "Buyers, sellers and price",
+                "Market chain from producer to consumer"
+              ]
+            },
+            {
+              "chapter_no": 13,
+              "title": "The Story of Indian Farming",
+              "part": "Part 2",
+              "theme": "A. India and the World: Land and the People",
+              "subtopics": [
+                "History of agriculture in India",
+                "Cropping seasons and crops",
+                "Traditional and modern farming practices"
+              ]
+            },
+            {
+              "chapter_no": 14,
+              "title": "India and Her Neighbours",
+              "part": "Part 2",
+              "theme": "A. India and the World: Land and the People",
+              "subtopics": [
+                "India's land and maritime neighbours",
+                "Historical and cultural links",
+                "Cooperation in the region"
+              ]
+            },
+            {
+              "chapter_no": 15,
+              "title": "Empires and Kingdoms: 6th to 10th Centuries",
+              "part": "Part 2",
+              "theme": "B. Tapestry of the Past",
+              "subtopics": [
+                "Major kingdoms of the period",
+                "Polity, society and culture"
+              ]
+            },
+            {
+              "chapter_no": 16,
+              "title": "Turning Tides: 11th and 12th Centuries",
+              "part": "Part 2",
+              "theme": "B. Tapestry of the Past",
+              "subtopics": [
+                "Regional powers",
+                "Invasions and political change"
+              ]
+            },
+            {
+              "chapter_no": 17,
+              "title": "India, a Home to Many",
+              "part": "Part 2",
+              "theme": "C. Our Cultural Heritage and Knowledge Traditions",
+              "subtopics": [
+                "Communities that made India home",
+                "Cultural exchange and coexistence"
+              ]
+            },
+            {
+              "chapter_no": 18,
+              "title": "The State, the Government, and You",
+              "part": "Part 2",
+              "theme": "D. Governance and Democracy",
+              "subtopics": [
+                "Meaning of the State",
+                "Government and citizen",
+                "Rights and responsibilities"
+              ]
+            },
+            {
+              "chapter_no": 19,
+              "title": "Infrastructure: Engine of India's Development",
+              "part": "Part 2",
+              "theme": "E. Economic Life Around Us",
+              "subtopics": [
+                "Physical and social infrastructure",
+                "Transport, energy, communication",
+                "Role in development"
+              ]
+            },
+            {
+              "chapter_no": 20,
+              "title": "Banks and the Magic of Finance",
+              "part": "Part 2",
+              "theme": "E. Economic Life Around Us",
+              "subtopics": [
+                "Functions of banks",
+                "Savings, deposits and loans; interest",
+                "Financial inclusion and digital banking"
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "English",
+          "textbook": "Poorvi",
+          "structure": "5 thematic units, 15 chapters",
+          "language_skills": {
+            "reading": [
+              "Reading comprehension (seen and unseen passages)",
+              "Inference and critical reflection",
+              "Vocabulary in context"
+            ],
+            "grammar": [
+              "Nouns, pronouns, adjectives, adverbs",
+              "Tenses and verb forms",
+              "Prepositions and conjunctions",
+              "Subject-verb agreement",
+              "Active and passive voice",
+              "Direct and reported speech",
+              "Punctuation and sentence types"
+            ],
+            "writing": [
+              "Paragraph and descriptive writing",
+              "Notice and message writing",
+              "Informal and formal letters",
+              "Diary entry",
+              "Story writing",
+              "Email writing"
+            ],
+            "speaking_listening": [
+              "Recitation",
+              "Role play",
+              "Group discussion",
+              "Listening comprehension"
+            ]
+          },
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "The Day the River Spoke",
+              "unit": "1. Learning Together"
+            },
+            {
+              "chapter_no": 2,
+              "title": "Try Again",
+              "unit": "1. Learning Together"
+            },
+            {
+              "chapter_no": 3,
+              "title": "Three Days to See",
+              "unit": "1. Learning Together"
+            },
+            {
+              "chapter_no": 4,
+              "title": "Animals, Birds, and Dr. Dolittle",
+              "unit": "2. Wit and Humour"
+            },
+            {
+              "chapter_no": 5,
+              "title": "A Funny Man",
+              "unit": "2. Wit and Humour"
+            },
+            {
+              "chapter_no": 6,
+              "title": "Say the Right Thing",
+              "unit": "2. Wit and Humour"
+            },
+            {
+              "chapter_no": 7,
+              "title": "My Brother's Great Invention",
+              "unit": "3. Dreams and Discoveries"
+            },
+            {
+              "chapter_no": 8,
+              "title": "Paper Boats",
+              "unit": "3. Dreams and Discoveries"
+            },
+            {
+              "chapter_no": 9,
+              "title": "North, South, East, West",
+              "unit": "3. Dreams and Discoveries"
+            },
+            {
+              "chapter_no": 10,
+              "title": "The Tunnel",
+              "unit": "4. Travel and Adventure"
+            },
+            {
+              "chapter_no": 11,
+              "title": "Travel",
+              "unit": "4. Travel and Adventure"
+            },
+            {
+              "chapter_no": 12,
+              "title": "Conquering the Summit",
+              "unit": "4. Travel and Adventure"
+            },
+            {
+              "chapter_no": 13,
+              "title": "A Homage to Our Brave Soldiers",
+              "unit": "5. Bravehearts"
+            },
+            {
+              "chapter_no": 14,
+              "title": "My Dear Soldiers",
+              "unit": "5. Bravehearts"
+            },
+            {
+              "chapter_no": 15,
+              "title": "Rani Abbakka",
+              "unit": "5. Bravehearts"
+            }
+          ]
+        },
+        {
+          "subject": "Hindi",
+          "textbook": "मल्हार (Malhar)",
+          "structure": "10 पाठ",
+          "language_skills": {
+            "व्याकरण": [
+              "वर्ण-विचार",
+              "संज्ञा, सर्वनाम, विशेषण",
+              "क्रिया और काल",
+              "लिंग, वचन, कारक",
+              "उपसर्ग-प्रत्यय",
+              "संधि और समास (प्रारंभिक)",
+              "पर्यायवाची, विलोम, अनेकार्थी शब्द",
+              "मुहावरे और लोकोक्तियाँ",
+              "वाक्य-शुद्धि"
+            ],
+            "लेखन": [
+              "अनुच्छेद लेखन",
+              "पत्र लेखन (औपचारिक/अनौपचारिक)",
+              "सूचना एवं संदेश लेखन",
+              "कहानी लेखन",
+              "संवाद लेखन",
+              "चित्र-वर्णन"
+            ],
+            "पठन": [
+              "अपठित गद्यांश",
+              "अपठित काव्यांश"
+            ]
+          },
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "माँ, कह एक कहानी",
+              "genre": "कविता"
+            },
+            {
+              "chapter_no": 2,
+              "title": "तीन बुद्धिमान",
+              "genre": "लोककथा"
+            },
+            {
+              "chapter_no": 3,
+              "title": "फूल और काँटा",
+              "genre": "कविता"
+            },
+            {
+              "chapter_no": 4,
+              "title": "पानी रे पानी",
+              "genre": "निबंध"
+            },
+            {
+              "chapter_no": 5,
+              "title": "नहीं होना बीमार",
+              "genre": "कहानी"
+            },
+            {
+              "chapter_no": 6,
+              "title": "गिरिधर कविराय की कुंडलियाँ",
+              "genre": "कविता"
+            },
+            {
+              "chapter_no": 7,
+              "title": "वर्षा-बहार",
+              "genre": "कविता"
+            },
+            {
+              "chapter_no": 8,
+              "title": "बिरजू महाराज से साक्षात्कार",
+              "genre": "साक्षात्कार"
+            },
+            {
+              "chapter_no": 9,
+              "title": "चिड़िया",
+              "genre": "कविता"
+            },
+            {
+              "chapter_no": 10,
+              "title": "मीरा के पद",
+              "genre": "पद"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "class": 8,
+      "stage": "Middle Stage (NCF-SE 2023)",
+      "textbook_status": "New NCERT textbooks (introduced 2025-26)",
+      "subjects": [
+        {
+          "subject": "Mathematics",
+          "textbook": "Ganita Prakash (Part 1 and Part 2)",
+          "structure": "Part 1: 7 chapters; Part 2: 7 chapters",
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "A Square and A Cube",
+              "part": "Part 1",
+              "subtopics": [
+                "Square numbers and their patterns",
+                "Square roots (factorisation, estimation)",
+                "Cube numbers and cube roots",
+                "Patterns in squares and cubes"
+              ]
+            },
+            {
+              "chapter_no": 2,
+              "title": "Power Play",
+              "part": "Part 1",
+              "subtopics": [
+                "Exponents and powers",
+                "Laws of exponents",
+                "Negative exponents",
+                "Scientific notation; very large and very small numbers"
+              ]
+            },
+            {
+              "chapter_no": 3,
+              "title": "A Story of Numbers",
+              "part": "Part 1",
+              "subtopics": [
+                "History of number systems",
+                "Counting systems of different civilisations",
+                "Place value and the Hindu-Arabic (Indian) numeral system",
+                "Base systems"
+              ]
+            },
+            {
+              "chapter_no": 4,
+              "title": "Quadrilaterals",
+              "part": "Part 1",
+              "subtopics": [
+                "Types of quadrilaterals",
+                "Properties of parallelogram, rectangle, rhombus, square, trapezium, kite",
+                "Angle sum property",
+                "Properties of diagonals"
+              ]
+            },
+            {
+              "chapter_no": 5,
+              "title": "Number Play",
+              "part": "Part 1",
+              "subtopics": [
+                "Divisibility rules and their reasoning",
+                "Number puzzles",
+                "Patterns and generalisation"
+              ]
+            },
+            {
+              "chapter_no": 6,
+              "title": "We Distribute, Yet Things Multiply",
+              "part": "Part 1",
+              "subtopics": [
+                "Distributive property",
+                "Multiplying algebraic expressions",
+                "Standard identities: (a+b)², (a−b)², (a+b)(a−b)",
+                "Geometric visualisation of identities"
+              ]
+            },
+            {
+              "chapter_no": 7,
+              "title": "Proportional Reasoning — 1",
+              "part": "Part 1",
+              "subtopics": [
+                "Ratio and proportion",
+                "Direct proportion",
+                "Unitary method",
+                "Scale and maps"
+              ]
+            },
+            {
+              "chapter_no": 8,
+              "title": "Fractions in Disguise",
+              "part": "Part 2",
+              "subtopics": [
+                "Percentages",
+                "Converting between fractions, decimals and percentages",
+                "Percentage increase and decrease",
+                "Profit, loss and discount"
+              ]
+            },
+            {
+              "chapter_no": 9,
+              "title": "The Baudhāyana–Pythagoras Theorem",
+              "part": "Part 2",
+              "subtopics": [
+                "Statement of the theorem",
+                "Baudhāyana Śulba-sūtra",
+                "Proofs and visual demonstrations",
+                "Pythagorean triples",
+                "Applications"
+              ]
+            },
+            {
+              "chapter_no": 10,
+              "title": "Proportional Reasoning — 2",
+              "part": "Part 2",
+              "subtopics": [
+                "Inverse proportion",
+                "Compound proportion",
+                "Time and work; speed problems"
+              ]
+            },
+            {
+              "chapter_no": 11,
+              "title": "Exploring Some Geometric Themes",
+              "part": "Part 2",
+              "subtopics": [
+                "Visualising solid shapes",
+                "Nets of 3D shapes",
+                "Faces, edges, vertices; Euler's formula",
+                "Views of solids"
+              ]
+            },
+            {
+              "chapter_no": 12,
+              "title": "Tales by Dots and Lines",
+              "part": "Part 2",
+              "subtopics": [
+                "Data representation",
+                "Line graphs and their interpretation",
+                "Histograms / grouped data",
+                "Reading trends"
+              ]
+            },
+            {
+              "chapter_no": 13,
+              "title": "Algebra Play",
+              "part": "Part 2",
+              "subtopics": [
+                "Algebraic expressions and puzzles",
+                "Linear equations in one variable",
+                "Generalisation using algebra"
+              ]
+            },
+            {
+              "chapter_no": 14,
+              "title": "Area",
+              "part": "Part 2",
+              "subtopics": [
+                "Area of trapezium and general quadrilateral",
+                "Area of polygons",
+                "Area of circle (introduction)",
+                "Applications"
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "Science",
+          "textbook": "Curiosity",
+          "structure": "1 book, 13 chapters",
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "Exploring the Investigative World of Science",
+              "subtopics": [
+                "Scientific method and investigation",
+                "Hypothesis, experiment, observation, conclusion",
+                "Variables and fair testing"
+              ]
+            },
+            {
+              "chapter_no": 2,
+              "title": "The Invisible Living World: Beyond Our Naked Eye",
+              "subtopics": [
+                "Microscope and microorganisms",
+                "Bacteria, fungi, protozoa, algae, viruses",
+                "Useful and harmful microbes",
+                "Food preservation"
+              ]
+            },
+            {
+              "chapter_no": 3,
+              "title": "Health: The Ultimate Treasure",
+              "subtopics": [
+                "Health and disease",
+                "Communicable and non-communicable diseases",
+                "Immunity and vaccination",
+                "Hygiene and lifestyle"
+              ]
+            },
+            {
+              "chapter_no": 4,
+              "title": "Electricity: Magnetic and Heating Effects",
+              "subtopics": [
+                "Heating effect of current and its uses",
+                "Fuse and safety",
+                "Magnetic effect of current",
+                "Electromagnets and their uses"
+              ]
+            },
+            {
+              "chapter_no": 5,
+              "title": "Exploring Forces",
+              "subtopics": [
+                "Force as push or pull",
+                "Contact and non-contact forces",
+                "Friction",
+                "Gravitational, magnetic and electrostatic forces"
+              ]
+            },
+            {
+              "chapter_no": 6,
+              "title": "Pressure, Winds, Storms, and Cyclones",
+              "subtopics": [
+                "Pressure and its units",
+                "Atmospheric pressure",
+                "Pressure in liquids",
+                "Wind formation; storms and cyclones",
+                "Safety measures"
+              ]
+            },
+            {
+              "chapter_no": 7,
+              "title": "Particulate Nature of Matter",
+              "subtopics": [
+                "Matter is made of particles",
+                "Spaces and forces between particles",
+                "Arrangement of particles in solids, liquids and gases",
+                "Diffusion"
+              ]
+            },
+            {
+              "chapter_no": 8,
+              "title": "Nature of Matter: Elements, Compounds, and Mixtures",
+              "subtopics": [
+                "Pure substances and mixtures",
+                "Elements and compounds",
+                "Homogeneous and heterogeneous mixtures"
+              ]
+            },
+            {
+              "chapter_no": 9,
+              "title": "The Amazing World of Solutes, Solvents, and Solutions",
+              "subtopics": [
+                "Solute, solvent and solution",
+                "Solubility and factors affecting it",
+                "Saturated and unsaturated solutions",
+                "Concentration"
+              ]
+            },
+            {
+              "chapter_no": 10,
+              "title": "Light: Mirrors and Lenses",
+              "subtopics": [
+                "Laws of reflection",
+                "Plane, concave and convex mirrors",
+                "Convex and concave lenses",
+                "Image formation and uses"
+              ]
+            },
+            {
+              "chapter_no": 11,
+              "title": "Keeping Time with the Skies",
+              "subtopics": [
+                "Motion of Sun and Moon",
+                "Calendars: solar, lunar, lunisolar",
+                "Indian calendar traditions"
+              ]
+            },
+            {
+              "chapter_no": 12,
+              "title": "How Nature Works in Harmony",
+              "subtopics": [
+                "Ecosystems",
+                "Food chains and food webs",
+                "Interdependence among organisms",
+                "Ecological balance"
+              ]
+            },
+            {
+              "chapter_no": 13,
+              "title": "Our Home: Earth, a Unique Life-Sustaining Planet",
+              "subtopics": [
+                "Conditions that support life on Earth",
+                "Atmosphere, water and temperature",
+                "Threats to Earth and conservation"
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "Social Science",
+          "textbook": "Exploring Society: India and Beyond (Part 1 and Part 2)",
+          "structure": "Part 1: 7 chapters; Part 2: 8 chapters",
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "Natural Resources and Their Use",
+              "part": "Part 1",
+              "subtopics": [
+                "Land, water, forests, minerals and energy",
+                "Distribution of resources",
+                "Sustainable use and conservation"
+              ]
+            },
+            {
+              "chapter_no": 2,
+              "title": "Reshaping India's Political Map",
+              "part": "Part 1",
+              "subtopics": [
+                "Medieval invasions and new dynasties",
+                "Delhi Sultanate and Mughal expansion",
+                "Changing political boundaries"
+              ]
+            },
+            {
+              "chapter_no": 3,
+              "title": "The Rise of the Marathas",
+              "part": "Part 1",
+              "subtopics": [
+                "Shivaji's leadership",
+                "Administration and forts",
+                "Expansion of Maratha power"
+              ]
+            },
+            {
+              "chapter_no": 4,
+              "title": "The Colonial Era in India",
+              "part": "Part 1",
+              "subtopics": [
+                "European trading companies",
+                "Establishment of British control",
+                "Economic and social impact of colonial rule"
+              ]
+            },
+            {
+              "chapter_no": 5,
+              "title": "Universal Franchise and India's Electoral System",
+              "part": "Part 1",
+              "subtopics": [
+                "Universal adult franchise",
+                "Elections and the Election Commission",
+                "Electoral process"
+              ]
+            },
+            {
+              "chapter_no": 6,
+              "title": "The Parliamentary System: Legislature and Executive",
+              "part": "Part 1",
+              "subtopics": [
+                "Parliament: Lok Sabha and Rajya Sabha",
+                "Law-making process",
+                "Council of Ministers and Prime Minister",
+                "Accountability of government"
+              ]
+            },
+            {
+              "chapter_no": 7,
+              "title": "Factors of Production",
+              "part": "Part 1",
+              "subtopics": [
+                "Land, labour, capital and entrepreneurship",
+                "Combining factors in production"
+              ]
+            },
+            {
+              "chapter_no": 8,
+              "title": "World Geography: Some Glimpses",
+              "part": "Part 2",
+              "subtopics": [
+                "Location and landforms around the world",
+                "World climates",
+                "Settlements"
+              ]
+            },
+            {
+              "chapter_no": 9,
+              "title": "India's Long Road to Independence",
+              "part": "Part 2",
+              "subtopics": [
+                "Phases of the freedom struggle",
+                "Leaders and movements",
+                "Popular participation"
+              ]
+            },
+            {
+              "chapter_no": 10,
+              "title": "A Journey Through Indian Architecture",
+              "part": "Part 2",
+              "subtopics": [
+                "Temples, stupas, forts and monuments",
+                "Architecture as a historical source"
+              ]
+            },
+            {
+              "chapter_no": 11,
+              "title": "The Role of the Judiciary in Our Society",
+              "part": "Part 2",
+              "subtopics": [
+                "Structure of courts",
+                "Rule of law; independence of judiciary",
+                "Constitutional remedies"
+              ]
+            },
+            {
+              "chapter_no": 12,
+              "title": "Citizenship: Rights and Duties",
+              "part": "Part 2",
+              "subtopics": [
+                "Fundamental Rights",
+                "Fundamental Duties",
+                "Active citizenship"
+              ]
+            },
+            {
+              "chapter_no": 13,
+              "title": "Dynamics of Population",
+              "part": "Part 2",
+              "subtopics": [
+                "Population growth, density, distribution",
+                "Birth and death rates",
+                "Migration"
+              ]
+            },
+            {
+              "chapter_no": 14,
+              "title": "India's Urban Landscape",
+              "part": "Part 2",
+              "subtopics": [
+                "Urbanisation",
+                "Housing and transport",
+                "Congestion, pollution and urban challenges"
+              ]
+            },
+            {
+              "chapter_no": 15,
+              "title": "Cultural Currents: 13th to 17th Centuries",
+              "part": "Part 2",
+              "subtopics": [
+                "Bhakti and Sufi traditions",
+                "Literature and regional languages",
+                "Cultural exchange"
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "English",
+          "textbook": "Poorvi",
+          "structure": "5 thematic units, 15 chapters",
+          "language_skills": {
+            "reading": [
+              "Reading comprehension (seen and unseen passages)",
+              "Inference and critical reflection",
+              "Vocabulary in context"
+            ],
+            "grammar": [
+              "Nouns, pronouns, adjectives, adverbs",
+              "Tenses and verb forms",
+              "Prepositions and conjunctions",
+              "Subject-verb agreement",
+              "Active and passive voice",
+              "Direct and reported speech",
+              "Punctuation and sentence types"
+            ],
+            "writing": [
+              "Paragraph and descriptive writing",
+              "Notice and message writing",
+              "Informal and formal letters",
+              "Diary entry",
+              "Story writing",
+              "Email writing"
+            ],
+            "speaking_listening": [
+              "Recitation",
+              "Role play",
+              "Group discussion",
+              "Listening comprehension"
+            ]
+          },
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "The Wit that Won Hearts",
+              "unit": "1. Wit and Wisdom"
+            },
+            {
+              "chapter_no": 2,
+              "title": "A Concrete Example",
+              "unit": "1. Wit and Wisdom"
+            },
+            {
+              "chapter_no": 3,
+              "title": "Wisdom Paves the Way",
+              "unit": "1. Wit and Wisdom"
+            },
+            {
+              "chapter_no": 4,
+              "title": "A Tale of Valour: Major Somnath Sharma and the Battle of Badgam",
+              "unit": "2. Values and Dispositions"
+            },
+            {
+              "chapter_no": 5,
+              "title": "Somebody's Mother",
+              "unit": "2. Values and Dispositions"
+            },
+            {
+              "chapter_no": 6,
+              "title": "Verghese Kurien — I Too Had a Dream",
+              "unit": "2. Values and Dispositions"
+            },
+            {
+              "chapter_no": 7,
+              "title": "The Case of the Fifth Word",
+              "unit": "3. Mystery and Magic"
+            },
+            {
+              "chapter_no": 8,
+              "title": "The Magic Brush of Dreams",
+              "unit": "3. Mystery and Magic"
+            },
+            {
+              "chapter_no": 9,
+              "title": "Spectacular Wonders",
+              "unit": "3. Mystery and Magic"
+            },
+            {
+              "chapter_no": 10,
+              "title": "The Cherry Tree",
+              "unit": "4. Environment"
+            },
+            {
+              "chapter_no": 11,
+              "title": "Harvest Hymn",
+              "unit": "4. Environment"
+            },
+            {
+              "chapter_no": 12,
+              "title": "Waiting for the Rain",
+              "unit": "4. Environment"
+            },
+            {
+              "chapter_no": 13,
+              "title": "Feathered Friend",
+              "unit": "5. Science and Curiosity"
+            },
+            {
+              "chapter_no": 14,
+              "title": "Magnifying Glass",
+              "unit": "5. Science and Curiosity"
+            },
+            {
+              "chapter_no": 15,
+              "title": "Bibha Chowdhuri: The Beam of Light that Lit the Path for Women in Indian Science",
+              "unit": "5. Science and Curiosity"
+            }
+          ]
+        },
+        {
+          "subject": "Hindi",
+          "textbook": "मल्हार (Malhar)",
+          "structure": "10 पाठ",
+          "language_skills": {
+            "व्याकरण": [
+              "वर्ण-विचार",
+              "संज्ञा, सर्वनाम, विशेषण",
+              "क्रिया और काल",
+              "लिंग, वचन, कारक",
+              "उपसर्ग-प्रत्यय",
+              "संधि और समास (प्रारंभिक)",
+              "पर्यायवाची, विलोम, अनेकार्थी शब्द",
+              "मुहावरे और लोकोक्तियाँ",
+              "वाक्य-शुद्धि"
+            ],
+            "लेखन": [
+              "अनुच्छेद लेखन",
+              "पत्र लेखन (औपचारिक/अनौपचारिक)",
+              "सूचना एवं संदेश लेखन",
+              "कहानी लेखन",
+              "संवाद लेखन",
+              "चित्र-वर्णन"
+            ],
+            "पठन": [
+              "अपठित गद्यांश",
+              "अपठित काव्यांश"
+            ]
+          },
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "स्वदेश",
+              "genre": "कविता"
+            },
+            {
+              "chapter_no": 2,
+              "title": "दो गौरैया",
+              "genre": "कहानी"
+            },
+            {
+              "chapter_no": 3,
+              "title": "एक आशीर्वाद",
+              "genre": "कविता"
+            },
+            {
+              "chapter_no": 4,
+              "title": "हरिद्वार",
+              "genre": "पत्र"
+            },
+            {
+              "chapter_no": 5,
+              "title": "कबीर के दोहे",
+              "genre": "दोहे"
+            },
+            {
+              "chapter_no": 6,
+              "title": "एक टोकरी भर मिट्टी",
+              "genre": "कहानी"
+            },
+            {
+              "chapter_no": 7,
+              "title": "मत बाँधो",
+              "genre": "कविता"
+            },
+            {
+              "chapter_no": 8,
+              "title": "नए मेहमान",
+              "genre": "एकांकी"
+            },
+            {
+              "chapter_no": 9,
+              "title": "आदमी का अनुपात",
+              "genre": "कविता"
+            },
+            {
+              "chapter_no": 10,
+              "title": "तरुण के स्वप्न",
+              "genre": "उद्बोधन"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "class": 9,
+      "stage": "Secondary Stage (NCF-SE 2023)",
+      "textbook_status": "New NCERT textbooks introduced in 2026-27 (replace Beehive/Moments, Kshitij/Kritika/Sparsh/Sanchayan and the old Maths, Science and SST books)",
+      "scheme_notes": [
+        "Mathematics and Science are offered at two levels in the new CBSE curriculum (a compulsory standard level and an optional advanced level). Check the official CBSE curriculum document for which content is advanced-only.",
+        "Class 9 examinations are conducted by schools, not by CBSE as a board exam."
+      ],
+      "subjects": [
+        {
+          "subject": "Mathematics",
+          "textbook": "Ganita Manjari (Part 1 and Part 2)",
+          "structure": "Part 1: Chapters 1–8; Part 2: Chapters 9–14 (Part 2 released September 2026)",
+          "subtopics_note": "Subtopics are indicative, drawn from the chapter scope.",
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "Orienting Yourself: The Use of Coordinates",
+              "part": "Part 1",
+              "subtopics": [
+                "Need for a reference frame",
+                "Cartesian plane: axes, origin, quadrants",
+                "Plotting and reading points",
+                "Coordinates in maps and real-life location"
+              ]
+            },
+            {
+              "chapter_no": 2,
+              "title": "Introduction to Linear Polynomials",
+              "part": "Part 1",
+              "subtopics": [
+                "Polynomials and their degree",
+                "Linear polynomials",
+                "Zeros of a linear polynomial",
+                "Graphs of linear relationships"
+              ]
+            },
+            {
+              "chapter_no": 3,
+              "title": "The World of Numbers",
+              "part": "Part 1",
+              "subtopics": [
+                "Natural, whole, integers, rational numbers",
+                "Irrational numbers and real numbers",
+                "Decimal expansions",
+                "Real numbers on the number line",
+                "Laws of exponents for real numbers"
+              ]
+            },
+            {
+              "chapter_no": 4,
+              "title": "Exploring Algebraic Identities",
+              "part": "Part 1",
+              "subtopics": [
+                "(a ± b)², (a + b)(a − b), (a + b + c)²",
+                "(a ± b)³ and a³ ± b³",
+                "Geometric visualisation of identities",
+                "Factorisation using identities"
+              ]
+            },
+            {
+              "chapter_no": 5,
+              "title": "I'm Up and Down, and Round and Round",
+              "part": "Part 1",
+              "subtopics": [
+                "Circle and its parts: centre, radius, chord, diameter, arc",
+                "Symmetries of a circle; circle as a locus",
+                "Perpendicular from centre to a chord",
+                "Equal chords and their distance from the centre",
+                "Angle subtended by an arc",
+                "Cyclic quadrilaterals"
+              ]
+            },
+            {
+              "chapter_no": 6,
+              "title": "Measuring Space: Perimeter and Area",
+              "part": "Part 1",
+              "subtopics": [
+                "Perimeter and area of plane figures",
+                "Heron's formula for area of a triangle",
+                "Area of quadrilaterals and composite figures"
+              ]
+            },
+            {
+              "chapter_no": 7,
+              "title": "The Mathematics of Maybe: Introduction to Probability",
+              "part": "Part 1",
+              "subtopics": [
+                "Chance and uncertainty",
+                "Experiments, outcomes and events",
+                "Experimental (empirical) probability",
+                "Probability in daily life"
+              ]
+            },
+            {
+              "chapter_no": 8,
+              "title": "Predicting What Comes Next: Exploring Sequences and Progressions",
+              "part": "Part 1",
+              "subtopics": [
+                "Number sequences and patterns",
+                "Arithmetic progressions (introduction)",
+                "General term",
+                "Recursive patterns"
+              ]
+            },
+            {
+              "chapter_no": 9,
+              "title": "Propositions and their Converses",
+              "part": "Part 2",
+              "subtopics": [
+                "Mathematical statements (propositions)",
+                "Conditional statements",
+                "Converse of a statement",
+                "Proof and counter-example"
+              ]
+            },
+            {
+              "chapter_no": 10,
+              "title": "How Quantities Combine: Understanding Data",
+              "part": "Part 2",
+              "subtopics": [
+                "Collection and organisation of data",
+                "Measures of central tendency",
+                "Graphical representation",
+                "Interpreting data"
+              ]
+            },
+            {
+              "chapter_no": 11,
+              "title": "The World of Algorithms",
+              "part": "Part 2",
+              "subtopics": [
+                "What is an algorithm",
+                "Step-by-step procedures (e.g., Euclid's division algorithm)",
+                "Algorithmic thinking"
+              ]
+            },
+            {
+              "chapter_no": 12,
+              "title": "Quadrilaterals",
+              "part": "Part 2",
+              "subtopics": [
+                "Properties of parallelograms",
+                "Conditions for a quadrilateral to be a parallelogram",
+                "Mid-point theorem"
+              ]
+            },
+            {
+              "chapter_no": 13,
+              "title": "Two Variables, One Line",
+              "part": "Part 2",
+              "subtopics": [
+                "Linear equations in two variables",
+                "Solutions of a linear equation",
+                "Graph of a linear equation"
+              ]
+            },
+            {
+              "chapter_no": 14,
+              "title": "Math of Space: Surface Area and Volume",
+              "part": "Part 2",
+              "subtopics": [
+                "Surface area of cube, cuboid, cylinder, cone, sphere",
+                "Volume of solids",
+                "Real-life applications"
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "Science",
+          "textbook": "Exploration",
+          "structure": "1 book, 13 chapters",
+          "subtopics_note": "Subtopics are indicative, drawn from the chapter scope.",
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "Exploration: Entering the World of Secondary Science",
+              "subtopics": [
+                "Nature of science and scientific inquiry",
+                "Measurement and SI units",
+                "Interdisciplinary thinking",
+                "Laboratory safety"
+              ]
+            },
+            {
+              "chapter_no": 2,
+              "title": "Cell: The Building Block of Life",
+              "subtopics": [
+                "Discovery of the cell; cell theory",
+                "Prokaryotic and eukaryotic cells",
+                "Cell organelles and functions",
+                "Plant vs animal cells"
+              ]
+            },
+            {
+              "chapter_no": 3,
+              "title": "Tissues in Action",
+              "subtopics": [
+                "Plant tissues: meristematic and permanent",
+                "Animal tissues: epithelial, connective, muscular, nervous",
+                "Structure–function relationship"
+              ]
+            },
+            {
+              "chapter_no": 4,
+              "title": "Describing Motion Around Us",
+              "subtopics": [
+                "Distance and displacement",
+                "Speed, velocity and acceleration",
+                "Distance–time and velocity–time graphs",
+                "Equations of motion",
+                "Uniform circular motion"
+              ]
+            },
+            {
+              "chapter_no": 5,
+              "title": "Exploring Mixtures and Their Separation",
+              "subtopics": [
+                "Pure substances and mixtures",
+                "Solutions, suspensions and colloids",
+                "Concentration of solutions",
+                "Separation techniques: evaporation, centrifugation, chromatography, distillation, crystallisation"
+              ]
+            },
+            {
+              "chapter_no": 6,
+              "title": "How Forces Affect Motion",
+              "subtopics": [
+                "Balanced and unbalanced forces",
+                "Newton's laws of motion",
+                "Inertia and mass",
+                "Momentum and its conservation"
+              ]
+            },
+            {
+              "chapter_no": 7,
+              "title": "Work, Energy and Simple Machines",
+              "subtopics": [
+                "Work done by a force",
+                "Kinetic and potential energy",
+                "Law of conservation of energy",
+                "Power",
+                "Simple machines; mechanical advantage and efficiency"
+              ]
+            },
+            {
+              "chapter_no": 8,
+              "title": "Journey Inside the Atom",
+              "subtopics": [
+                "Discovery of electron, proton and neutron",
+                "Thomson, Rutherford and Bohr models",
+                "Atomic number and mass number",
+                "Isotopes and isobars",
+                "Electronic configuration and valency"
+              ]
+            },
+            {
+              "chapter_no": 9,
+              "title": "Atomic Foundations of Matter",
+              "subtopics": [
+                "Laws of chemical combination",
+                "Atoms, molecules and ions",
+                "Atomic and molecular mass",
+                "Chemical formulae",
+                "Mole concept"
+              ]
+            },
+            {
+              "chapter_no": 10,
+              "title": "Sound Waves: Characteristics and Applications",
+              "subtopics": [
+                "Production and propagation of sound",
+                "Longitudinal waves; frequency, amplitude, wavelength, speed",
+                "Reflection of sound; echo and reverberation",
+                "Ultrasound and its applications",
+                "Human ear"
+              ]
+            },
+            {
+              "chapter_no": 11,
+              "title": "Reproduction: How Life Continues",
+              "subtopics": [
+                "Asexual and sexual reproduction",
+                "Reproduction in plants",
+                "Human reproductive system",
+                "Reproductive health"
+              ]
+            },
+            {
+              "chapter_no": 12,
+              "title": "Patterns in Life: Diversity and Classification",
+              "subtopics": [
+                "Basis of classification",
+                "Hierarchy of classification",
+                "Kingdoms of life",
+                "Binomial nomenclature",
+                "Major plant and animal groups"
+              ]
+            },
+            {
+              "chapter_no": 13,
+              "title": "Earth as a System: Energy, Matter and Life",
+              "subtopics": [
+                "Atmosphere, hydrosphere, lithosphere, biosphere",
+                "Energy flow",
+                "Biogeochemical cycles (water, carbon, nitrogen)",
+                "Human impact on Earth systems"
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "Social Science",
+          "textbook": "Understanding Society: India and Beyond (Part 1 and Part 2)",
+          "structure": "Part 1: 9 chapters; Part 2: 6 chapters (Part 2 released end-September 2026)",
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "Understanding Social Science",
+              "part": "Part 1",
+              "subtopics": [
+                "Social science as systematic study of society",
+                "Branches: history, geography, political science, economics",
+                "Interconnections among branches"
+              ]
+            },
+            {
+              "chapter_no": 2,
+              "title": "Shaping of the Earth's Surface",
+              "part": "Part 1",
+              "discipline": "Geography",
+              "subtopics": [
+                "Interior structure of the Earth",
+                "Plate tectonics",
+                "Formation of landforms",
+                "Natural hazards: earthquakes and landslides"
+              ]
+            },
+            {
+              "chapter_no": 3,
+              "title": "Atmosphere and Climate",
+              "part": "Part 1",
+              "discipline": "Geography",
+              "subtopics": [
+                "Layers of the atmosphere",
+                "Weather and climate",
+                "Indian seasons and the monsoon",
+                "Climate change and floods"
+              ]
+            },
+            {
+              "chapter_no": 4,
+              "title": "Early Humans and Beginning of Civilisation",
+              "part": "Part 1",
+              "discipline": "History",
+              "subtopics": [
+                "Hunter-gatherers to farming",
+                "Early urban societies: Harappa, Mesopotamia, Egypt, China"
+              ]
+            },
+            {
+              "chapter_no": 5,
+              "title": "State and Society up to 1000 CE",
+              "part": "Part 1",
+              "discipline": "History",
+              "subtopics": [
+                "Early Indian political systems",
+                "Social organisation",
+                "Economy, religion and culture"
+              ]
+            },
+            {
+              "chapter_no": 6,
+              "title": "Democracy",
+              "part": "Part 1",
+              "discipline": "Political Science",
+              "subtopics": [
+                "Democracy as government and way of life",
+                "Foundations and institutions",
+                "Challenges to democracy"
+              ]
+            },
+            {
+              "chapter_no": 7,
+              "title": "Elections",
+              "part": "Part 1",
+              "discipline": "Political Science",
+              "subtopics": [
+                "Role of elections in democracy",
+                "Electoral rules and institutions in India",
+                "Election Commission"
+              ]
+            },
+            {
+              "chapter_no": 8,
+              "title": "Building Blocks in Economics: The Problem of Choice",
+              "part": "Part 1",
+              "discipline": "Economics",
+              "subtopics": [
+                "Scarcity and choice",
+                "Opportunity cost",
+                "Economic systems",
+                "Welfare policies"
+              ]
+            },
+            {
+              "chapter_no": 9,
+              "title": "The Price Puzzle: What Drives the Market",
+              "part": "Part 1",
+              "discipline": "Economics",
+              "subtopics": [
+                "Demand and supply",
+                "Market equilibrium",
+                "Market failures",
+                "Role of government in markets"
+              ]
+            },
+            {
+              "chapter_no": 10,
+              "title": "Oceans and Life",
+              "part": "Part 2",
+              "discipline": "Geography"
+            },
+            {
+              "chapter_no": 11,
+              "title": "Life on Earth",
+              "part": "Part 2",
+              "discipline": "Geography"
+            },
+            {
+              "chapter_no": 12,
+              "title": "Resistance and Resilience 1000–1700 CE",
+              "part": "Part 2",
+              "discipline": "History"
+            },
+            {
+              "chapter_no": 13,
+              "title": "Governance and Public Policy",
+              "part": "Part 2",
+              "discipline": "Political Science"
+            },
+            {
+              "chapter_no": 14,
+              "title": "Managing Your Personal Finances",
+              "part": "Part 2",
+              "discipline": "Economics"
+            },
+            {
+              "chapter_no": 15,
+              "title": "From Ideas to Startups",
+              "part": "Part 2",
+              "discipline": "Economics"
+            }
+          ]
+        },
+        {
+          "subject": "English",
+          "textbook": "Kaveri",
+          "structure": "8 units; each unit pairs one prose text with one poem on a common theme",
+          "language_skills": {
+            "reading": [
+              "Unseen discursive and factual passages",
+              "Case-based / data interpretation passages"
+            ],
+            "grammar": [
+              "Tenses",
+              "Modals",
+              "Subject-verb agreement",
+              "Reported speech",
+              "Determiners",
+              "Clauses",
+              "Active and passive voice",
+              "Editing, omission and sentence reordering"
+            ],
+            "writing": [
+              "Descriptive paragraph",
+              "Diary entry",
+              "Story writing",
+              "Letters and emails",
+              "Articles and speeches"
+            ]
+          },
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "Unit 1",
+              "prose": "How I Taught My Grandmother to Read",
+              "poem": "Bharat Our Land"
+            },
+            {
+              "chapter_no": 2,
+              "title": "Unit 2",
+              "prose": "The Pot Maker",
+              "poem": "Gifts of Grace: Honouring Our Vocations"
+            },
+            {
+              "chapter_no": 3,
+              "title": "Unit 3",
+              "prose": "Winds of Change",
+              "poem": "Canvas of Soil"
+            },
+            {
+              "chapter_no": 4,
+              "title": "Unit 4",
+              "prose": "Vitamin-M",
+              "poem": "I Cannot Remember My Mother"
+            },
+            {
+              "chapter_no": 5,
+              "title": "Unit 5",
+              "prose": "The World of Limitless Possibilities",
+              "poem": "Nine Gold Medals"
+            },
+            {
+              "chapter_no": 6,
+              "title": "Unit 6",
+              "prose": "Twin Melodies",
+              "poem": "A Friend Found in Music"
+            },
+            {
+              "chapter_no": 7,
+              "title": "Unit 7",
+              "prose": "Carrier of Words",
+              "poem": "Words"
+            },
+            {
+              "chapter_no": 8,
+              "title": "Unit 8",
+              "prose": "Follow That Dream",
+              "poem": "Believe in Yourself"
+            }
+          ]
+        },
+        {
+          "subject": "Hindi",
+          "textbook": "गंगा (Ganga)",
+          "structure": "12 पाठ — गद्य खंड (7) और काव्य खंड (5); साथ में भाषा संगम खंड",
+          "language_skills": {
+            "व्याकरण": [
+              "शब्द-निर्माण: उपसर्ग, प्रत्यय, समास",
+              "संधि",
+              "अर्थ के आधार पर वाक्य-भेद",
+              "अलंकार",
+              "मुहावरे"
+            ],
+            "लेखन": [
+              "अनुच्छेद लेखन",
+              "पत्र / ई-मेल लेखन",
+              "सूचना लेखन",
+              "संवाद लेखन",
+              "लघुकथा लेखन"
+            ],
+            "पठन": [
+              "अपठित गद्यांश",
+              "अपठित काव्यांश"
+            ]
+          },
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "दो बैलों की कथा",
+              "section": "गद्य खंड",
+              "author": "प्रेमचंद"
+            },
+            {
+              "chapter_no": 2,
+              "title": "क्या लिखूँ?",
+              "section": "गद्य खंड",
+              "author": "पदुमलाल पुन्नालाल बख्शी"
+            },
+            {
+              "chapter_no": 3,
+              "title": "संवादहीन",
+              "section": "गद्य खंड",
+              "author": "शेखर जोशी"
+            },
+            {
+              "chapter_no": 4,
+              "title": "ऐसी भी बातें होती हैं (लता मंगेशकर से साक्षात्कार)",
+              "section": "गद्य खंड",
+              "author": "यतींद्र मिश्र"
+            },
+            {
+              "chapter_no": 5,
+              "title": "आखिरी चट्टान तक",
+              "section": "गद्य खंड",
+              "author": "मोहन राकेश"
+            },
+            {
+              "chapter_no": 6,
+              "title": "रीढ़ की हड्डी",
+              "section": "गद्य खंड",
+              "author": "जगदीशचंद्र माथुर"
+            },
+            {
+              "chapter_no": 7,
+              "title": "मैं और मेरा देश",
+              "section": "गद्य खंड",
+              "author": "कन्हैयालाल मिश्र 'प्रभाकर'"
+            },
+            {
+              "chapter_no": 8,
+              "title": "पद",
+              "section": "काव्य खंड",
+              "author": "रैदास"
+            },
+            {
+              "chapter_no": 9,
+              "title": "राम-लक्ष्मण-परशुराम संवाद",
+              "section": "काव्य खंड",
+              "author": "तुलसीदास"
+            },
+            {
+              "chapter_no": 10,
+              "title": "भारति, जय, विजय करे!",
+              "section": "काव्य खंड",
+              "author": "सूर्यकांत त्रिपाठी 'निराला'"
+            },
+            {
+              "chapter_no": 11,
+              "title": "झाँसी की रानी",
+              "section": "काव्य खंड",
+              "author": "सुभद्राकुमारी चौहान"
+            },
+            {
+              "chapter_no": 12,
+              "title": "घर की याद",
+              "section": "काव्य खंड",
+              "author": "भवानीप्रसाद मिश्र"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "class": 10,
+      "stage": "Secondary Stage — Board Examination year",
+      "textbook_status": "Existing (rationalised) NCERT textbooks continue in 2026-27; new NCF-aligned Class 10 books are expected from 2027-28",
+      "scheme_notes": [
+        "Theory papers are 80 marks with 20 marks internal assessment in Mathematics, Science and Social Science.",
+        "Mathematics is offered as Standard and Basic; the chapter list is the same, question difficulty differs.",
+        "CBSE marks some sections for internal assessment only or deletes them; always confirm with the current CBSE curriculum PDF at cbseacademic.nic.in."
+      ],
+      "subjects": [
+        {
+          "subject": "Mathematics",
+          "textbook": "Mathematics (NCERT)",
+          "structure": "7 units, 14 chapters",
+          "unit_weightage_marks": {
+            "Number Systems": 6,
+            "Algebra": 20,
+            "Coordinate Geometry": 6,
+            "Geometry": 15,
+            "Trigonometry": 12,
+            "Mensuration": 10,
+            "Statistics and Probability": 11
+          },
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "Real Numbers",
+              "unit": "Number Systems",
+              "subtopics": [
+                "Fundamental Theorem of Arithmetic",
+                "HCF and LCM by prime factorisation",
+                "Proofs of irrationality (√2, √3, √5)"
+              ]
+            },
+            {
+              "chapter_no": 2,
+              "title": "Polynomials",
+              "unit": "Algebra",
+              "subtopics": [
+                "Zeros of a polynomial",
+                "Geometrical meaning of zeros",
+                "Relationship between zeros and coefficients of a quadratic polynomial"
+              ]
+            },
+            {
+              "chapter_no": 3,
+              "title": "Pair of Linear Equations in Two Variables",
+              "unit": "Algebra",
+              "subtopics": [
+                "Graphical method; consistency and inconsistency",
+                "Substitution method",
+                "Elimination method",
+                "Word problems"
+              ]
+            },
+            {
+              "chapter_no": 4,
+              "title": "Quadratic Equations",
+              "unit": "Algebra",
+              "subtopics": [
+                "Standard form",
+                "Solution by factorisation",
+                "Quadratic formula",
+                "Discriminant and nature of roots",
+                "Word problems"
+              ]
+            },
+            {
+              "chapter_no": 5,
+              "title": "Arithmetic Progressions",
+              "unit": "Algebra",
+              "subtopics": [
+                "General term (nth term)",
+                "Sum of first n terms",
+                "Applications"
+              ]
+            },
+            {
+              "chapter_no": 6,
+              "title": "Triangles",
+              "unit": "Geometry",
+              "subtopics": [
+                "Similar figures",
+                "Basic Proportionality Theorem (Thales) and converse",
+                "Criteria for similarity: AAA, SSS, SAS"
+              ]
+            },
+            {
+              "chapter_no": 7,
+              "title": "Coordinate Geometry",
+              "unit": "Coordinate Geometry",
+              "subtopics": [
+                "Distance formula",
+                "Section formula (internal division)",
+                "Mid-point formula"
+              ]
+            },
+            {
+              "chapter_no": 8,
+              "title": "Introduction to Trigonometry",
+              "unit": "Trigonometry",
+              "subtopics": [
+                "Trigonometric ratios of an acute angle",
+                "Ratios of 0°, 30°, 45°, 60°, 90°",
+                "Trigonometric identities: sin²A + cos²A = 1 and related"
+              ]
+            },
+            {
+              "chapter_no": 9,
+              "title": "Some Applications of Trigonometry",
+              "unit": "Trigonometry",
+              "subtopics": [
+                "Heights and distances",
+                "Angle of elevation and depression"
+              ]
+            },
+            {
+              "chapter_no": 10,
+              "title": "Circles",
+              "unit": "Geometry",
+              "subtopics": [
+                "Tangent to a circle",
+                "Tangent perpendicular to radius",
+                "Lengths of tangents from an external point"
+              ]
+            },
+            {
+              "chapter_no": 11,
+              "title": "Areas Related to Circles",
+              "unit": "Mensuration",
+              "subtopics": [
+                "Area and perimeter of a circle",
+                "Area of sector and segment"
+              ]
+            },
+            {
+              "chapter_no": 12,
+              "title": "Surface Areas and Volumes",
+              "unit": "Mensuration",
+              "subtopics": [
+                "Combination of solids: cube, cuboid, sphere, hemisphere, cylinder, cone",
+                "Surface area and volume of combined solids"
+              ]
+            },
+            {
+              "chapter_no": 13,
+              "title": "Statistics",
+              "unit": "Statistics and Probability",
+              "subtopics": [
+                "Mean of grouped data (direct, assumed mean, step-deviation)",
+                "Mode of grouped data",
+                "Median of grouped data"
+              ]
+            },
+            {
+              "chapter_no": 14,
+              "title": "Probability",
+              "unit": "Statistics and Probability",
+              "subtopics": [
+                "Classical definition of probability",
+                "Simple problems on single events"
+              ]
+            }
+          ]
+        },
+        {
+          "subject": "Science",
+          "textbook": "Science (NCERT)",
+          "structure": "5 units, 13 chapters",
+          "unit_weightage_marks": {
+            "Chemical Substances — Nature and Behaviour": 25,
+            "World of Living": 25,
+            "Natural Phenomena": 12,
+            "Effects of Current": 13,
+            "Natural Resources": 5
+          },
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "Chemical Reactions and Equations",
+              "unit": "Chemical Substances — Nature and Behaviour",
+              "subtopics": [
+                "Writing and balancing chemical equations",
+                "Combination, decomposition, displacement, double displacement reactions",
+                "Oxidation and reduction (redox)",
+                "Corrosion and rancidity"
+              ]
+            },
+            {
+              "chapter_no": 2,
+              "title": "Acids, Bases and Salts",
+              "unit": "Chemical Substances — Nature and Behaviour",
+              "subtopics": [
+                "Properties of acids and bases",
+                "Indicators; pH scale",
+                "Importance of pH in daily life",
+                "Preparation and uses of NaOH, bleaching powder, baking soda, washing soda, Plaster of Paris"
+              ]
+            },
+            {
+              "chapter_no": 3,
+              "title": "Metals and Non-metals",
+              "unit": "Chemical Substances — Nature and Behaviour",
+              "subtopics": [
+                "Physical and chemical properties",
+                "Reactivity series",
+                "Ionic compounds",
+                "Basic metallurgical processes",
+                "Corrosion and its prevention"
+              ]
+            },
+            {
+              "chapter_no": 4,
+              "title": "Carbon and its Compounds",
+              "unit": "Chemical Substances — Nature and Behaviour",
+              "subtopics": [
+                "Covalent bonding",
+                "Versatile nature of carbon",
+                "Homologous series and functional groups",
+                "Nomenclature",
+                "Ethanol and ethanoic acid",
+                "Soaps and detergents"
+              ]
+            },
+            {
+              "chapter_no": 5,
+              "title": "Life Processes",
+              "unit": "World of Living",
+              "subtopics": [
+                "Nutrition in plants and animals",
+                "Respiration",
+                "Transportation in plants and humans",
+                "Excretion"
+              ]
+            },
+            {
+              "chapter_no": 6,
+              "title": "Control and Coordination",
+              "unit": "World of Living",
+              "subtopics": [
+                "Nervous system and reflex action",
+                "Human brain",
+                "Coordination in plants: tropic movements, plant hormones",
+                "Hormones in animals (endocrine system)"
+              ]
+            },
+            {
+              "chapter_no": 7,
+              "title": "How do Organisms Reproduce?",
+              "unit": "World of Living",
+              "subtopics": [
+                "Asexual reproduction modes",
+                "Sexual reproduction in flowering plants",
+                "Human reproductive system",
+                "Reproductive health"
+              ]
+            },
+            {
+              "chapter_no": 8,
+              "title": "Heredity",
+              "unit": "World of Living",
+              "subtopics": [
+                "Heredity and variation",
+                "Mendel's experiments and laws",
+                "Sex determination in humans"
+              ]
+            },
+            {
+              "chapter_no": 9,
+              "title": "Light — Reflection and Refraction",
+              "unit": "Natural Phenomena",
+              "subtopics": [
+                "Reflection by spherical mirrors; mirror formula and magnification",
+                "Refraction; laws of refraction; refractive index",
+                "Refraction by spherical lenses; lens formula; power of a lens"
+              ]
+            },
+            {
+              "chapter_no": 10,
+              "title": "The Human Eye and the Colourful World",
+              "unit": "Natural Phenomena",
+              "subtopics": [
+                "Structure and functioning of the eye",
+                "Defects of vision and correction",
+                "Refraction through a prism; dispersion",
+                "Atmospheric refraction; scattering of light"
+              ]
+            },
+            {
+              "chapter_no": 11,
+              "title": "Electricity",
+              "unit": "Effects of Current",
+              "subtopics": [
+                "Electric current, potential difference",
+                "Ohm's law; resistance and resistivity",
+                "Series and parallel combination of resistors",
+                "Heating effect of current",
+                "Electric power"
+              ]
+            },
+            {
+              "chapter_no": 12,
+              "title": "Magnetic Effects of Electric Current",
+              "unit": "Effects of Current",
+              "subtopics": [
+                "Magnetic field and field lines",
+                "Field due to a current-carrying conductor, loop and solenoid",
+                "Force on a current-carrying conductor; Fleming's left-hand rule",
+                "Domestic electric circuits"
+              ]
+            },
+            {
+              "chapter_no": 13,
+              "title": "Our Environment",
+              "unit": "Natural Resources",
+              "subtopics": [
+                "Ecosystem and its components",
+                "Food chains and webs; trophic levels",
+                "Ozone depletion",
+                "Waste management: biodegradable and non-biodegradable"
+              ]
+            }
+          ],
+          "practicals": "Prescribed list of experiments in the CBSE curriculum (e.g., pH determination, types of reactions, Ohm's law, focal length of mirror/lens, stomata, light refraction through glass slab and prism)."
+        },
+        {
+          "subject": "Social Science",
+          "textbooks": [
+            "India and the Contemporary World – II (History)",
+            "Contemporary India – II (Geography)",
+            "Democratic Politics – II (Political Science)",
+            "Understanding Economic Development (Economics)"
+          ],
+          "structure": "4 disciplines",
+          "unit_weightage_marks": {
+            "History": 20,
+            "Geography": 20,
+            "Political Science": 20,
+            "Economics": 20
+          },
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "The Rise of Nationalism in Europe",
+              "discipline": "History",
+              "subtopics": [
+                "French Revolution and the idea of the nation",
+                "Making of nationalism in Europe",
+                "Unification of Germany and Italy",
+                "Visualising the nation; nationalism and imperialism"
+              ]
+            },
+            {
+              "chapter_no": 2,
+              "title": "Nationalism in India",
+              "discipline": "History",
+              "subtopics": [
+                "First World War, Khilafat and Non-Cooperation",
+                "Differing strands within the movement",
+                "Civil Disobedience Movement; Salt March",
+                "Sense of collective belonging"
+              ]
+            },
+            {
+              "chapter_no": 3,
+              "title": "The Making of a Global World",
+              "discipline": "History",
+              "subtopics": [
+                "Pre-modern world",
+                "Nineteenth-century world economy (1815–1914)",
+                "Inter-war economy; Great Depression",
+                "Post-war era (assessment scope as notified by CBSE)"
+              ]
+            },
+            {
+              "chapter_no": 4,
+              "title": "The Age of Industrialisation",
+              "discipline": "History",
+              "subtopics": [
+                "Proto-industrialisation",
+                "Factories and pace of industrial change",
+                "Industrialisation in the colonies",
+                "Market for goods"
+              ]
+            },
+            {
+              "chapter_no": 5,
+              "title": "Print Culture and the Modern World",
+              "discipline": "History",
+              "subtopics": [
+                "First printed books; print in Europe",
+                "Print revolution and its impact",
+                "Print culture in India",
+                "Religious reform, public debates and censorship"
+              ]
+            },
+            {
+              "chapter_no": 6,
+              "title": "Resources and Development",
+              "discipline": "Geography",
+              "subtopics": [
+                "Types of resources",
+                "Resource planning in India",
+                "Land resources and land use",
+                "Soil types and soil conservation"
+              ]
+            },
+            {
+              "chapter_no": 7,
+              "title": "Forest and Wildlife Resources",
+              "discipline": "Geography",
+              "subtopics": [
+                "Biodiversity in India",
+                "Conservation of forests and wildlife",
+                "Community participation"
+              ]
+            },
+            {
+              "chapter_no": 8,
+              "title": "Water Resources",
+              "discipline": "Geography",
+              "subtopics": [
+                "Water scarcity",
+                "Multi-purpose river projects",
+                "Rainwater harvesting"
+              ]
+            },
+            {
+              "chapter_no": 9,
+              "title": "Agriculture",
+              "discipline": "Geography",
+              "subtopics": [
+                "Types of farming",
+                "Cropping patterns; major crops",
+                "Technological and institutional reforms"
+              ]
+            },
+            {
+              "chapter_no": 10,
+              "title": "Minerals and Energy Resources",
+              "discipline": "Geography",
+              "subtopics": [
+                "Types and distribution of minerals",
+                "Conventional and non-conventional energy",
+                "Conservation of resources"
+              ]
+            },
+            {
+              "chapter_no": 11,
+              "title": "Manufacturing Industries",
+              "discipline": "Geography",
+              "subtopics": [
+                "Importance of manufacturing",
+                "Classification of industries",
+                "Agro-based and mineral-based industries",
+                "Industrial pollution and control"
+              ]
+            },
+            {
+              "chapter_no": 12,
+              "title": "Lifelines of National Economy",
+              "discipline": "Geography",
+              "subtopics": [
+                "Roadways, railways, pipelines, waterways, airways",
+                "Communication",
+                "International trade",
+                "Tourism"
+              ]
+            },
+            {
+              "chapter_no": 13,
+              "title": "Power Sharing",
+              "discipline": "Political Science",
+              "subtopics": [
+                "Case studies: Belgium and Sri Lanka",
+                "Why power sharing is desirable",
+                "Forms of power sharing"
+              ]
+            },
+            {
+              "chapter_no": 14,
+              "title": "Federalism",
+              "discipline": "Political Science",
+              "subtopics": [
+                "What is federalism",
+                "Federalism in India",
+                "Decentralisation; local government"
+              ]
+            },
+            {
+              "chapter_no": 15,
+              "title": "Gender, Religion and Caste",
+              "discipline": "Political Science",
+              "subtopics": [
+                "Gender and politics",
+                "Religion, communalism and politics",
+                "Caste and politics"
+              ]
+            },
+            {
+              "chapter_no": 16,
+              "title": "Political Parties",
+              "discipline": "Political Science",
+              "subtopics": [
+                "Why we need parties",
+                "Party systems",
+                "National and state parties",
+                "Challenges and reforms"
+              ]
+            },
+            {
+              "chapter_no": 17,
+              "title": "Outcomes of Democracy",
+              "discipline": "Political Science",
+              "subtopics": [
+                "Accountable and legitimate government",
+                "Economic growth and development",
+                "Reduction of inequality",
+                "Dignity and freedom of citizens"
+              ]
+            },
+            {
+              "chapter_no": 18,
+              "title": "Development",
+              "discipline": "Economics",
+              "subtopics": [
+                "Goals of development",
+                "National income and per capita income",
+                "Human Development Index",
+                "Sustainability of development"
+              ]
+            },
+            {
+              "chapter_no": 19,
+              "title": "Sectors of the Indian Economy",
+              "discipline": "Economics",
+              "subtopics": [
+                "Primary, secondary and tertiary sectors",
+                "Organised and unorganised sectors",
+                "Public and private sectors",
+                "Employment (MGNREGA)"
+              ]
+            },
+            {
+              "chapter_no": 20,
+              "title": "Money and Credit",
+              "discipline": "Economics",
+              "subtopics": [
+                "Money as medium of exchange",
+                "Modern forms of money",
+                "Loan activities of banks",
+                "Terms of credit; formal and informal credit",
+                "Self-Help Groups"
+              ]
+            },
+            {
+              "chapter_no": 21,
+              "title": "Globalisation and the Indian Economy",
+              "discipline": "Economics",
+              "subtopics": [
+                "Production across countries; MNCs",
+                "Foreign trade and integration of markets",
+                "Liberalisation; WTO",
+                "Impact of globalisation; fair globalisation"
+              ]
+            },
+            {
+              "chapter_no": 22,
+              "title": "Consumer Rights",
+              "discipline": "Economics",
+              "assessment": "Project work only",
+              "subtopics": [
+                "Consumer movement and rights",
+                "COPRA",
+                "(Project work / internal assessment)"
+              ]
+            }
+          ],
+          "map_work": "Map items from History (Congress sessions, Satyagraha sites) and Geography (dams, crops, minerals, industries, ports, airports) as notified in the CBSE curriculum."
+        },
+        {
+          "subject": "English Language and Literature (Code 184)",
+          "textbooks": [
+            "First Flight",
+            "Footprints without Feet"
+          ],
+          "structure": "Section A Reading (20), Section B Writing and Grammar (20), Section C Literature (40)",
+          "language_skills": {
+            "reading": [
+              "Discursive passage",
+              "Case-based factual passage"
+            ],
+            "grammar": [
+              "Tenses",
+              "Modals",
+              "Subject-verb concord",
+              "Reported speech (commands, requests, statements, questions)",
+              "Determiners",
+              "Editing and omission"
+            ],
+            "writing": [
+              "Formal letter (complaint / order / enquiry)",
+              "Analytical paragraph (chart, graph, cue)"
+            ]
+          },
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "A Letter to God",
+              "book": "First Flight",
+              "type": "Prose"
+            },
+            {
+              "chapter_no": 2,
+              "title": "Nelson Mandela: Long Walk to Freedom",
+              "book": "First Flight",
+              "type": "Prose"
+            },
+            {
+              "chapter_no": 3,
+              "title": "Two Stories about Flying",
+              "book": "First Flight",
+              "type": "Prose"
+            },
+            {
+              "chapter_no": 4,
+              "title": "From the Diary of Anne Frank",
+              "book": "First Flight",
+              "type": "Prose"
+            },
+            {
+              "chapter_no": 5,
+              "title": "Glimpses of India",
+              "book": "First Flight",
+              "type": "Prose"
+            },
+            {
+              "chapter_no": 6,
+              "title": "Mijbil the Otter",
+              "book": "First Flight",
+              "type": "Prose"
+            },
+            {
+              "chapter_no": 7,
+              "title": "Madam Rides the Bus",
+              "book": "First Flight",
+              "type": "Prose"
+            },
+            {
+              "chapter_no": 8,
+              "title": "The Sermon at Benares",
+              "book": "First Flight",
+              "type": "Prose"
+            },
+            {
+              "chapter_no": 9,
+              "title": "The Proposal",
+              "book": "First Flight",
+              "type": "Play"
+            },
+            {
+              "chapter_no": 10,
+              "title": "Dust of Snow",
+              "book": "First Flight",
+              "type": "Poem"
+            },
+            {
+              "chapter_no": 11,
+              "title": "Fire and Ice",
+              "book": "First Flight",
+              "type": "Poem"
+            },
+            {
+              "chapter_no": 12,
+              "title": "A Tiger in the Zoo",
+              "book": "First Flight",
+              "type": "Poem"
+            },
+            {
+              "chapter_no": 13,
+              "title": "How to Tell Wild Animals",
+              "book": "First Flight",
+              "type": "Poem"
+            },
+            {
+              "chapter_no": 14,
+              "title": "The Ball Poem",
+              "book": "First Flight",
+              "type": "Poem"
+            },
+            {
+              "chapter_no": 15,
+              "title": "Amanda!",
+              "book": "First Flight",
+              "type": "Poem"
+            },
+            {
+              "chapter_no": 16,
+              "title": "The Trees",
+              "book": "First Flight",
+              "type": "Poem"
+            },
+            {
+              "chapter_no": 17,
+              "title": "Fog",
+              "book": "First Flight",
+              "type": "Poem"
+            },
+            {
+              "chapter_no": 18,
+              "title": "The Tale of Custard the Dragon",
+              "book": "First Flight",
+              "type": "Poem"
+            },
+            {
+              "chapter_no": 19,
+              "title": "For Anne Gregory",
+              "book": "First Flight",
+              "type": "Poem"
+            },
+            {
+              "chapter_no": 20,
+              "title": "A Triumph of Surgery",
+              "book": "Footprints without Feet",
+              "type": "Supplementary"
+            },
+            {
+              "chapter_no": 21,
+              "title": "The Thief's Story",
+              "book": "Footprints without Feet",
+              "type": "Supplementary"
+            },
+            {
+              "chapter_no": 22,
+              "title": "The Midnight Visitor",
+              "book": "Footprints without Feet",
+              "type": "Supplementary"
+            },
+            {
+              "chapter_no": 23,
+              "title": "A Question of Trust",
+              "book": "Footprints without Feet",
+              "type": "Supplementary"
+            },
+            {
+              "chapter_no": 24,
+              "title": "Footprints without Feet",
+              "book": "Footprints without Feet",
+              "type": "Supplementary"
+            },
+            {
+              "chapter_no": 25,
+              "title": "The Making of a Scientist",
+              "book": "Footprints without Feet",
+              "type": "Supplementary"
+            },
+            {
+              "chapter_no": 26,
+              "title": "The Necklace",
+              "book": "Footprints without Feet",
+              "type": "Supplementary"
+            },
+            {
+              "chapter_no": 27,
+              "title": "Bholi",
+              "book": "Footprints without Feet",
+              "type": "Supplementary"
+            },
+            {
+              "chapter_no": 28,
+              "title": "The Book That Saved the Earth",
+              "book": "Footprints without Feet",
+              "type": "Supplementary"
+            }
+          ]
+        },
+        {
+          "subject": "Hindi Course A (Code 002)",
+          "textbooks": [
+            "क्षितिज भाग 2",
+            "कृतिका भाग 2"
+          ],
+          "structure": "अपठित, व्याकरण, पाठ्यपुस्तक और रचनात्मक लेखन",
+          "language_skills": {
+            "व्याकरण": [
+              "रचना के आधार पर वाक्य भेद",
+              "वाच्य",
+              "पद परिचय",
+              "अलंकार (अर्थालंकार)"
+            ],
+            "लेखन": [
+              "अनुच्छेद लेखन",
+              "औपचारिक पत्र",
+              "स्ववृत्त / ई-मेल लेखन",
+              "विज्ञापन लेखन",
+              "संदेश लेखन"
+            ],
+            "पठन": [
+              "अपठित गद्यांश",
+              "अपठित काव्यांश"
+            ]
+          },
+          "chapters": [
+            {
+              "chapter_no": 1,
+              "title": "पद",
+              "book": "क्षितिज 2 (काव्य)",
+              "author": "सूरदास"
+            },
+            {
+              "chapter_no": 2,
+              "title": "राम-लक्ष्मण-परशुराम संवाद",
+              "book": "क्षितिज 2 (काव्य)",
+              "author": "तुलसीदास"
+            },
+            {
+              "chapter_no": 3,
+              "title": "आत्मकथ्य",
+              "book": "क्षितिज 2 (काव्य)",
+              "author": "जयशंकर प्रसाद"
+            },
+            {
+              "chapter_no": 4,
+              "title": "उत्साह, अट नहीं रही है",
+              "book": "क्षितिज 2 (काव्य)",
+              "author": "सूर्यकांत त्रिपाठी 'निराला'"
+            },
+            {
+              "chapter_no": 5,
+              "title": "यह दंतुरित मुसकान, फसल",
+              "book": "क्षितिज 2 (काव्य)",
+              "author": "नागार्जुन"
+            },
+            {
+              "chapter_no": 6,
+              "title": "संगतकार",
+              "book": "क्षितिज 2 (काव्य)",
+              "author": "मंगलेश डबराल"
+            },
+            {
+              "chapter_no": 7,
+              "title": "नेताजी का चश्मा",
+              "book": "क्षितिज 2 (गद्य)",
+              "author": "स्वयं प्रकाश"
+            },
+            {
+              "chapter_no": 8,
+              "title": "बालगोबिन भगत",
+              "book": "क्षितिज 2 (गद्य)",
+              "author": "रामवृक्ष बेनीपुरी"
+            },
+            {
+              "chapter_no": 9,
+              "title": "लखनवी अंदाज़",
+              "book": "क्षितिज 2 (गद्य)",
+              "author": "यशपाल"
+            },
+            {
+              "chapter_no": 10,
+              "title": "एक कहानी यह भी",
+              "book": "क्षितिज 2 (गद्य)",
+              "author": "मन्नू भंडारी"
+            },
+            {
+              "chapter_no": 11,
+              "title": "नौबतखाने में इबादत",
+              "book": "क्षितिज 2 (गद्य)",
+              "author": "यतीन्द्र मिश्र"
+            },
+            {
+              "chapter_no": 12,
+              "title": "संस्कृति",
+              "book": "क्षितिज 2 (गद्य)",
+              "author": "भदंत आनंद कौसल्यायन"
+            },
+            {
+              "chapter_no": 13,
+              "title": "माता का अँचल",
+              "book": "कृतिका 2",
+              "author": "शिवपूजन सहाय"
+            },
+            {
+              "chapter_no": 14,
+              "title": "साना-साना हाथ जोड़ि",
+              "book": "कृतिका 2",
+              "author": "मधु कांकरिया"
+            },
+            {
+              "chapter_no": 15,
+              "title": "मैं क्यों लिखता हूँ?",
+              "book": "कृतिका 2",
+              "author": "अज्ञेय"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

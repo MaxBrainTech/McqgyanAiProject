@@ -71,7 +71,20 @@ export function saveGeneratedTestOutput(payload: GeneratedTestLogPayload): strin
     fs.writeFileSync(latestPath, jsonString, "utf-8");
     fs.writeFileSync(archivePath, jsonString, "utf-8");
 
-    console.log(`📝 [TEST LOG SAVED] ${latestPath} & ${archivePath} | Model: ${payload.modelUsed} | Time: ${record.generationTimeSeconds}`);
+    console.log(`\n==================== [GENERATED TEST LOG (${payload.source})] ====================`);
+    console.log(`🕒 Time: ${record.generatedAtIST} | Duration: ${record.generationTimeSeconds} (${record.generationTimeMs}ms)`);
+    console.log(`🤖 Model Requested: ${record.modelRequested} | Real Model Used: ${record.modelUsed}`);
+    console.log(`📊 Tokens -> Input: ${record.tokenUsage.promptTokens} | Output: ${record.tokenUsage.completionTokens} | Total: ${record.tokenUsage.totalTokens}`);
+    console.log(`\n--- [FULL OPENAI INPUT] ---`);
+    console.log(JSON.stringify(record.input, null, 2));
+    console.log(`\n--- [FULL OPENAI RAW OUTPUT] ---`);
+    console.log(
+      typeof record.rawModelOutput === "string"
+        ? record.rawModelOutput
+        : JSON.stringify(record.rawModelOutput, null, 2),
+    );
+    console.log(`========================================================================\n`);
+    console.log(`📝 [TEST LOG SAVED] ${latestPath} & ${archivePath}`);
     return latestPath;
   } catch (err: any) {
     console.warn("⚠️ [TEST LOG ERROR] Failed to save generated test log:", err?.message || err);

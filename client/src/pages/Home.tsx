@@ -41,6 +41,11 @@ import { authFetch, ensureStudentToken } from "@/lib/authSession";
 import { getTopicValidationMessage } from "@/lib/topicValidation";
 import { getStoredAuthRole, getStoredTeacherId } from "@/lib/authSession";
 import {
+  findCurriculumSubject,
+  getChapterTopics,
+  type CurriculumSelection,
+} from "@shared/curriculum";
+import {
   autoSyncLocalScoreHistoryToRemote,
   loadRemoteScoreHistory,
   loadScoreHistory,
@@ -927,7 +932,57 @@ export default function Home() {
     }
   };
 
-  const handleChapterSelect = (chapterId: number) => {
+  const syllabusSubject = useMemo(() => {
+    if (effectiveClassLevel < 6 || effectiveClassLevel > 10) return undefined;
+    const key =
+      selectedMode === "science" ? selectedScienceCategory : selectedSubjectLanguage;
+    return findCurriculumSubject(effectiveClassLevel, key);
+  }, [
+    effectiveClassLevel,
+    selectedMode,
+    selectedScienceCategory,
+    selectedSubjectLanguage,
+  ]);
+
+  const displayChapters = useMemo(() => {
+    if (syllabusSubject && syllabusSubject.chapters.length > 0) {
+      return syllabusSubject.chapters.map((ch) => ({
+        id: ch.chapter_no,
+        title: ch.title,
+        description: getChapterTopics(ch).slice(0, 3).join(" • "),
+      }));
+    }
+    return chapters;
+  }, [syllabusSubject, chapters]);
+
+  const handleChapterSelect = (chapterId: number, selectedTopics?: string[]) => {
+    let curriculumSelection: CurriculumSelection | undefined;
+    if (syllabusSubject) {
+      const matched = syllabusSubject.chapters.find(
+        (c) => c.chapter_no === chapterId,
+      );
+      if (matched) {
+        const chapterTopics = getChapterTopics(matched);
+        const chosen =
+          selectedTopics && selectedTopics.length > 0
+            ? selectedTopics
+            : chapterTopics;
+        curriculumSelection = {
+          board: "CBSE",
+          classLevel: effectiveClassLevel,
+          subject: syllabusSubject.subject,
+          selectedChapters: [
+            {
+              chapterNumber: matched.chapter_no,
+              chapterTitle: matched.title,
+              chapterTopics,
+              selectedTopics: chosen,
+            },
+          ],
+        };
+      }
+    }
+
     navigate("/test", {
       state: {
         config: {
@@ -943,6 +998,7 @@ export default function Home() {
           testType: selectedTestType,
           testLength: selectedTestLength,
           chapter: chapterId,
+          ...(curriculumSelection ? { curriculumSelection } : {}),
         },
       },
     });
@@ -3079,9 +3135,10 @@ export default function Home() {
             </div>
 
             <ChapterList
-              chapters={chapters}
+              chapters={displayChapters}
               onSelect={handleChapterSelect}
               selectedMedium={preDefinedChapterMedium}
+              syllabusChapters={syllabusSubject?.chapters}
             />
           </div>
         )}
