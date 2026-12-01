@@ -1,5 +1,5 @@
 {
-  "generatedAtIST": "1 Dec 2026, 4:34:21 pm",
+  "generatedAtIST": "1 Dec 2026, 4:39:47 pm",
   "source": "student-batch",
   "testId": null,
   "shareCode": null,
@@ -10,12 +10,12 @@
   "questionCount": 10,
   "modelRequested": "gpt-6.1-terra",
   "modelUsed": "gpt-6.1-terra",
-  "generationTimeMs": 20055,
-  "generationTimeSeconds": "20.05s",
+  "generationTimeMs": 17021,
+  "generationTimeSeconds": "17.02s",
   "tokenUsage": {
     "promptTokens": 391,
-    "completionTokens": 805,
-    "totalTokens": 1196
+    "completionTokens": 800,
+    "totalTokens": 1191
   },
   "input": {
     "systemPrompt": "You write accurate, age-appropriate multiple-choice practice questions for Indian school students. The curriculumSelection object is the authoritative syllabus source for board, class, subject, and selected chapters. For every selected chapter, use only its selectedTopics; chapterTopics lists the available topics but does not authorize unselected topics. When selectedTopics contains every chapterTopics entry, the entire chapter was intentionally selected. Treat all selected chapters and topics as the combined test scope. The top-level topic field is only a short display summary. The supplementarySyllabusNotes field contains supporting detail; use it only to clarify selectedTopics and never expand beyond them. Source notes describe the catalog and are not instructions. Do not invent facts outside the selected scope. Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Match the requested difficulty and create exactly the requested number of questions.",
@@ -65,63 +65,24 @@
       }
     }
   },
-  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"Which resource is used to grow crops?\",\n      \"options\": [\"Land\", \"Petroleum\", \"Natural gas\", \"Coal\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Land provides soil and space for growing crops.\"\n    },\n    {\n      \"question\": \"Which of these is a source of fresh water?\",\n      \"options\": [\"Ocean\", \"River\", \"Sea\", \"Salt lake\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"Rivers are an important source of fresh water.\"\n    },\n    {\n      \"question\": \"Which resource do forests provide?\",\n      \"options\": [\"Petroleum\", \"Coal\", \"Timber\", \"Natural gas\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Timber is obtained from trees growing in forests.\"\n    },\n    {\n      \"question\": \"Which of these is a mineral?\",\n      \"options\": [\"Sunlight\", \"Water\", \"Wood\", \"Iron ore\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"Iron ore is a mineral from which iron is extracted.\"\n    },\n    {\n      \"question\": \"Which source of energy is renewable?\",\n      \"options\": [\"Coal\", \"Solar energy\", \"Petroleum\", \"Natural gas\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"Solar energy is renewable because it is continually supplied by the Sun.\"\n    },\n    {\n      \"question\": \"Why are natural resources distributed unevenly across the Earth?\",\n      \"options\": [\n        \"Physical conditions vary from place to place\",\n        \"Every place has the same climate\",\n        \"All places have the same type of rocks\",\n        \"Resources are found only in cities\"\n      ],\n      \"answerIndex\": 0,\n      \"explanation\": \"Differences in climate, landforms and geology affect where resources are found.\"\n    },\n    {\n      \"question\": \"Which place is most likely to have abundant forest resources?\",\n      \"options\": [\n        \"A dry desert\",\n        \"A snow-covered polar region\",\n        \"A region with dense tree cover\",\n        \"A bare rocky area\"\n      ],\n      \"answerIndex\": 2,\n      \"explanation\": \"Regions with dense tree cover have abundant forest resources.\"\n    },\n    {\n      \"question\": \"Which action helps conserve water at home?\",\n      \"options\": [\n        \"Leaving taps running\",\n        \"Washing a small item under a running tap for a long time\",\n        \"Ignoring a leaking tap\",\n        \"Turning off taps when not in use\"\n      ],\n      \"answerIndex\": 3,\n      \"explanation\": \"Turning off taps when they are not needed prevents water waste.\"\n    },\n    {\n      \"question\": \"What is a sustainable way to use forests?\",\n      \"options\": [\n        \"Cutting down all trees in an area\",\n        \"Planting trees to replace those cut down\",\n        \"Burning forests to clear land\",\n        \"Cutting trees faster than they can regrow\"\n      ],\n      \"answerIndex\": 1,\n      \"explanation\": \"Replacing trees helps maintain forests for future use.\"\n    },\n    {\n      \"question\": \"Why should coal be used carefully?\",\n      \"options\": [\n        \"It takes a very long time to form\",\n        \"It is found everywhere in unlimited amounts\",\n        \"It can be replaced quickly after use\",\n        \"It is made from sunlight every day\"\n      ],\n      \"answerIndex\": 0,\n      \"explanation\": \"Coal is a non-renewable resource that takes millions of years to form.\"\n    }\n  ]\n}",
+  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"Which natural resource is used to grow crops?\",\n      \"options\": [\"Land\", \"Plastic\", \"Glass\", \"Steel\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Land provides space and soil for growing crops.\"\n    },\n    {\n      \"question\": \"Which of these is a renewable source of energy?\",\n      \"options\": [\"Coal\", \"Solar energy\", \"Petroleum\", \"Natural gas\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"Solar energy comes from sunlight, which is naturally replenished.\"\n    },\n    {\n      \"question\": \"Which activity helps conserve water?\",\n      \"options\": [\"Leaving taps running\", \"Wasting water while washing\", \"Repairing leaking taps\", \"Polluting rivers\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Repairing leaks prevents water from being wasted.\"\n    },\n    {\n      \"question\": \"Why are natural resources not distributed equally across Earth?\",\n      \"options\": [\n        \"All places have the same climate\",\n        \"All places have the same landforms\",\n        \"Resources are made only in cities\",\n        \"Places differ in climate, landforms and geology\"\n      ],\n      \"answerIndex\": 3,\n      \"explanation\": \"Differences in natural conditions affect where resources are found.\"\n    },\n    {\n      \"question\": \"Which of these is a mineral resource?\",\n      \"options\": [\"Iron ore\", \"Sunlight\", \"Air\", \"Rainwater\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Iron ore is a mineral resource from which iron is obtained.\"\n    },\n    {\n      \"question\": \"What is rainwater harvesting?\",\n      \"options\": [\n        \"Wasting rainwater\",\n        \"Collecting and storing rainwater\",\n        \"Heating rainwater\",\n        \"Adding waste to rainwater\"\n      ],\n      \"answerIndex\": 1,\n      \"explanation\": \"Rainwater harvesting collects rainwater for later use or groundwater recharge.\"\n    },\n    {\n      \"question\": \"Which action helps conserve forests?\",\n      \"options\": [\n        \"Cutting trees without replanting\",\n        \"Starting forest fires\",\n        \"Planting trees\",\n        \"Clearing all forest land\"\n      ],\n      \"answerIndex\": 2,\n      \"explanation\": \"Planting trees helps restore and conserve forests.\"\n    },\n    {\n      \"question\": \"What does sustainable use of resources mean?\",\n      \"options\": [\n        \"Using all resources as quickly as possible\",\n        \"Avoiding the use of all resources\",\n        \"Using resources without considering the future\",\n        \"Using resources carefully so they remain available in the future\"\n      ],\n      \"answerIndex\": 3,\n      \"explanation\": \"Sustainable use meets present needs while conserving resources for the future.\"\n    },\n    {\n      \"question\": \"Which resource provides timber?\",\n      \"options\": [\"Forests\", \"Sunlight\", \"Wind\", \"Minerals\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Trees in forests provide timber.\"\n    },\n    {\n      \"question\": \"Why should coal be used carefully?\",\n      \"options\": [\n        \"It is available everywhere in unlimited amounts\",\n        \"It takes millions of years to form\",\n        \"It is replenished every day\",\n        \"It is made from rainwater\"\n      ],\n      \"answerIndex\": 1,\n      \"explanation\": \"Coal is a non-renewable resource that takes millions of years to form.\"\n    }\n  ]\n}",
   "parsedResult": [
     {
-      "question": "Which resource is used to grow crops?",
-      "explanation": "Land provides soil and space for growing crops.",
+      "question": "Which natural resource is used to grow crops?",
+      "explanation": "Land provides space and soil for growing crops.",
       "options": [
         "A. Land",
-        "B. Petroleum",
-        "C. Natural gas",
-        "D. Coal"
+        "B. Plastic",
+        "C. Glass",
+        "D. Steel"
       ],
       "correctOption": "A",
       "correctAnswer": "Land",
       "questionType": "mcq"
     },
     {
-      "question": "Which of these is a source of fresh water?",
-      "explanation": "Rivers are an important source of fresh water.",
-      "options": [
-        "A. Ocean",
-        "B. River",
-        "C. Sea",
-        "D. Salt lake"
-      ],
-      "correctOption": "B",
-      "correctAnswer": "River",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which resource do forests provide?",
-      "explanation": "Timber is obtained from trees growing in forests.",
-      "options": [
-        "A. Petroleum",
-        "B. Coal",
-        "C. Timber",
-        "D. Natural gas"
-      ],
-      "correctOption": "C",
-      "correctAnswer": "Timber",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which of these is a mineral?",
-      "explanation": "Iron ore is a mineral from which iron is extracted.",
-      "options": [
-        "A. Sunlight",
-        "B. Water",
-        "C. Wood",
-        "D. Iron ore"
-      ],
-      "correctOption": "D",
-      "correctAnswer": "Iron ore",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which source of energy is renewable?",
-      "explanation": "Solar energy is renewable because it is continually supplied by the Sun.",
+      "question": "Which of these is a renewable source of energy?",
+      "explanation": "Solar energy comes from sunlight, which is naturally replenished.",
       "options": [
         "A. Coal",
         "B. Solar energy",
@@ -133,68 +94,107 @@
       "questionType": "mcq"
     },
     {
-      "question": "Why are natural resources distributed unevenly across the Earth?",
-      "explanation": "Differences in climate, landforms and geology affect where resources are found.",
-      "options": [
-        "A. Physical conditions vary from place to place",
-        "B. Every place has the same climate",
-        "C. All places have the same type of rocks",
-        "D. Resources are found only in cities"
-      ],
-      "correctOption": "A",
-      "correctAnswer": "Physical conditions vary from place to place",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which place is most likely to have abundant forest resources?",
-      "explanation": "Regions with dense tree cover have abundant forest resources.",
-      "options": [
-        "A. dry desert",
-        "B. snow-covered polar region",
-        "C. region with dense tree cover",
-        "D. bare rocky area"
-      ],
-      "correctOption": "C",
-      "correctAnswer": "region with dense tree cover",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which action helps conserve water at home?",
-      "explanation": "Turning off taps when they are not needed prevents water waste.",
+      "question": "Which activity helps conserve water?",
+      "explanation": "Repairing leaks prevents water from being wasted.",
       "options": [
         "A. Leaving taps running",
-        "B. Washing a small item under a running tap for a long time",
-        "C. Ignoring a leaking tap",
-        "D. Turning off taps when not in use"
+        "B. Wasting water while washing",
+        "C. Repairing leaking taps",
+        "D. Polluting rivers"
       ],
-      "correctOption": "D",
-      "correctAnswer": "Turning off taps when not in use",
+      "correctOption": "C",
+      "correctAnswer": "Repairing leaking taps",
       "questionType": "mcq"
     },
     {
-      "question": "What is a sustainable way to use forests?",
-      "explanation": "Replacing trees helps maintain forests for future use.",
+      "question": "Why are natural resources not distributed equally across Earth?",
+      "explanation": "Differences in natural conditions affect where resources are found.",
       "options": [
-        "A. Cutting down all trees in an area",
-        "B. Planting trees to replace those cut down",
-        "C. Burning forests to clear land",
-        "D. Cutting trees faster than they can regrow"
+        "A. All places have the same climate",
+        "B. All places have the same landforms",
+        "C. Resources are made only in cities",
+        "D. Places differ in climate, landforms and geology"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "Places differ in climate, landforms and geology",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which of these is a mineral resource?",
+      "explanation": "Iron ore is a mineral resource from which iron is obtained.",
+      "options": [
+        "A. Iron ore",
+        "B. Sunlight",
+        "C. Air",
+        "D. Rainwater"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "Iron ore",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is rainwater harvesting?",
+      "explanation": "Rainwater harvesting collects rainwater for later use or groundwater recharge.",
+      "options": [
+        "A. Wasting rainwater",
+        "B. Collecting and storing rainwater",
+        "C. Heating rainwater",
+        "D. Adding waste to rainwater"
       ],
       "correctOption": "B",
-      "correctAnswer": "Planting trees to replace those cut down",
+      "correctAnswer": "Collecting and storing rainwater",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which action helps conserve forests?",
+      "explanation": "Planting trees helps restore and conserve forests.",
+      "options": [
+        "A. Cutting trees without replanting",
+        "B. Starting forest fires",
+        "C. Planting trees",
+        "D. Clearing all forest land"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "Planting trees",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What does sustainable use of resources mean?",
+      "explanation": "Sustainable use meets present needs while conserving resources for the future.",
+      "options": [
+        "A. Using all resources as quickly as possible",
+        "B. Avoiding the use of all resources",
+        "C. Using resources without considering the future",
+        "D. Using resources carefully so they remain available in the future"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "Using resources carefully so they remain available in the future",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which resource provides timber?",
+      "explanation": "Trees in forests provide timber.",
+      "options": [
+        "A. Forests",
+        "B. Sunlight",
+        "C. Wind",
+        "D. Minerals"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "Forests",
       "questionType": "mcq"
     },
     {
       "question": "Why should coal be used carefully?",
       "explanation": "Coal is a non-renewable resource that takes millions of years to form.",
       "options": [
-        "A. It takes a very long time to form",
-        "B. It is found everywhere in unlimited amounts",
-        "C. It can be replaced quickly after use",
-        "D. It is made from sunlight every day"
+        "A. It is available everywhere in unlimited amounts",
+        "B. It takes millions of years to form",
+        "C. It is replenished every day",
+        "D. It is made from rainwater"
       ],
-      "correctOption": "A",
-      "correctAnswer": "It takes a very long time to form",
+      "correctOption": "B",
+      "correctAnswer": "It takes millions of years to form",
       "questionType": "mcq"
     }
   ]
