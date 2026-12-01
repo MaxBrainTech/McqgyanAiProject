@@ -31,12 +31,7 @@
         "questions": [
           {
             "question": "Question text",
-            "options": [
-              "Option A",
-              "Option B",
-              "Option C",
-              "Option D"
-            ],
+            "options": ["Option A", "Option B", "Option C", "Option D"],
             "answerIndex": 0,
             "explanation": "Brief explanation"
           }
@@ -49,12 +44,7 @@
     {
       "question": "Which word is a noun in the sentence 'The puppy slept'?",
       "explanation": "A noun names a person, place, animal or thing. 'Puppy' names an animal.",
-      "options": [
-        "A. puppy",
-        "B. slept",
-        "C. quickly",
-        "D. under"
-      ],
+      "options": ["A. puppy", "B. slept", "C. quickly", "D. under"],
       "correctOption": "A",
       "correctAnswer": "puppy",
       "questionType": "mcq"
@@ -62,12 +52,7 @@
     {
       "question": "Which pronoun can replace 'Riya' in the sentence 'Riya is reading'?",
       "explanation": "'She' is used in place of the name of a girl or woman.",
-      "options": [
-        "A. He",
-        "B. She",
-        "C. It",
-        "D. They"
-      ],
+      "options": ["A. He", "B. She", "C. It", "D. They"],
       "correctOption": "B",
       "correctAnswer": "She",
       "questionType": "mcq"
@@ -75,12 +60,7 @@
     {
       "question": "Which indefinite article should come before 'umbrella'?",
       "explanation": "We use 'an' before a word that begins with a vowel sound.",
-      "options": [
-        "A. a",
-        "B. the",
-        "C. an",
-        "D. some"
-      ],
+      "options": ["A. a", "B. the", "C. an", "D. some"],
       "correctOption": "C",
       "correctAnswer": "an",
       "questionType": "mcq"
@@ -88,12 +68,7 @@
     {
       "question": "Choose the correct present-tense verb: 'The boy ___ to school every day.'",
       "explanation": "With the singular subject 'the boy', we use 'walks' in the simple present tense.",
-      "options": [
-        "A. walk",
-        "B. walking",
-        "C. walked",
-        "D. walks"
-      ],
+      "options": ["A. walk", "B. walking", "C. walked", "D. walks"],
       "correctOption": "D",
       "correctAnswer": "walks",
       "questionType": "mcq"
@@ -101,12 +76,7 @@
     {
       "question": "Which word is an adjective in the sentence 'The red ball bounced'?",
       "explanation": "'Red' describes the noun 'ball', so it is an adjective.",
-      "options": [
-        "A. red",
-        "B. ball",
-        "C. bounced",
-        "D. the"
-      ],
+      "options": ["A. red", "B. ball", "C. bounced", "D. the"],
       "correctOption": "A",
       "correctAnswer": "red",
       "questionType": "mcq"
@@ -114,12 +84,7 @@
     {
       "question": "Which word is a preposition in the sentence 'The cat is under the table'?",
       "explanation": "'Under' is a preposition that shows the cat's position.",
-      "options": [
-        "A. cat",
-        "B. under",
-        "C. is",
-        "D. table"
-      ],
+      "options": ["A. cat", "B. under", "C. is", "D. table"],
       "correctOption": "B",
       "correctAnswer": "under",
       "questionType": "mcq"
@@ -127,12 +92,7 @@
     {
       "question": "Which word joins the two parts of the sentence 'I was tired, so I went to bed'?",
       "explanation": "'So' is a conjunction that joins the two parts and shows a result.",
-      "options": [
-        "A. tired",
-        "B. went",
-        "C. so",
-        "D. bed"
-      ],
+      "options": ["A. tired", "B. went", "C. so", "D. bed"],
       "correctOption": "C",
       "correctAnswer": "so",
       "questionType": "mcq"
@@ -140,12 +100,7 @@
     {
       "question": "What is the past tense of 'go'?",
       "explanation": "'Went' is the simple past tense of 'go'.",
-      "options": [
-        "A. goes",
-        "B. going",
-        "C. gone",
-        "D. went"
-      ],
+      "options": ["A. goes", "B. going", "C. gone", "D. went"],
       "correctOption": "D",
       "correctAnswer": "went",
       "questionType": "mcq"
@@ -153,12 +108,7 @@
     {
       "question": "What is the plural form of 'child'?",
       "explanation": "'Children' is the irregular plural form of 'child'.",
-      "options": [
-        "A. children",
-        "B. childs",
-        "C. childes",
-        "D. child"
-      ],
+      "options": ["A. children", "B. childs", "C. childes", "D. child"],
       "correctOption": "A",
       "correctAnswer": "children",
       "questionType": "mcq"
@@ -166,12 +116,7 @@
     {
       "question": "Which word is an adverb in the sentence 'She sang beautifully'?",
       "explanation": "'Beautifully' describes how she sang, so it is an adverb.",
-      "options": [
-        "A. She",
-        "B. beautifully",
-        "C. sang",
-        "D. song"
-      ],
+      "options": ["A. She", "B. beautifully", "C. sang", "D. song"],
       "correctOption": "B",
       "correctAnswer": "beautifully",
       "questionType": "mcq"
