@@ -37,6 +37,10 @@ import { extractClassLevel, saveScoreHistoryAttempt } from "@/lib/scoreHistory";
 import { getClientAppUrl } from "@/lib/appUrl";
 import { authFetch, getStoredStudentUserId } from "@/lib/authSession";
 import { auth } from "@/pages/firebase";
+import {
+  getEncryptedStorageItem,
+  setEncryptedStorageItem,
+} from "@/lib/localCrypto";
 
 type ResultMap = Record<string, any>;
 type AnswerMap = Record<string, string>;
@@ -361,9 +365,9 @@ export default function CustomTestPage() {
       ...patch,
     };
 
-    localStorage.setItem(
+    void setEncryptedStorageItem(
       getStorageKey(session.shareCode),
-      JSON.stringify(session),
+      session,
     );
     localStorage.setItem(ACTIVE_CODE_KEY, session.shareCode);
   };
@@ -523,6 +527,48 @@ export default function CustomTestPage() {
     }
   }, [testStarted, testData, durationMinutes]);
 
+  // Hydrate AES-256-GCM encrypted custom test session on refresh
+  useEffect(() => {
+    if (testStarted) return;
+    const activeCode = localStorage.getItem(ACTIVE_CODE_KEY);
+    if (!activeCode) return;
+
+    let cancelled = false;
+    (async () => {
+      const parsed = await getEncryptedStorageItem<StoredSession>(
+        getStorageKey(activeCode),
+      );
+      if (cancelled || !parsed?.shareCode || !parsed.testStarted) return;
+
+      setShareCode(parsed.shareCode);
+      setStudentName(parsed.studentName || auth.currentUser?.displayName || "");
+      setTestData(parsed.testData || null);
+      setSubmissionId(parsed.submissionId || null);
+      setStartTime(parsed.startTime || null);
+      setEndTime(parsed.endTime || null);
+      setDurationMinutes(parsed.durationMinutes || 0);
+      setCurrentQuestionIndex(parsed.currentQuestionIndex || 0);
+      setAnswers(parsed.answers || {});
+      setResults(parsed.results || {});
+      setTestCompleted(Boolean(parsed.testCompleted));
+      setFinalResult(parsed.finalResult || null);
+      scoreHistorySavedRef.current = Boolean(parsed.scoreHistorySaved);
+      if (parsed.endTime) {
+        setTimeRemaining(
+          Math.max(
+            0,
+            Math.ceil((new Date(parsed.endTime).getTime() - Date.now()) / 1000),
+          ),
+        );
+      }
+      setTestStarted(true);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const handleStartTest = async () => {
     if (!shareCode.trim()) {
       toast({
@@ -579,9 +625,9 @@ export default function CustomTestPage() {
         ),
       );
 
-      localStorage.setItem(
+      void setEncryptedStorageItem(
         getStorageKey(normalizedCode),
-        JSON.stringify({
+        {
           shareCode: normalizedCode,
           studentName: studentName.trim(),
           testId: data.test.id,
@@ -597,7 +643,7 @@ export default function CustomTestPage() {
           testCompleted: false,
           scoreHistorySaved: false,
           updatedAt: Date.now(),
-        }),
+        },
       );
       localStorage.setItem(ACTIVE_CODE_KEY, normalizedCode);
     } catch (error: any) {
