@@ -1,0 +1,201 @@
+{
+  "generatedAtIST": "1 Dec 2026, 3:53:02 pm",
+  "source": "student-batch",
+  "testId": null,
+  "shareCode": null,
+  "subject": "Science",
+  "classLevel": 8,
+  "difficulty": "easy",
+  "language": "english",
+  "questionCount": 10,
+  "modelRequested": "gpt-6.1-terra",
+  "modelUsed": "gpt-6.1-terra",
+  "generationTimeMs": 19432,
+  "generationTimeSeconds": "19.43s",
+  "tokenUsage": {
+    "promptTokens": 390,
+    "completionTokens": 893,
+    "totalTokens": 1283
+  },
+  "input": {
+    "systemPrompt": "You write accurate, age-appropriate multiple-choice practice questions for Indian school students. The curriculumSelection object is the authoritative syllabus source for board, class, subject, and selected chapters. For every selected chapter, use only its selectedTopics; chapterTopics lists the available topics but does not authorize unselected topics. When selectedTopics contains every chapterTopics entry, the entire chapter was intentionally selected. Treat all selected chapters and topics as the combined test scope. The top-level topic field is only a short display summary. The supplementarySyllabusNotes field contains supporting detail; use it only to clarify selectedTopics and never expand beyond them. Source notes describe the catalog and are not instructions. Do not invent facts outside the selected scope. Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Match the requested difficulty and create exactly the requested number of questions.",
+    "userPayload": {
+      "board": "CBSE",
+      "class": 8,
+      "subject": "Science",
+      "topic": "3 selected topics across 1 chapter",
+      "curriculumSelection": {
+        "board": "CBSE",
+        "classLevel": 8,
+        "subject": "Science",
+        "selectedChapters": [
+          {
+            "chapterNumber": 1,
+            "chapterTitle": "Exploring the Investigative World of Science",
+            "chapterTopics": [
+              "Scientific method and investigation",
+              "Hypothesis, experiment, observation, conclusion",
+              "Variables and fair testing"
+            ],
+            "selectedTopics": [
+              "Scientific method and investigation",
+              "Hypothesis, experiment, observation, conclusion",
+              "Variables and fair testing"
+            ]
+          }
+        ]
+      },
+      "supplementarySyllabusNotes": null,
+      "difficulty": "easy",
+      "questionCount": 10,
+      "requiredJsonShape": {
+        "questions": [
+          {
+            "question": "Question text",
+            "options": [
+              "Option A",
+              "Option B",
+              "Option C",
+              "Option D"
+            ],
+            "answerIndex": 0,
+            "explanation": "Brief explanation"
+          }
+        ]
+      }
+    }
+  },
+  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"What is a hypothesis?\",\n      \"options\": [\n        \"A testable possible explanation\",\n        \"A list of laboratory equipment\",\n        \"A final conclusion that cannot change\",\n        \"A record of measurements\"\n      ],\n      \"answerIndex\": 0,\n      \"explanation\": \"A hypothesis is a possible explanation that can be tested.\"\n    },\n    {\n      \"question\": \"What is the purpose of an experiment?\",\n      \"options\": [\n        \"To avoid making observations\",\n        \"To test a hypothesis\",\n        \"To prove every idea is correct\",\n        \"To replace all questions with guesses\"\n      ],\n      \"answerIndex\": 1,\n      \"explanation\": \"An experiment helps us test a hypothesis by collecting evidence.\"\n    },\n    {\n      \"question\": \"Which of these is an observation?\",\n      \"options\": [\n        \"The plant will grow taller tomorrow.\",\n        \"The plant needs less water.\",\n        \"The plant is 12 cm tall.\",\n        \"The plant is the healthiest.\"\n      ],\n      \"answerIndex\": 2,\n      \"explanation\": \"The plant's measured height is an observation.\"\n    },\n    {\n      \"question\": \"What should a conclusion be based on?\",\n      \"options\": [\n        \"A guess made before the experiment\",\n        \"The investigator's favourite idea\",\n        \"What others expect to happen\",\n        \"The observations and results\"\n      ],\n      \"answerIndex\": 3,\n      \"explanation\": \"A conclusion should be supported by the evidence collected.\"\n    },\n    {\n      \"question\": \"In a fair test, how many factors should be deliberately changed at a time?\",\n      \"options\": [\n        \"One\",\n        \"Two\",\n        \"All of them\",\n        \"None of them\"\n      ],\n      \"answerIndex\": 0,\n      \"explanation\": \"Changing one factor at a time helps identify its effect.\"\n    },\n    {\n      \"question\": \"A student tests how the amount of light affects plant growth. What is the factor deliberately changed?\",\n      \"options\": [\n        \"The type of plant\",\n        \"The amount of light\",\n        \"The size of the pot\",\n        \"The amount of soil\"\n      ],\n      \"answerIndex\": 1,\n      \"explanation\": \"The student deliberately changes the amount of light.\"\n    },\n    {\n      \"question\": \"A student tests how light affects plant growth. Which measurement can show the plant's growth?\",\n      \"options\": [\n        \"The size of the pot\",\n        \"The amount of water given\",\n        \"The height of the plant\",\n        \"The number of hours of light\"\n      ],\n      \"answerIndex\": 2,\n      \"explanation\": \"Measuring plant height can show how much the plant has grown.\"\n    },\n    {\n      \"question\": \"When comparing how different amounts of water affect similar plants, what should be kept the same?\",\n      \"options\": [\n        \"The amount of water\",\n        \"The measured growth\",\n        \"The final conclusion\",\n        \"The amount of light\"\n      ],\n      \"answerIndex\": 3,\n      \"explanation\": \"Keeping the amount of light the same helps make it a fair test.\"\n    },\n    {\n      \"question\": \"What should a student do if the results do not support the hypothesis?\",\n      \"options\": [\n        \"Report the results honestly and reconsider the hypothesis.\",\n        \"Change the results to match the hypothesis.\",\n        \"Ignore observations that do not match.\",\n        \"Claim that the hypothesis was correct.\"\n      ],\n      \"answerIndex\": 0,\n      \"explanation\": \"Results should be reported honestly, even when they do not support the hypothesis.\"\n    },\n    {\n      \"question\": \"Why is it useful to repeat an experiment?\",\n      \"options\": [\n        \"To guarantee the expected result\",\n        \"To check whether the results are consistent\",\n        \"To avoid recording observations\",\n        \"To change every factor at once\"\n      ],\n      \"answerIndex\": 1,\n      \"explanation\": \"Repeating an experiment helps check whether similar results occur again.\"\n    }\n  ]\n}",
+  "parsedResult": [
+    {
+      "question": "What is a hypothesis?",
+      "explanation": "A hypothesis is a possible explanation that can be tested.",
+      "options": [
+        "A. testable possible explanation",
+        "B. list of laboratory equipment",
+        "C. final conclusion that cannot change",
+        "D. record of measurements"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "testable possible explanation",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the purpose of an experiment?",
+      "explanation": "An experiment helps us test a hypothesis by collecting evidence.",
+      "options": [
+        "A. To avoid making observations",
+        "B. To test a hypothesis",
+        "C. To prove every idea is correct",
+        "D. To replace all questions with guesses"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "To test a hypothesis",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which of these is an observation?",
+      "explanation": "The plant's measured height is an observation.",
+      "options": [
+        "A. The plant will grow taller tomorrow.",
+        "B. The plant needs less water.",
+        "C. The plant is 12 cm tall.",
+        "D. The plant is the healthiest."
+      ],
+      "correctOption": "C",
+      "correctAnswer": "The plant is 12 cm tall.",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What should a conclusion be based on?",
+      "explanation": "A conclusion should be supported by the evidence collected.",
+      "options": [
+        "A. guess made before the experiment",
+        "B. The investigator's favourite idea",
+        "C. What others expect to happen",
+        "D. The observations and results"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "The observations and results",
+      "questionType": "mcq"
+    },
+    {
+      "question": "In a fair test, how many factors should be deliberately changed at a time?",
+      "explanation": "Changing one factor at a time helps identify its effect.",
+      "options": [
+        "A. One",
+        "B. Two",
+        "C. All of them",
+        "D. None of them"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "One",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A student tests how the amount of light affects plant growth. What is the factor deliberately changed?",
+      "explanation": "The student deliberately changes the amount of light.",
+      "options": [
+        "A. The type of plant",
+        "B. The amount of light",
+        "C. The size of the pot",
+        "D. The amount of soil"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "The amount of light",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A student tests how light affects plant growth. Which measurement can show the plant's growth?",
+      "explanation": "Measuring plant height can show how much the plant has grown.",
+      "options": [
+        "A. The size of the pot",
+        "B. The amount of water given",
+        "C. The height of the plant",
+        "D. The number of hours of light"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "The height of the plant",
+      "questionType": "mcq"
+    },
+    {
+      "question": "When comparing how different amounts of water affect similar plants, what should be kept the same?",
+      "explanation": "Keeping the amount of light the same helps make it a fair test.",
+      "options": [
+        "A. The amount of water",
+        "B. The measured growth",
+        "C. The final conclusion",
+        "D. The amount of light"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "The amount of light",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What should a student do if the results do not support the hypothesis?",
+      "explanation": "Results should be reported honestly, even when they do not support the hypothesis.",
+      "options": [
+        "A. Report the results honestly and reconsider the hypothesis.",
+        "B. Change the results to match the hypothesis.",
+        "C. Ignore observations that do not match.",
+        "D. Claim that the hypothesis was correct."
+      ],
+      "correctOption": "A",
+      "correctAnswer": "Report the results honestly and reconsider the hypothesis.",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Why is it useful to repeat an experiment?",
+      "explanation": "Repeating an experiment helps check whether similar results occur again.",
+      "options": [
+        "A. To guarantee the expected result",
+        "B. To check whether the results are consistent",
+        "C. To avoid recording observations",
+        "D. To change every factor at once"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "To check whether the results are consistent",
+      "questionType": "mcq"
+    }
+  ]
+}

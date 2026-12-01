@@ -1,0 +1,142 @@
+{
+  "generatedAtIST": "1 Dec 2026, 11:34:47 am",
+  "source": "student-custom",
+  "testId": null,
+  "shareCode": null,
+  "subject": "Mathematics",
+  "classLevel": 8,
+  "difficulty": "hard",
+  "language": "english",
+  "questionCount": 10,
+  "modelRequested": "gpt-6.1-sol",
+  "modelUsed": "gpt-6.1-sol",
+  "generationTimeMs": 37486,
+  "generationTimeSeconds": "37.49s",
+  "tokenUsage": {
+    "promptTokens": 1855,
+    "completionTokens": 1726,
+    "totalTokens": 3581
+  },
+  "input": {
+    "model": "gpt-6.1-sol",
+    "messages": [
+      {
+        "role": "user",
+        "content": "\n          Generate 10 unique MCQ questions.\n\n          Subject language: Mathematics\n\n          Topics to cover: Triangles (Similar figures, Basic Proportionality Theorem (Thales) and converse, Criteria for similarity: AAA, SSS\n\n          Generate all questions strictly in English language.\n\n          Previously generated questions (DO NOT REPEAT OR REWORD ANY OF THESE):\n          In a laboratory experiment, a spring stretches by equal amounts whenever equal masses are added, provided its safe limit is not exceeded. The following observations are recorded:\n\nAttached mass (g): 150 | 250 | 400\nTotal spring length (cm): 16 | 20 | 26\n\nA student predicts that attaching 600 g will make the spring 39 cm long, because 600 : 400 = 39 : 26. All these masses are within the spring’s safe limit. Examine the observations and select the correct assessment. (4 marks)\nA student encounters two fractions while studying: \\( \\frac{3}{7} \\) and \\( \\frac{5}{9} \\). They want to determine which fraction is larger. Which method would allow them to compare these fractions accurately?\nA courier service charges a fixed booking fee of ₹60 per parcel. The remaining delivery charge is divided among the parcels in proportion to the product of each parcel’s mass and the distance it travels. Three parcels have the following details:\n\nParcel P: 1.5 kg, travelling 120 km\nParcel Q: 750 g, travelling 200 km\nParcel R: 2.25 kg, travelling 120,000 m\n\nIf the total bill for all three parcels is ₹1,000, how much of the bill should be charged for Parcel R, including its booking fee? Apply the charging rule after converting the measurements to common units. (4 marks)\nDuring a laboratory experiment, a student observes that a liquid sample of a salt solution evaporates at a constant rate. Initially, the sample contains 2/5 liters of salt and 3/5 liters of water. If 1/4 of the total solution evaporates, what is the new ratio of salt to water in the remaining solution?\nAn expression must be simplified by combining like terms before it is classified as a monomial, binomial or trinomial. Analyse the following expressions and select the correct classification based on the number of non-zero terms remaining. (4 marks)\n\nP = 3x(2x − 5) − 2x(3x − 7)\nQ = (x + 4)(x − 4) − x(x − 3)\nR = (2x − 3)(x + 2) − x²\nA rectangular field has an area of 3/4 square kilometers. If the length of the field is 2/3 kilometers, calculate the width of the field in kilometers.\nA family is creating a small rectangular pond in their garden. If they use 2/5 of the garden's width as the pond's width and 3/4 of the garden's length as the pond's length, what fraction of the garden's total area is taken up by the pond?\nA farmer allocates 3/5 of a hectare of land for growing vegetables, and the rest for planting fruit trees. If the total area of the land is 1 hectare, calculate the fraction of the land used for planting fruit trees.\nExamine the following equations:\nP: (2x + 3)² − (2x − 3)² = 24x\nQ: (x + 3)² − (x − 3)² = 6(x + 2)\nAn identity is true for every value of its variable, whereas an equation need not be. Which option correctly distinguishes P and Q? Simplify both sides before deciding. (4 marks)\nA rectangular garden has a length that is 1.5 times its width. If the area of the garden is 54 square meters, what is the width of the garden in meters?\nDuring a cooking class, a student uses 2/3 of a cup of sugar for each batch of cookies. After making 4 batches, the student realizes that they have used more sugar than expected because they measured using a 3/4 cup instead of 2/3 cup. How much extra sugar did the student use in total?\nA mixture contains 7/8 kg of salt and 3/4 kg of sugar. If 1/2 kg of the mixture is used for cooking, what fraction of the original mixture's salt remains?\nA school enlarges a square poster so that the ratio of its new side length to its original side length is 3 : 2. The printer also reduces the printing charge per square centimetre in the ratio 4 : 5. A student claims, “The total printing cost will increase by 30%, because the side length increases by 50% while the printing rate decreases by 20%.” Assuming that there are no other charges, examine the claim and select the correct conclusion. (4 marks)\nTwo school clubs keep money in separate cash boxes. The Drama Club initially has ₹60 more than twice the amount in the Art Club’s box. The Art Club spends one-fourth of its initial amount, while the Drama Club spends half of its initial amount. Afterwards, the Drama Club transfers ₹30 from its remaining money to the Art Club. Both boxes now contain equal amounts. How much money did the Art Club have initially? Form a linear equation to determine the answer. (4 marks)\nA student thinks that multiplying a decimal number by 10 simply shifts all digits one place to the right. However, the student makes a mistake when applying this operation to 0.045. What should the correct result be when 0.045 is multiplied by 10?\nIn the algebraic brick structure below, each brick above the bottom row contains the sum of the expressions in the two adjacent bricks directly beneath it. The empty bricks have not yet been filled.\n\nTop row:                 [26x − 8]\nThird row:           [       ] [       ]\nSecond row:      [       ] [       ] [       ]\nBottom row:  [2x − 3] [   P   ] [x + 4] [3x − 2]\n\nWhich expression must replace P so that the structure is correct for every value of x? Account for how often each bottom-row expression contributes to the top brick. (4 marks)\nA student simplifies (6x² − 24x) ÷ (3x − 12) to 2x and claims, “The original expression therefore has the value 8 when x = 4.” Which option correctly identifies the error and states the valid conclusion? (4 marks)\nA rope is cut into three pieces. The first piece is 1/4 of the original length, the second piece is 1/3 of the original length, and the remaining length is 12 meters. What was the original length of the rope?\nA printing workshop plans to complete an order using 15 identical machines, each operating for 8 hours daily, in 12 days. After 4 days of work, 5 machines become unavailable, and the remaining machines can operate for only 6 hours daily. Assuming that each working machine prints at the same constant rate, how many days in total, counted from the start, will the workshop need to complete the order? (4 marks)\nDuring a laboratory experiment, a student prepares 330 mL of a solution containing liquid dye and water in the ratio 3 : 8. The solution is heated until the ratio of dye to water becomes 1 : 2. Only water evaporates; no dye is lost. The student then adds a quantity of liquid dye equal to half the volume of water that evaporated. Assuming that the liquid volumes add directly, determine the final ratio of dye to water.\n\n          Unique Random Seed: 1796105050297-671349\n\n          IMPORTANT:\n          - Cover diverse cognitive angles: practical real-world application, reasoning/cause-effect, comparisons, numerical calculation, and common exceptions.\n          - If language is \"hindi\", generate all questions, options and correctAnswer strictly in Hindi.\n          - If medium is Hindi, DO NOT generate English text. All questions, options and answers MUST be Hindi.\n          - If language is \"english\", generate all questions everything strictly in English.\n\n\n        Return STRICTLY in JSON array format:\n\n        [\n          {\n            \"question\": \"...\",\n            \"options\": [\"A\",\"B\",\"C\",\"D\"],\n            \"correctAnswer\": \"...\",\n            \"questionType\": \"mcq\"\n          }\n        ]\n\n        Rules:\n        - No duplicate questions\n        - All questions must test different concepts\n        - Do not paraphrase or slightly reword previously generated questions\n        - Change the framing style across questions\n        - Prefer application, comparison, reasoning, example-based, or cause-effect questions\n        - No explanation outside JSON\n        "
+      }
+    ]
+  },
+  "rawModelOutput": "[\n  {\n    \"question\": \"Two equilateral triangular signs have side lengths of 40 cm and 65 cm. Which statement correctly describes their relationship?\",\n    \"options\": [\n      \"They are congruent because all their angles are equal.\",\n      \"They are similar but not congruent.\",\n      \"They are neither similar nor congruent.\",\n      \"They are similar only if they have equal perimeters.\"\n    ],\n    \"correctAnswer\": \"They are similar but not congruent.\",\n    \"questionType\": \"mcq\"\n  },\n  {\n    \"question\": \"In triangle ABC, angle A is 48 degrees and angle B is 72 degrees. In triangle PQR, angle P is 48 degrees and angle R is 60 degrees. Which conclusion follows from the AAA similarity criterion?\",\n    \"options\": [\n      \"Triangle ABC is similar to triangle PRQ.\",\n      \"Triangle ABC is similar to triangle QPR.\",\n      \"Triangle ABC is similar to triangle PQR.\",\n      \"The triangles cannot be similar because angle Q is unknown.\"\n    ],\n    \"correctAnswer\": \"Triangle ABC is similar to triangle PQR.\",\n    \"questionType\": \"mcq\"\n  },\n  {\n    \"question\": \"A triangular metal frame has sides of lengths 6 cm, 8 cm and 10 cm. Which set of side lengths could form a similar frame, according to the SSS similarity criterion?\",\n    \"options\": [\n      \"9 cm, 12 cm and 14 cm\",\n      \"12 cm, 14 cm and 16 cm\",\n      \"3 cm, 4 cm and 6 cm\",\n      \"15 cm, 20 cm and 25 cm\"\n    ],\n    \"correctAnswer\": \"15 cm, 20 cm and 25 cm\",\n    \"questionType\": \"mcq\"\n  },\n  {\n    \"question\": \"In triangle ABC, D lies on side AB and E lies on side AC, with DE parallel to BC. If AD = (x + 1) cm, DB = 3 cm, AE = (2x - 1) cm and EC = 4 cm, what is the value of x?\",\n    \"options\": [\n      \"2.5\",\n      \"3.5\",\n      \"4\",\n      \"5\"\n    ],\n    \"correctAnswer\": \"3.5\",\n    \"questionType\": \"mcq\"\n  },\n  {\n    \"question\": \"A carpenter marks D on side AB and E on side AC of a triangular panel ABC. Which measurements guarantee that DE is parallel to BC by the converse of the Basic Proportionality Theorem?\",\n    \"options\": [\n      \"AD = 4 cm, DB = 6 cm, AE = 6 cm, EC = 8 cm\",\n      \"AD = 4 cm, DB = 6 cm, AE = 9 cm, EC = 6 cm\",\n      \"AD = 4 cm, DB = 6 cm, AE = 6 cm, EC = 9 cm\",\n      \"AD = 4 cm, DB = 6 cm, AE = 4 cm, EC = 9 cm\"\n    ],\n    \"correctAnswer\": \"AD = 4 cm, DB = 6 cm, AE = 6 cm, EC = 9 cm\",\n    \"questionType\": \"mcq\"\n  },\n  {\n    \"question\": \"At the same time of day, a vertical pole 1.6 m tall casts a shadow 1.2 m long, while a tree casts a shadow 9 m long. Both stand on level ground, and the sunlight rays are parallel. Using similar triangles, find the height of the tree.\",\n    \"options\": [\n      \"12 m\",\n      \"6.75 m\",\n      \"10.8 m\",\n      \"14.4 m\"\n    ],\n    \"correctAnswer\": \"12 m\",\n    \"questionType\": \"mcq\"\n  },\n  {\n    \"question\": \"Two similar triangular tiles have perimeters of 42 cm and 70 cm. A side of the smaller tile measures 9 cm. What is the length of the corresponding side of the larger tile?\",\n    \"options\": [\n      \"5.4 cm\",\n      \"12 cm\",\n      \"18 cm\",\n      \"15 cm\"\n    ],\n    \"correctAnswer\": \"15 cm\",\n    \"questionType\": \"mcq\"\n  },\n  {\n    \"question\": \"Triangle ABC is similar to triangle QRP, with the vertices written in corresponding order. Which equality must be true?\",\n    \"options\": [\n      \"AB / QR = BC / RP = AC / QP\",\n      \"AB / QP = BC / QR = AC / RP\",\n      \"AB / RP = BC / QP = AC / QR\",\n      \"AB / QR = BC / QP = AC / RP\"\n    ],\n    \"correctAnswer\": \"AB / QR = BC / RP = AC / QP\",\n    \"questionType\": \"mcq\"\n  },\n  {\n    \"question\": \"In triangle ABC, D lies on side AB and E lies on side AC, with DE parallel to BC. Given DB : AB = 2 : 5 and AE = 9 cm, what is the length of EC?\",\n    \"options\": [\n      \"3.6 cm\",\n      \"6 cm\",\n      \"13.5 cm\",\n      \"15 cm\"\n    ],\n    \"correctAnswer\": \"6 cm\",\n    \"questionType\": \"mcq\"\n  },\n  {\n    \"question\": \"Triangle A is similar to triangle B, and triangle B is similar to triangle C. Each side of B is 2/3 of its corresponding side in A. Each side of C is 9/4 of its corresponding side in B. What is the ratio of a side of C to its corresponding side in A?\",\n    \"options\": [\n      \"8 : 27\",\n      \"2 : 3\",\n      \"3 : 2\",\n      \"11 : 7\"\n    ],\n    \"correctAnswer\": \"3 : 2\",\n    \"questionType\": \"mcq\"\n  }\n]",
+  "parsedResult": [
+    {
+      "question": "Two equilateral triangular signs have side lengths of 40 cm and 65 cm. Which statement correctly describes their relationship?",
+      "options": [
+        "They are congruent because all their angles are equal.",
+        "They are similar but not congruent.",
+        "They are neither similar nor congruent.",
+        "They are similar only if they have equal perimeters."
+      ],
+      "correctAnswer": "They are similar but not congruent.",
+      "questionType": "mcq"
+    },
+    {
+      "question": "In triangle ABC, angle A is 48 degrees and angle B is 72 degrees. In triangle PQR, angle P is 48 degrees and angle R is 60 degrees. Which conclusion follows from the AAA similarity criterion?",
+      "options": [
+        "Triangle ABC is similar to triangle PRQ.",
+        "Triangle ABC is similar to triangle QPR.",
+        "Triangle ABC is similar to triangle PQR.",
+        "The triangles cannot be similar because angle Q is unknown."
+      ],
+      "correctAnswer": "Triangle ABC is similar to triangle PQR.",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A triangular metal frame has sides of lengths 6 cm, 8 cm and 10 cm. Which set of side lengths could form a similar frame, according to the SSS similarity criterion?",
+      "options": [
+        "9 cm, 12 cm and 14 cm",
+        "12 cm, 14 cm and 16 cm",
+        "3 cm, 4 cm and 6 cm",
+        "15 cm, 20 cm and 25 cm"
+      ],
+      "correctAnswer": "15 cm, 20 cm and 25 cm",
+      "questionType": "mcq"
+    },
+    {
+      "question": "In triangle ABC, D lies on side AB and E lies on side AC, with DE parallel to BC. If AD = (x + 1) cm, DB = 3 cm, AE = (2x - 1) cm and EC = 4 cm, what is the value of x?",
+      "options": [
+        "2.5",
+        "3.5",
+        "4",
+        "5"
+      ],
+      "correctAnswer": "3.5",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A carpenter marks D on side AB and E on side AC of a triangular panel ABC. Which measurements guarantee that DE is parallel to BC by the converse of the Basic Proportionality Theorem?",
+      "options": [
+        "AD = 4 cm, DB = 6 cm, AE = 6 cm, EC = 8 cm",
+        "AD = 4 cm, DB = 6 cm, AE = 9 cm, EC = 6 cm",
+        "AD = 4 cm, DB = 6 cm, AE = 6 cm, EC = 9 cm",
+        "AD = 4 cm, DB = 6 cm, AE = 4 cm, EC = 9 cm"
+      ],
+      "correctAnswer": "AD = 4 cm, DB = 6 cm, AE = 6 cm, EC = 9 cm",
+      "questionType": "mcq"
+    },
+    {
+      "question": "At the same time of day, a vertical pole 1.6 m tall casts a shadow 1.2 m long, while a tree casts a shadow 9 m long. Both stand on level ground, and the sunlight rays are parallel. Using similar triangles, find the height of the tree.",
+      "options": [
+        "12 m",
+        "6.75 m",
+        "10.8 m",
+        "14.4 m"
+      ],
+      "correctAnswer": "12 m",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Two similar triangular tiles have perimeters of 42 cm and 70 cm. A side of the smaller tile measures 9 cm. What is the length of the corresponding side of the larger tile?",
+      "options": [
+        "5.4 cm",
+        "12 cm",
+        "18 cm",
+        "15 cm"
+      ],
+      "correctAnswer": "15 cm",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Triangle ABC is similar to triangle QRP, with the vertices written in corresponding order. Which equality must be true?",
+      "options": [
+        "AB / QR = BC / RP = AC / QP",
+        "AB / QP = BC / QR = AC / RP",
+        "AB / RP = BC / QP = AC / QR",
+        "AB / QR = BC / QP = AC / RP"
+      ],
+      "correctAnswer": "AB / QR = BC / RP = AC / QP",
+      "questionType": "mcq"
+    },
+    {
+      "question": "In triangle ABC, D lies on side AB and E lies on side AC, with DE parallel to BC. Given DB : AB = 2 : 5 and AE = 9 cm, what is the length of EC?",
+      "options": [
+        "3.6 cm",
+        "6 cm",
+        "13.5 cm",
+        "15 cm"
+      ],
+      "correctAnswer": "6 cm",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Triangle A is similar to triangle B, and triangle B is similar to triangle C. Each side of B is 2/3 of its corresponding side in A. Each side of C is 9/4 of its corresponding side in B. What is the ratio of a side of C to its corresponding side in A?",
+      "options": [
+        "8 : 27",
+        "2 : 3",
+        "3 : 2",
+        "11 : 7"
+      ],
+      "correctAnswer": "3 : 2",
+      "questionType": "mcq"
+    }
+  ]
+}

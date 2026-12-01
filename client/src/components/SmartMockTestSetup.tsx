@@ -1,0 +1,725 @@
+import { type FormEvent, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronDown,
+  CircleAlert,
+  Clock3,
+  Lightbulb,
+  Search,
+  ShieldCheck,
+} from "lucide-react";
+
+import {
+  syllabusCatalog,
+  getChapterTopics,
+  getSubjectTextbook,
+  type CurriculumSelection,
+} from "@shared/curriculum";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+
+interface SmartMockTestSetupProps {
+  initialClassLevel?: number;
+  onBack: () => void;
+}
+
+function getSubjectFamily(name: string): string {
+  const normalized = name.toLowerCase();
+  if (normalized.includes("social science")) return "social-science";
+  if (normalized.includes("math")) return "mathematics";
+  if (normalized.includes("science")) return "science";
+  if (normalized.includes("english")) return "english";
+  if (
+    normalized.includes("hindi") ||
+    normalized.includes("मल्हार") ||
+    normalized.includes("गंगा")
+  ) {
+    return "hindi";
+  }
+  return normalized;
+}
+
+export default function SmartMockTestSetup({
+  initialClassLevel = 6,
+  onBack,
+}: SmartMockTestSetupProps) {
+  const navigate = useNavigate();
+
+  const supportedDefaultClass =
+    syllabusCatalog.classes.find((c) => c.class === initialClassLevel)?.class ?? 6;
+
+  const [classLevel, setClassLevel] = useState<number>(supportedDefaultClass);
+  const [subject, setSubject] = useState<string>("Mathematics");
+  const [testLanguage, setTestLanguage] = useState<"english" | "hindi">("english");
+  const [selectedTopicsByChapter, setSelectedTopicsByChapter] = useState<
+    Record<number, string[]>
+  >({});
+  const [expandedChapters, setExpandedChapters] = useState<number[]>([]);
+  const [chapterSearch, setChapterSearch] = useState("");
+  const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">("medium");
+  const [questionCount, setQuestionCount] = useState<10 | 20 | 50>(10);
+  const [localError, setLocalError] = useState("");
+
+  const selectedClass =
+    syllabusCatalog.classes.find((entry) => entry.class === classLevel) ??
+    syllabusCatalog.classes[0];
+  const selectedSubject =
+    selectedClass.subjects.find((entry) => entry.subject === subject) ??
+    selectedClass.subjects[0];
+  const textbook = getSubjectTextbook(selectedSubject);
+
+  const selectedCoverage = selectedSubject.chapters.flatMap((chapter) => {
+    const selectedTopics = selectedTopicsByChapter[chapter.chapter_no] ?? [];
+    return selectedTopics.length ? [{ chapter, selectedTopics }] : [];
+  });
+
+  const selectedTopicCount = selectedCoverage.reduce(
+    (total, selection) => total + selection.selectedTopics.length,
+    0,
+  );
+  const selectedChapterCount = selectedCoverage.length;
+
+  const filteredChapters = selectedSubject.chapters.filter((chapter) =>
+    `chapter ${chapter.chapter_no} ${chapter.title}`
+      .toLowerCase()
+      .includes(chapterSearch.trim().toLowerCase()),
+  );
+
+  function chooseClass(level: number) {
+    const nextClass = syllabusCatalog.classes.find((entry) => entry.class === level);
+    if (!nextClass) return;
+
+    const nextSubject =
+      nextClass.subjects.find((entry) => entry.subject === subject) ??
+      nextClass.subjects.find(
+        (entry) => getSubjectFamily(entry.subject) === getSubjectFamily(subject),
+      ) ??
+      nextClass.subjects[0];
+
+    setClassLevel(level);
+    setSubject(nextSubject.subject);
+    setSelectedTopicsByChapter({});
+    setExpandedChapters([]);
+    setChapterSearch("");
+    setLocalError("");
+  }
+
+  function chooseSubject(value: string) {
+    const nextSubject = selectedClass.subjects.find(
+      (entry) => entry.subject === value,
+    );
+    if (!nextSubject) return;
+
+    setSubject(nextSubject.subject);
+    setSelectedTopicsByChapter({});
+    setExpandedChapters([]);
+    setChapterSearch("");
+    setLocalError("");
+  }
+
+  function toggleChapterSelection(
+    chapter: (typeof selectedSubject.chapters)[number],
+  ) {
+    const allTopics = getChapterTopics(chapter);
+    const existingTopics = selectedTopicsByChapter[chapter.chapter_no] ?? [];
+
+    setSelectedTopicsByChapter((previous) => {
+      const nextTopics = previous[chapter.chapter_no] ?? [];
+      if (nextTopics.length === allTopics.length) {
+        const next = { ...previous };
+        delete next[chapter.chapter_no];
+        return next;
+      }
+      return { ...previous, [chapter.chapter_no]: allTopics };
+    });
+
+    if (existingTopics.length !== allTopics.length) {
+      setLocalError("");
+    }
+  }
+
+  function setChapterTopics(chapterNumber: number, topics: string[]) {
+    setSelectedTopicsByChapter((previous) => {
+      if (!topics.length) {
+        const next = { ...previous };
+        delete next[chapterNumber];
+        return next;
+      }
+      return { ...previous, [chapterNumber]: topics };
+    });
+    setLocalError("");
+  }
+
+  function toggleTopic(chapterNumber: number, topicOption: string) {
+    setSelectedTopicsByChapter((previous) => {
+      const currentTopics = previous[chapterNumber] ?? [];
+      const nextTopics = currentTopics.includes(topicOption)
+        ? currentTopics.filter((entry) => entry !== topicOption)
+        : [...currentTopics, topicOption];
+
+      if (!nextTopics.length) {
+        const next = { ...previous };
+        delete next[chapterNumber];
+        return next;
+      }
+      return { ...previous, [chapterNumber]: nextTopics };
+    });
+    setLocalError("");
+  }
+
+  function toggleChapterExpansion(chapterNumber: number) {
+    setExpandedChapters((previous) =>
+      previous.includes(chapterNumber)
+        ? previous.filter((entry) => entry !== chapterNumber)
+        : [...previous, chapterNumber],
+    );
+  }
+
+  function handleStartTest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLocalError("");
+
+    if (!selectedCoverage.length) {
+      setLocalError("Select at least one chapter or topic to build your practice set.");
+      return;
+    }
+
+    const curriculumSelection: CurriculumSelection = {
+      board: "CBSE",
+      classLevel: selectedClass.class,
+      subject: selectedSubject.subject,
+      selectedChapters: selectedCoverage.map(({ chapter, selectedTopics }) => ({
+        chapterNumber: chapter.chapter_no,
+        chapterTitle: chapter.title,
+        chapterTopics: getChapterTopics(chapter),
+        selectedTopics,
+      })),
+    };
+
+    // Navigate directly to /test so TestPage.tsx triggers the pulled backend /api/test/start
+    navigate("/test", {
+      state: {
+        config: {
+          mode: "science",
+          language: testLanguage,
+          testLanguage,
+          scienceCategory: selectedSubject.subject,
+          class: selectedClass.class,
+          difficulty,
+          testType: "mcq-only",
+          testLength: questionCount,
+          chapter: selectedCoverage[0].chapter.chapter_no,
+          curriculumSelection,
+        },
+      },
+    });
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Top Back + Intro */}
+      <div className="space-y-4">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onBack}
+          className="rounded-xl border-slate-200 dark:border-slate-700"
+        >
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Back to Modes
+        </Button>
+
+        <div className="space-y-2">
+          <Badge
+            variant="secondary"
+            className="bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800 font-semibold"
+          >
+            CBSE syllabus · {syllabusCatalog.academic_session}
+          </Badge>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            Practice with purpose.
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl">
+            Choose one or more chapters and topics. Your AI-generated test stays focused on the syllabus you selected.
+          </p>
+        </div>
+      </div>
+
+      {/* 2-Column Workspace */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
+        {/* Left Main Setup Form */}
+        <Card className="p-5 sm:p-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg">
+          <form onSubmit={handleStartTest} className="space-y-6" data-testid="form-practice-setup">
+            {/* Section Header */}
+            <div className="flex items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                  Set up your practice
+                </h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Choose what you want to work on today.
+                </p>
+              </div>
+              <Badge variant="outline" className="font-mono text-xs px-2.5 py-1">
+                01 / 01
+              </Badge>
+            </div>
+
+            {/* Board, Language, Class & Subject Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              {/* Your Board */}
+              <div className="space-y-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
+                  Your board
+                </span>
+                <div className="grid grid-cols-2 gap-2" role="group" aria-label="Choose board">
+                  <button
+                    type="button"
+                    aria-pressed="true"
+                    disabled
+                    data-testid="select-board-cbse"
+                    className="flex flex-col items-start rounded-xl border-2 border-blue-600 bg-blue-50 dark:bg-blue-950/40 px-3.5 py-2.5 text-left"
+                  >
+                    <span className="text-sm font-bold text-blue-700 dark:text-blue-300">CBSE</span>
+                    <small className="text-[11px] text-blue-600/80 dark:text-blue-400">Available</small>
+                  </button>
+                  <button
+                    type="button"
+                    aria-disabled="true"
+                    disabled
+                    data-testid="select-board-rbse"
+                    className="flex flex-col items-start rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 px-3.5 py-2.5 text-left opacity-60 cursor-not-allowed"
+                  >
+                    <span className="text-sm font-semibold text-slate-500">RBSE</span>
+                    <small className="text-[11px] text-slate-400">Coming soon</small>
+                  </button>
+                </div>
+              </div>
+
+              {/* Test Language */}
+              <div className="space-y-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
+                  Test Language
+                </span>
+                <div className="grid grid-cols-2 gap-2" role="group" aria-label="Choose test language">
+                  {(["english", "hindi"] as const).map((lang) => (
+                    <button
+                      key={lang}
+                      type="button"
+                      onClick={() => setTestLanguage(lang)}
+                      className={`rounded-xl border px-3.5 py-2.5 text-sm font-semibold capitalize transition-all ${
+                        testLanguage === lang
+                          ? "border-blue-600 bg-blue-600 text-white shadow-sm"
+                          : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-300"
+                      }`}
+                    >
+                      {lang === "english" ? "English" : "Hindi (हिंदी)"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Class */}
+              <div className="space-y-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
+                  Class
+                </span>
+                <div className="grid grid-cols-5 gap-2" role="group" aria-label="Choose class">
+                  {syllabusCatalog.classes.map(({ class: level }) => (
+                    <button
+                      type="button"
+                      key={level}
+                      aria-pressed={classLevel === level}
+                      onClick={() => chooseClass(level)}
+                      data-testid={`select-class-${level}`}
+                      className={`h-10 rounded-xl border text-sm font-bold transition-all ${
+                        classLevel === level
+                          ? "border-blue-600 bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-md"
+                          : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-400"
+                      }`}
+                    >
+                      {level}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  CBSE syllabus coverage is available for Classes 6–10.
+                </p>
+              </div>
+
+              {/* Subject */}
+              <label className="space-y-2 block">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
+                  Subject
+                </span>
+                <select
+                  className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  value={selectedSubject.subject}
+                  onChange={(event) => chooseSubject(event.target.value)}
+                  data-testid="select-subject"
+                >
+                  {selectedClass.subjects.map((subjectEntry) => (
+                    <option key={subjectEntry.subject} value={subjectEntry.subject}>
+                      {subjectEntry.subject}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                  Textbook: {textbook}
+                </p>
+              </label>
+            </div>
+
+            {/* Choose chapters and topics */}
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  Choose chapters and topics
+                </span>
+                <Badge
+                  variant="secondary"
+                  className="bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800 font-semibold"
+                  data-testid="text-selected-coverage"
+                >
+                  {selectedChapterCount}{" "}
+                  {selectedChapterCount === 1 ? "chapter" : "chapters"} ·{" "}
+                  {selectedTopicCount}{" "}
+                  {selectedTopicCount === 1 ? "topic" : "topics"}
+                </Badge>
+              </div>
+
+              <div className="relative">
+                <Search
+                  size={16}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <Input
+                  type="search"
+                  value={chapterSearch}
+                  onChange={(event) => setChapterSearch(event.target.value)}
+                  placeholder="Search chapters by name or number"
+                  aria-label="Search chapters"
+                  data-testid="input-chapter-search"
+                  className="pl-9 rounded-xl border-slate-200 dark:border-slate-700"
+                />
+              </div>
+
+              <div
+                className="max-h-[400px] overflow-y-auto space-y-2.5 pr-1"
+                role="group"
+                aria-label="Choose chapters and topics"
+              >
+                {filteredChapters.map((chapter) => {
+                  const chapterTopics = getChapterTopics(chapter);
+                  const selectedTopics =
+                    selectedTopicsByChapter[chapter.chapter_no] ?? [];
+                  const allSelected =
+                    selectedTopics.length === chapterTopics.length;
+                  const partiallySelected =
+                    selectedTopics.length > 0 && !allSelected;
+                  const isExpanded = expandedChapters.includes(
+                    chapter.chapter_no,
+                  );
+                  const hasSubtopics =
+                    "subtopics" in chapter &&
+                    Array.isArray(chapter.subtopics) &&
+                    chapter.subtopics.length > 0;
+                  const hasReadings = "prose" in chapter || "poem" in chapter;
+                  const detailsId = `chapter-topics-${chapter.chapter_no}`;
+
+                  return (
+                    <article
+                      key={`${chapter.chapter_no}-${chapter.title}`}
+                      data-testid={`chapter-picker-${chapter.chapter_no}`}
+                      className={`rounded-xl border transition-all ${
+                        selectedTopics.length
+                          ? "border-blue-500 bg-blue-50/50 dark:bg-blue-950/20"
+                          : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-3 p-3.5">
+                        <label className="flex items-start gap-3 cursor-pointer flex-1 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={allSelected}
+                            aria-checked={partiallySelected ? "mixed" : allSelected}
+                            onChange={() => toggleChapterSelection(chapter)}
+                            data-testid={`select-chapter-${chapter.chapter_no}`}
+                            className="mt-1 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                          />
+                          <span className="flex flex-col min-w-0">
+                            <strong className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                              Chapter {chapter.chapter_no} · {chapter.title}
+                            </strong>
+                            <small className="text-xs text-slate-500 dark:text-slate-400">
+                              {allSelected
+                                ? `All ${chapterTopics.length} ${chapterTopics.length === 1 ? "topic" : "topics"} selected`
+                                : partiallySelected
+                                  ? `${selectedTopics.length} of ${chapterTopics.length} topics selected`
+                                  : `${chapterTopics.length} ${chapterTopics.length === 1 ? "topic" : "topics"}`}
+                            </small>
+                          </span>
+                        </label>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            toggleChapterExpansion(chapter.chapter_no)
+                          }
+                          aria-expanded={isExpanded}
+                          aria-controls={detailsId}
+                          data-testid={`toggle-chapter-topics-${chapter.chapter_no}`}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 shrink-0"
+                        >
+                          {isExpanded ? "Hide topics" : "Choose topics"}
+                          <ChevronDown
+                            size={14}
+                            className={`transition-transform ${isExpanded ? "rotate-180" : ""}`}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
+
+                      {isExpanded && (
+                        <div
+                          className="border-t border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 p-3.5 space-y-2.5"
+                          id={detailsId}
+                        >
+                          <label className="flex items-center gap-2.5 cursor-pointer text-xs font-semibold text-blue-700 dark:text-blue-300 pb-1 border-b border-slate-200/70 dark:border-slate-800">
+                            <input
+                              type="checkbox"
+                              checked={allSelected}
+                              aria-checked={
+                                partiallySelected ? "mixed" : allSelected
+                              }
+                              onChange={() =>
+                                setChapterTopics(
+                                  chapter.chapter_no,
+                                  allSelected ? [] : chapterTopics,
+                                )
+                              }
+                              data-testid={`select-all-topics-${chapter.chapter_no}`}
+                              className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                            />
+                            <span>Select all topics in this chapter</span>
+                          </label>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {chapterTopics.map((topicOption, index) => (
+                              <label
+                                key={topicOption}
+                                className="flex items-start gap-2.5 rounded-lg border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 cursor-pointer hover:border-blue-300"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={selectedTopics.includes(topicOption)}
+                                  onChange={() =>
+                                    toggleTopic(chapter.chapter_no, topicOption)
+                                  }
+                                  data-testid={`select-topic-${chapter.chapter_no}-${index}`}
+                                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                                />
+                                <span className="flex flex-col min-w-0">
+                                  <strong className="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug">
+                                    {topicOption}
+                                  </strong>
+                                  <small className="text-[11px] text-slate-400">
+                                    {hasSubtopics
+                                      ? `Subtopic ${index + 1}`
+                                      : hasReadings
+                                        ? `Reading ${index + 1}`
+                                        : "Chapter focus"}
+                                  </small>
+                                </span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+
+                {!filteredChapters.length && (
+                  <p className="text-center py-6 text-sm text-slate-500">
+                    No chapters match “{chapterSearch}”. Try another search.
+                  </p>
+                )}
+              </div>
+
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Select a chapter to include all its topics, or open “Choose topics” to pick only the subheadings you want.
+              </p>
+            </div>
+
+            {/* Difficulty & Question Count */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div className="space-y-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
+                  Difficulty
+                </span>
+                <div className="grid grid-cols-3 gap-2" role="group" aria-label="Choose difficulty">
+                  {(["easy", "medium", "hard"] as const).map((level) => (
+                    <button
+                      type="button"
+                      key={level}
+                      aria-pressed={difficulty === level}
+                      onClick={() => setDifficulty(level)}
+                      data-testid={`select-difficulty-${level}`}
+                      className={`h-10 rounded-xl border text-sm font-semibold capitalize transition-all ${
+                        difficulty === level
+                          ? "border-blue-600 bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-sm"
+                          : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-300"
+                      }`}
+                    >
+                      {level}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
+                  Number of questions
+                </span>
+                <div className="grid grid-cols-3 gap-2" role="group" aria-label="Choose number of questions">
+                  {([10, 20, 50] as const).map((count) => (
+                    <button
+                      type="button"
+                      key={count}
+                      aria-pressed={questionCount === count}
+                      onClick={() => setQuestionCount(count)}
+                      data-testid={`select-question-count-${count}`}
+                      className={`h-10 rounded-xl border text-xs sm:text-sm font-semibold transition-all ${
+                        questionCount === count
+                          ? "border-blue-600 bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-sm"
+                          : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-300"
+                      }`}
+                    >
+                      {count} Qs
+                    </button>
+                  ))}
+                </div>
+                <p
+                  className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400"
+                  data-testid="text-test-duration"
+                >
+                  <Clock3 size={13} aria-hidden="true" />
+                  {questionCount} minutes total · 1 minute per question
+                </p>
+              </div>
+            </div>
+
+            {/* Error Banner */}
+            {localError && (
+              <div
+                className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/30 p-3.5 text-sm text-rose-700 dark:text-rose-300"
+                role="alert"
+                data-testid="status-generation-error"
+              >
+                <div className="flex items-center gap-2">
+                  <CircleAlert size={18} className="shrink-0" />
+                  <span>{localError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLocalError("")}
+                  className="text-xs font-semibold underline"
+                  data-testid="button-dismiss-error"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+
+            {/* Footer Action */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-slate-100 dark:border-slate-800 pt-5">
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <ShieldCheck size={16} className="text-blue-600 shrink-0" />
+                <span>
+                  Generates on the next screen with live timer & instant AI feedback.
+                </span>
+              </div>
+
+              <Button
+                type="submit"
+                data-testid="button-generate-test"
+                className="h-11 px-6 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold shadow-md"
+              >
+                Build my practice test
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </div>
+          </form>
+        </Card>
+
+        {/* Right Side Column */}
+        <aside className="space-y-4" aria-label="How practice works">
+          <Card className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-4">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              A simple rhythm
+            </h3>
+
+            <div className="flex items-start gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-950 text-xs font-bold text-blue-700 dark:text-blue-300">
+                01
+              </span>
+              <div>
+                <strong className="text-sm font-semibold text-slate-900 dark:text-white block">
+                  Choose your class
+                </strong>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Pick a subject from the CBSE syllabus.
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-purple-100 dark:bg-purple-950 text-xs font-bold text-purple-700 dark:text-purple-300">
+                02
+              </span>
+              <div>
+                <strong className="text-sm font-semibold text-slate-900 dark:text-white block">
+                  Choose chapters and topics
+                </strong>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Select full chapters or specific subheadings, including from multiple chapters.
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-950 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                03
+              </span>
+              <div>
+                <strong className="text-sm font-semibold text-slate-900 dark:text-white block">
+                  Practice with a timer
+                </strong>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Answer one question at a time on the test screen and review your score.
+                </span>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-5 rounded-2xl border border-indigo-200/80 dark:border-indigo-900 bg-gradient-to-br from-blue-50/80 to-purple-50/80 dark:from-blue-950/30 dark:to-purple-950/30 space-y-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-indigo-800 dark:text-indigo-300">
+              <Lightbulb size={16} />
+              Progress over pressure
+            </div>
+            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              This is a practice space. Every answer is a chance to understand something a little better.
+            </p>
+          </Card>
+        </aside>
+      </div>
+    </div>
+  );
+}
