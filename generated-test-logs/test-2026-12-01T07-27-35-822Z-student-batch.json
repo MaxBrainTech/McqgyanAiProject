@@ -1,0 +1,159 @@
+{
+  "generatedAtIST": "1 Dec 2026, 12:57:35 pm",
+  "source": "student-batch",
+  "testId": null,
+  "shareCode": null,
+  "subject": "physics",
+  "classLevel": 9,
+  "difficulty": "hard",
+  "language": "english",
+  "questionCount": 10,
+  "modelRequested": "gpt-6.1-terra",
+  "modelUsed": "gpt-6.1-terra",
+  "generationTimeMs": 48464,
+  "generationTimeSeconds": "48.46s",
+  "tokenUsage": {
+    "promptTokens": 323,
+    "completionTokens": 2551,
+    "totalTokens": 2874
+  },
+  "input": {
+    "model": "gpt-6.1-terra",
+    "max_completion_tokens": 16000,
+    "temperature": null,
+    "prompt": "You are a premier CBSE curriculum expert teacher.\nGenerate exactly 10 distinct multiple choice questions (MCQs) for Class 9 CBSE students.\n\nSubject: physics\nTopic/Chapter: Measurement and Units\nDifficulty: hard\nLanguage: English\n\nREQUIREMENTS FOR EACH QUESTION:\n1. SOLVE FIRST: In your JSON output, write \"explanation\" FIRST immediately after \"question\". Provide a complete step-by-step derivation and final calculated answer BEFORE generating options.\n2. Provide exactly 4 distinct options labelled A, B, C, D. Ensure the derived answer is one of the options!\n3. Provide correctOption: strictly \"A\", \"B\", \"C\", or \"D\".\n4. Provide correctAnswer: the exact text of the matching option WITHOUT the option letter prefix (e.g., if option is \"B. 10 m/s²\", correctAnswer must be \"10 m/s²\").\n5. All 10 questions must test DIFFERENT concepts and avoid duplicates.\n6. questionType: \"mcq\"\n\nReturn ONLY a valid JSON object in this exact format:\n{\n  \"questions\": [\n    {\n      \"question\": \"Question text here\",\n      \"explanation\": \"Step-by-step reasoning or mathematical calculation here\",\n      \"options\": [\"A. Option 1\", \"B. Option 2\", \"C. Option 3\", \"D. Option 4\"],\n      \"correctOption\": \"A\",\n      \"correctAnswer\": \"Option 1\",\n      \"questionType\": \"mcq\"\n    }\n  ]\n}"
+  },
+  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"A rectangular sheet has an area of 0.072 m². What is its area in cm²?\",\n      \"explanation\": \"Since 1 m = 100 cm, 1 m² = (100 cm)² = 10,000 cm². Therefore, 0.072 m² = 0.072 × 10,000 = 720 cm².\",\n      \"options\": [\"A. 7.2 cm²\", \"B. 72 cm²\", \"C. 720 cm²\", \"D. 7200 cm²\"],\n      \"correctOption\": \"C\",\n      \"correctAnswer\": \"720 cm²\",\n      \"questionType\": \"mcq\"\n    },\n    {\n      \"question\": \"The density of a metal is 7.8 g/cm³. What is its density in kg/m³?\",\n      \"explanation\": \"1 g = 0.001 kg and 1 cm³ = 0.000001 m³. Thus, 1 g/cm³ = 0.001/0.000001 kg/m³ = 1000 kg/m³. Therefore, 7.8 g/cm³ = 7800 kg/m³.\",\n      \"options\": [\"A. 7800 kg/m³\", \"B. 780 kg/m³\", \"C. 78 kg/m³\", \"D. 0.0078 kg/m³\"],\n      \"correctOption\": \"A\",\n      \"correctAnswer\": \"7800 kg/m³\",\n      \"questionType\": \"mcq\"\n    },\n    {\n      \"question\": \"A cyclist moving at 54 km/h is 250 m behind another cyclist moving at 5 m/s in the same direction. How long will the faster cyclist take to catch the slower one?\",\n      \"explanation\": \"Convert the faster cyclist's speed: 54 km/h = 54 × 5/18 = 15 m/s. Their relative speed is 15 − 5 = 10 m/s. Hence, time = distance/relative speed = 250/10 = 25 s.\",\n      \"options\": [\"A. 10 s\", \"B. 16.7 s\", \"C. 50 s\", \"D. 25 s\"],\n      \"correctOption\": \"D\",\n      \"correctAnswer\": \"25 s\",\n      \"questionType\": \"mcq\"\n    },\n    {\n      \"question\": \"The water level in a measuring cylinder rises from 35.0 mL to 47.0 mL when three identical solid beads are completely immersed. No water is lost. What is the volume of one bead?\",\n      \"explanation\": \"The three beads displace 47.0 − 35.0 = 12.0 mL of water, so their total volume is 12.0 mL. The volume of one bead is 12.0/3 = 4.0 mL. Since 1 mL = 1 cm³, the answer is 4.0 cm³.\",\n      \"options\": [\"A. 3.0 cm³\", \"B. 4.0 cm³\", \"C. 12.0 cm³\", \"D. 15.7 cm³\"],\n      \"correctOption\": \"B\",\n      \"correctAnswer\": \"4.0 cm³\",\n      \"questionType\": \"mcq\"\n    },\n    {\n      \"question\": \"A stopwatch reads 12.6 s at the start of timing and 42.6 s after a pendulum completes 20 oscillations. What is the average time period of the pendulum?\",\n      \"explanation\": \"The time for 20 oscillations is 42.6 − 12.6 = 30.0 s. The average time period is 30.0/20 = 1.5 s per oscillation.\",\n      \"options\": [\"A. 0.67 s\", \"B. 2.13 s\", \"C. 1.5 s\", \"D. 30.0 s\"],\n      \"correctOption\": \"C\",\n      \"correctAnswer\": \"1.5 s\",\n      \"questionType\": \"mcq\"\n    },\n    {\n      \"question\": \"A measuring scale gives every position reading 0.2 cm higher than its true value. The two ends of a rod are at readings 1.3 cm and 7.8 cm on this scale. What is the rod's length?\",\n      \"explanation\": \"Subtract 0.2 cm from each reading to obtain the true positions: 1.3 − 0.2 = 1.1 cm and 7.8 − 0.2 = 7.6 cm. The length is 7.6 − 1.1 = 6.5 cm. The same error in both readings cancels when they are subtracted.\",\n      \"options\": [\"A. 6.5 cm\", \"B. 6.3 cm\", \"C. 6.7 cm\", \"D. 7.6 cm\"],\n      \"correctOption\": \"A\",\n      \"correctAnswer\": \"6.5 cm\",\n      \"questionType\": \"mcq\"\n    },\n    {\n      \"question\": \"On a measuring scale, the interval between the 1 mm and 2 mm marks is divided into five equal smallest divisions. What is the least count of the scale?\",\n      \"explanation\": \"The interval between the marked values is 2 − 1 = 1 mm. It contains five equal smallest divisions, so each division measures 1/5 = 0.2 mm. Therefore, the least count is 0.2 mm.\",\n      \"options\": [\"A. 0.02 mm\", \"B. 0.1 mm\", \"C. 0.5 mm\", \"D. 0.2 mm\"],\n      \"correctOption\": \"D\",\n      \"correctAnswer\": \"0.2 mm\",\n      \"questionType\": \"mcq\"\n    },\n    {\n      \"question\": \"Pressure is force per unit area. Which expression gives its SI unit in terms of the base units kg, m and s?\",\n      \"explanation\": \"Pressure = force/area. The SI unit of force is N = kg·m/s², and the SI unit of area is m². Therefore, the SI unit of pressure is (kg·m/s²)/m² = kg/(m·s²).\",\n      \"options\": [\"A. kg·m/s²\", \"B. kg/(m·s²)\", \"C. kg/(m²·s²)\", \"D. kg·m²/s²\"],\n      \"correctOption\": \"B\",\n      \"correctAnswer\": \"kg/(m·s²)\",\n      \"questionType\": \"mcq\"\n    },\n    {\n      \"question\": \"Assume that light travels at 3.0 × 10⁸ m/s and that one year has exactly 365 days. Approximately how many metres are in one light-year?\",\n      \"explanation\": \"One year contains 365 × 24 × 60 × 60 = 31,536,000 s. A light-year is the distance light travels in one year, so distance = 3.0 × 10⁸ × 31,536,000 = 9.4608 × 10¹⁵ m, or approximately 9.46 × 10¹⁵ m.\",\n      \"options\": [\"A. 9.46 × 10¹² m\", \"B. 9.46 × 10¹⁴ m\", \"C. 9.46 × 10¹⁵ m\", \"D. 9.46 × 10¹⁶ m\"],\n      \"correctOption\": \"C\",\n      \"correctAnswer\": \"9.46 × 10¹⁵ m\",\n      \"questionType\": \"mcq\"\n    },\n    {\n      \"question\": \"The magnitude of a resistive force is given by F = kv, where v is speed and k is a constant. What is the SI unit of k?\",\n      \"explanation\": \"Rearranging the equation gives k = F/v. Force has SI unit kg·m/s², and speed has SI unit m/s. Therefore, the unit of k is (kg·m/s²)/(m/s) = kg/s.\",\n      \"options\": [\"A. kg·m/s\", \"B. kg·m/s²\", \"C. kg/s²\", \"D. kg/s\"],\n      \"correctOption\": \"D\",\n      \"correctAnswer\": \"kg/s\",\n      \"questionType\": \"mcq\"\n    }\n  ]\n}",
+  "parsedResult": [
+    {
+      "question": "A rectangular sheet has an area of 0.072 m². What is its area in cm²?",
+      "explanation": "Since 1 m = 100 cm, 1 m² = (100 cm)² = 10,000 cm². Therefore, 0.072 m² = 0.072 × 10,000 = 720 cm².",
+      "options": [
+        "A. 7.2 cm²",
+        "B. 72 cm²",
+        "C. 720 cm²",
+        "D. 7200 cm²"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "720 cm²",
+      "questionType": "mcq"
+    },
+    {
+      "question": "The density of a metal is 7.8 g/cm³. What is its density in kg/m³?",
+      "explanation": "1 g = 0.001 kg and 1 cm³ = 0.000001 m³. Thus, 1 g/cm³ = 0.001/0.000001 kg/m³ = 1000 kg/m³. Therefore, 7.8 g/cm³ = 7800 kg/m³.",
+      "options": [
+        "A. 7800 kg/m³",
+        "B. 780 kg/m³",
+        "C. 78 kg/m³",
+        "D. 0.0078 kg/m³"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "7800 kg/m³",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A cyclist moving at 54 km/h is 250 m behind another cyclist moving at 5 m/s in the same direction. How long will the faster cyclist take to catch the slower one?",
+      "explanation": "Convert the faster cyclist's speed: 54 km/h = 54 × 5/18 = 15 m/s. Their relative speed is 15 − 5 = 10 m/s. Hence, time = distance/relative speed = 250/10 = 25 s.",
+      "options": [
+        "A. 10 s",
+        "B. 16.7 s",
+        "C. 50 s",
+        "D. 25 s"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "25 s",
+      "questionType": "mcq"
+    },
+    {
+      "question": "The water level in a measuring cylinder rises from 35.0 mL to 47.0 mL when three identical solid beads are completely immersed. No water is lost. What is the volume of one bead?",
+      "explanation": "The three beads displace 47.0 − 35.0 = 12.0 mL of water, so their total volume is 12.0 mL. The volume of one bead is 12.0/3 = 4.0 mL. Since 1 mL = 1 cm³, the answer is 4.0 cm³.",
+      "options": [
+        "A. 3.0 cm³",
+        "B. 4.0 cm³",
+        "C. 12.0 cm³",
+        "D. 15.7 cm³"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "4.0 cm³",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A stopwatch reads 12.6 s at the start of timing and 42.6 s after a pendulum completes 20 oscillations. What is the average time period of the pendulum?",
+      "explanation": "The time for 20 oscillations is 42.6 − 12.6 = 30.0 s. The average time period is 30.0/20 = 1.5 s per oscillation.",
+      "options": [
+        "A. 0.67 s",
+        "B. 2.13 s",
+        "C. 1.5 s",
+        "D. 30.0 s"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "1.5 s",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A measuring scale gives every position reading 0.2 cm higher than its true value. The two ends of a rod are at readings 1.3 cm and 7.8 cm on this scale. What is the rod's length?",
+      "explanation": "Subtract 0.2 cm from each reading to obtain the true positions: 1.3 − 0.2 = 1.1 cm and 7.8 − 0.2 = 7.6 cm. The length is 7.6 − 1.1 = 6.5 cm. The same error in both readings cancels when they are subtracted.",
+      "options": [
+        "A. 6.5 cm",
+        "B. 6.3 cm",
+        "C. 6.7 cm",
+        "D. 7.6 cm"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "6.5 cm",
+      "questionType": "mcq"
+    },
+    {
+      "question": "On a measuring scale, the interval between the 1 mm and 2 mm marks is divided into five equal smallest divisions. What is the least count of the scale?",
+      "explanation": "The interval between the marked values is 2 − 1 = 1 mm. It contains five equal smallest divisions, so each division measures 1/5 = 0.2 mm. Therefore, the least count is 0.2 mm.",
+      "options": [
+        "A. 0.02 mm",
+        "B. 0.1 mm",
+        "C. 0.5 mm",
+        "D. 0.2 mm"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "0.2 mm",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Pressure is force per unit area. Which expression gives its SI unit in terms of the base units kg, m and s?",
+      "explanation": "Pressure = force/area. The SI unit of force is N = kg·m/s², and the SI unit of area is m². Therefore, the SI unit of pressure is (kg·m/s²)/m² = kg/(m·s²).",
+      "options": [
+        "A. kg·m/s²",
+        "B. kg/(m·s²)",
+        "C. kg/(m²·s²)",
+        "D. kg·m²/s²"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "kg/(m·s²)",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Assume that light travels at 3.0 × 10⁸ m/s and that one year has exactly 365 days. Approximately how many metres are in one light-year?",
+      "explanation": "One year contains 365 × 24 × 60 × 60 = 31,536,000 s. A light-year is the distance light travels in one year, so distance = 3.0 × 10⁸ × 31,536,000 = 9.4608 × 10¹⁵ m, or approximately 9.46 × 10¹⁵ m.",
+      "options": [
+        "A. 9.46 × 10¹² m",
+        "B. 9.46 × 10¹⁴ m",
+        "C. 9.46 × 10¹⁵ m",
+        "D. 9.46 × 10¹⁶ m"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "9.46 × 10¹⁵ m",
+      "questionType": "mcq"
+    },
+    {
+      "question": "The magnitude of a resistive force is given by F = kv, where v is speed and k is a constant. What is the SI unit of k?",
+      "explanation": "Rearranging the equation gives k = F/v. Force has SI unit kg·m/s², and speed has SI unit m/s. Therefore, the unit of k is (kg·m/s²)/(m/s) = kg/s.",
+      "options": [
+        "A. kg·m/s",
+        "B. kg·m/s²",
+        "C. kg/s²",
+        "D. kg/s"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "kg/s",
+      "questionType": "mcq"
+    }
+  ]
+}

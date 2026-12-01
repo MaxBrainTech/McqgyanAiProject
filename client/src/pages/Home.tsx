@@ -935,7 +935,9 @@ export default function Home() {
   const syllabusSubject = useMemo(() => {
     if (effectiveClassLevel < 6 || effectiveClassLevel > 10) return undefined;
     const key =
-      selectedMode === "science" ? selectedScienceCategory : selectedSubjectLanguage;
+      selectedMode === "science"
+        ? selectedScienceCategory
+        : selectedSubjectLanguage;
     return findCurriculumSubject(effectiveClassLevel, key);
   }, [
     effectiveClassLevel,
@@ -955,7 +957,10 @@ export default function Home() {
     return chapters;
   }, [syllabusSubject, chapters]);
 
-  const handleChapterSelect = (chapterId: number, selectedTopics?: string[]) => {
+  const handleChapterSelect = (
+    chapterId: number,
+    selectedTopics?: string[],
+  ) => {
     let curriculumSelection: CurriculumSelection | undefined;
     if (syllabusSubject) {
       const matched = syllabusSubject.chapters.find(
@@ -2754,15 +2759,15 @@ export default function Home() {
                     iconColor: "text-blue-500",
                     pastel: "bg-[rgb(74_153_255)] dark:bg-[rgb(74_153_255)]",
                   },
-                  {
-                    label: t("chapter_custom"),
-                    description: t("chapter_custom_desc"),
-                    details: t("chapter_custom_details"),
-                    value: "custom",
-                    iconBg: "bg-purple-500/10",
-                    iconColor: "text-purple-500",
-                    pastel: "bg-[rgb(177_118_236)] dark:bg-[rgb(177_118_236)]",
-                  },
+                  // {
+                  //   label: t("chapter_custom"),
+                  //   description: t("chapter_custom_desc"),
+                  //   details: t("chapter_custom_details"),
+                  //   value: "custom",
+                  //   iconBg: "bg-purple-500/10",
+                  //   iconColor: "text-purple-500",
+                  //   pastel: "bg-[rgb(177_118_236)] dark:bg-[rgb(177_118_236)]",
+                  // },
                 ].map((item) => (
                   <Card
                     key={item.value}

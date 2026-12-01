@@ -1,0 +1,159 @@
+{
+  "generatedAtIST": "1 Dec 2026, 3:06:29 pm",
+  "source": "student-batch",
+  "testId": null,
+  "shareCode": null,
+  "subject": "school_english",
+  "classLevel": 7,
+  "difficulty": "easy",
+  "language": "english",
+  "questionCount": 10,
+  "modelRequested": "gpt-4o",
+  "modelUsed": "gpt-4o-2024-08-06",
+  "generationTimeMs": 9084,
+  "generationTimeSeconds": "9.08s",
+  "tokenUsage": {
+    "promptTokens": 325,
+    "completionTokens": 1310,
+    "totalTokens": 1635
+  },
+  "input": {
+    "model": "gpt-4o",
+    "max_completion_tokens": 2000,
+    "temperature": 0.7,
+    "prompt": "You are a premier CBSE curriculum expert teacher.\nGenerate exactly 10 distinct multiple choice questions (MCQs) for Class 7 CBSE students.\n\nSubject: school_english\nTopic/Chapter: Grammar Basics\nDifficulty: easy\nLanguage: English\n\nREQUIREMENTS FOR EACH QUESTION:\n1. SOLVE FIRST: In your JSON output, write \"explanation\" FIRST immediately after \"question\". Provide a complete step-by-step derivation and final calculated answer BEFORE generating options.\n2. Provide exactly 4 distinct options labelled A, B, C, D. Ensure the derived answer is one of the options!\n3. Provide correctOption: strictly \"A\", \"B\", \"C\", or \"D\".\n4. Provide correctAnswer: the exact text of the matching option WITHOUT the option letter prefix (e.g., if option is \"B. 10 m/s²\", correctAnswer must be \"10 m/s²\").\n5. All 10 questions must test DIFFERENT concepts and avoid duplicates.\n6. questionType: \"mcq\"\n\nReturn ONLY a valid JSON object in this exact format:\n{\n  \"questions\": [\n    {\n      \"question\": \"Question text here\",\n      \"explanation\": \"Step-by-step reasoning or mathematical calculation here\",\n      \"options\": [\"A. Option 1\", \"B. Option 2\", \"C. Option 3\", \"D. Option 4\"],\n      \"correctOption\": \"A\",\n      \"correctAnswer\": \"Option 1\",\n      \"questionType\": \"mcq\"\n    }\n  ]\n}"
+  },
+  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"Identify the verb in the following sentence: 'The cat sleeps on the mat.'\",\n      \"explanation\": \"In the sentence, 'The cat sleeps on the mat', the verb is the word that shows an action or a state of being. Here, 'sleeps' describes what the cat is doing, making it the verb of the sentence.\",\n      \"options\": [\"A. cat\", \"B. sleeps\", \"C. mat\", \"D. on\"],\n      \"correctOption\": \"B\",\n      \"correctAnswer\": \"sleeps\",\n      \"questionType\": \"mcq\"\n    },\n    {\n      \"question\": \"Choose the correct adjective in the sentence: 'She wore a beautiful dress.'\",\n      \"explanation\": \"An adjective is a word that describes a noun. In the sentence, 'She wore a beautiful dress', the word 'beautiful' describes the noun 'dress', making 'beautiful' the adjective.\",\n      \"options\": [\"A. She\", \"B. wore\", \"C. beautiful\", \"D. dress\"],\n      \"correctOption\": \"C\",\n      \"correctAnswer\": \"beautiful\",\n      \"questionType\": \"mcq\"\n    },\n    {\n      \"question\": \"What is the noun in this sentence: 'The dog barked loudly at the stranger.'\",\n      \"explanation\": \"A noun is a person, place, thing, or idea. In the sentence 'The dog barked loudly at the stranger', 'dog' and 'stranger' are both nouns because they refer to a living being and a person respectively.\",\n      \"options\": [\"A. barked\", \"B. dog\", \"C. loudly\", \"D. at\"],\n      \"correctOption\": \"B\",\n      \"correctAnswer\": \"dog\",\n      \"questionType\": \"mcq\"\n    },\n    {\n      \"question\": \"Select the pronoun in the following sentence: 'They went to the market.'\",\n      \"explanation\": \"A pronoun is a word used in place of a noun. In the sentence 'They went to the market', 'They' is used in place of a noun (the people who went), making it the pronoun.\",\n      \"options\": [\"A. They\", \"B. went\", \"C. to\", \"D. market\"],\n      \"correctOption\": \"A\",\n      \"correctAnswer\": \"They\",\n      \"questionType\": \"mcq\"\n    },\n    {\n      \"question\": \"Which of the following is an adverb in this sentence: 'He quickly ran to the store.'\",\n      \"explanation\": \"An adverb is a word that modifies a verb, adjective, or other adverbs, often ending in -ly. In the sentence 'He quickly ran to the store', 'quickly' describes how he ran, making it the adverb.\",\n      \"options\": [\"A. He\", \"B. quickly\", \"C. ran\", \"D. store\"],\n      \"correctOption\": \"B\",\n      \"correctAnswer\": \"quickly\",\n      \"questionType\": \"mcq\"\n    },\n    {\n      \"question\": \"Identify the preposition in this sentence: 'The book is on the table.'\",\n      \"explanation\": \"A preposition links nouns, pronouns, or phrases to other words within a sentence. In 'The book is on the table', 'on' shows the relationship between 'book' and 'table', making 'on' the preposition.\",\n      \"options\": [\"A. book\", \"B. is\", \"C. on\", \"D. table\"],\n      \"correctOption\": \"C\",\n      \"correctAnswer\": \"on\",\n      \"questionType\": \"mcq\"\n    },\n    {\n      \"question\": \"What is the conjunction in this sentence: 'She wanted to go for a walk, but it was raining.'\",\n      \"explanation\": \"A conjunction is a word used to connect clauses or sentences. In 'She wanted to go for a walk, but it was raining', 'but' connects two independent clauses, making it the conjunction.\",\n      \"options\": [\"A. She\", \"B. wanted\", \"C. but\", \"D. raining\"],\n      \"correctOption\": \"C\",\n      \"correctAnswer\": \"but\",\n      \"questionType\": \"mcq\"\n    },\n    {\n      \"question\": \"Choose the correct article in this sentence: 'An apple a day keeps the doctor away.'\",\n      \"explanation\": \"Articles are words that define a noun as specific or unspecific. In 'An apple a day keeps the doctor away', 'An' and 'the' are articles, but the focus is on 'An' because it is used before a vowel sound.\",\n      \"options\": [\"A. apple\", \"B. a\", \"C. an\", \"D. day\"],\n      \"correctOption\": \"C\",\n      \"correctAnswer\": \"an\",\n      \"questionType\": \"mcq\"\n    },\n    {\n      \"question\": \"Identify the subject in this sentence: 'The children are playing in the park.'\",\n      \"explanation\": \"The subject of a sentence is the person, place, thing, or idea that is doing or being something. In 'The children are playing in the park', 'The children' is the subject as they are the ones doing the action.\",\n      \"options\": [\"A. The children\", \"B. are\", \"C. playing\", \"D. park\"],\n      \"correctOption\": \"A\",\n      \"correctAnswer\": \"The children\",\n      \"questionType\": \"mcq\"\n    },\n    {\n      \"question\": \"What is the predicate in this sentence: 'The sun sets in the west.'\",\n      \"explanation\": \"The predicate is the part of the sentence that tells what the subject does or is. In 'The sun sets in the west', 'sets in the west' is the predicate as it describes what the sun does.\",\n      \"options\": [\"A. The sun\", \"B. sets\", \"C. in the west\", \"D. sets in the west\"],\n      \"correctOption\": \"D\",\n      \"correctAnswer\": \"sets in the west\",\n      \"questionType\": \"mcq\"\n    }\n  ]\n}",
+  "parsedResult": [
+    {
+      "question": "Identify the verb in the following sentence: 'The cat sleeps on the mat.'",
+      "explanation": "In the sentence, 'The cat sleeps on the mat', the verb is the word that shows an action or a state of being. Here, 'sleeps' describes what the cat is doing, making it the verb of the sentence.",
+      "options": [
+        "A. cat",
+        "B. sleeps",
+        "C. mat",
+        "D. on"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "sleeps",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Choose the correct adjective in the sentence: 'She wore a beautiful dress.'",
+      "explanation": "An adjective is a word that describes a noun. In the sentence, 'She wore a beautiful dress', the word 'beautiful' describes the noun 'dress', making 'beautiful' the adjective.",
+      "options": [
+        "A. She",
+        "B. wore",
+        "C. beautiful",
+        "D. dress"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "beautiful",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the noun in this sentence: 'The dog barked loudly at the stranger.'",
+      "explanation": "A noun is a person, place, thing, or idea. In the sentence 'The dog barked loudly at the stranger', 'dog' and 'stranger' are both nouns because they refer to a living being and a person respectively.",
+      "options": [
+        "A. barked",
+        "B. dog",
+        "C. loudly",
+        "D. at"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "dog",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Select the pronoun in the following sentence: 'They went to the market.'",
+      "explanation": "A pronoun is a word used in place of a noun. In the sentence 'They went to the market', 'They' is used in place of a noun (the people who went), making it the pronoun.",
+      "options": [
+        "A. They",
+        "B. went",
+        "C. to",
+        "D. market"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "They",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which of the following is an adverb in this sentence: 'He quickly ran to the store.'",
+      "explanation": "An adverb is a word that modifies a verb, adjective, or other adverbs, often ending in -ly. In the sentence 'He quickly ran to the store', 'quickly' describes how he ran, making it the adverb.",
+      "options": [
+        "A. He",
+        "B. quickly",
+        "C. ran",
+        "D. store"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "quickly",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Identify the preposition in this sentence: 'The book is on the table.'",
+      "explanation": "A preposition links nouns, pronouns, or phrases to other words within a sentence. In 'The book is on the table', 'on' shows the relationship between 'book' and 'table', making 'on' the preposition.",
+      "options": [
+        "A. book",
+        "B. is",
+        "C. on",
+        "D. table"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "on",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the conjunction in this sentence: 'She wanted to go for a walk, but it was raining.'",
+      "explanation": "A conjunction is a word used to connect clauses or sentences. In 'She wanted to go for a walk, but it was raining', 'but' connects two independent clauses, making it the conjunction.",
+      "options": [
+        "A. She",
+        "B. wanted",
+        "C. but",
+        "D. raining"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "but",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Choose the correct article in this sentence: 'An apple a day keeps the doctor away.'",
+      "explanation": "Articles are words that define a noun as specific or unspecific. In 'An apple a day keeps the doctor away', 'An' and 'the' are articles, but the focus is on 'An' because it is used before a vowel sound.",
+      "options": [
+        "A. apple",
+        "B. a",
+        "C. an",
+        "D. day"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "an",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Identify the subject in this sentence: 'The children are playing in the park.'",
+      "explanation": "The subject of a sentence is the person, place, thing, or idea that is doing or being something. In 'The children are playing in the park', 'The children' is the subject as they are the ones doing the action.",
+      "options": [
+        "A. The children",
+        "B. are",
+        "C. playing",
+        "D. park"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "The children",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the predicate in this sentence: 'The sun sets in the west.'",
+      "explanation": "The predicate is the part of the sentence that tells what the subject does or is. In 'The sun sets in the west', 'sets in the west' is the predicate as it describes what the sun does.",
+      "options": [
+        "A. The sun",
+        "B. sets",
+        "C. in the west",
+        "D. sets in the west"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "sets in the west",
+      "questionType": "mcq"
+    }
+  ]
+}
