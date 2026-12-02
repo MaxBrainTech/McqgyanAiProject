@@ -343,10 +343,72 @@ export default function SmartMockTestSetup({
         </div>
       </div>
 
-      {/* 2-Column Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
-        {/* Left Main Setup Form */}
-        <Card className="p-5 sm:p-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg">
+      {/* Top Info Row: A simple rhythm (Left) + Progress over pressure (Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch" aria-label="How practice works">
+        <Card className="lg:col-span-8 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-4">
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            A simple rhythm
+          </h3>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="flex items-start gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-950 text-xs font-bold text-blue-700 dark:text-blue-300">
+                01
+              </span>
+              <div>
+                <strong className="text-sm font-semibold text-slate-900 dark:text-white block">
+                  Check your profile & subject
+                </strong>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Pick a subject for your class.
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-purple-100 dark:bg-purple-950 text-xs font-bold text-purple-700 dark:text-purple-300">
+                02
+              </span>
+              <div>
+                <strong className="text-sm font-semibold text-slate-900 dark:text-white block">
+                  Choose chapters and topics
+                </strong>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Select chapters, subheadings, or custom topics.
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-950 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                03
+              </span>
+              <div>
+                <strong className="text-sm font-semibold text-slate-900 dark:text-white block">
+                  Practice with a timer
+                </strong>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Answer one question at a time and review your score.
+                </span>
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="lg:col-span-4 p-5 rounded-2xl border border-indigo-200/80 dark:border-indigo-900 bg-gradient-to-br from-blue-50/80 to-purple-50/80 dark:from-blue-950/30 dark:to-purple-950/30 flex flex-col justify-center space-y-2">
+          <div className="flex items-center gap-2 text-sm font-bold text-indigo-800 dark:text-indigo-300">
+            <Lightbulb size={16} />
+            Progress over pressure
+          </div>
+          <p className="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            This is a practice space. Every answer is a chance to understand something a little better.
+          </p>
+        </Card>
+      </div>
+
+      {/* Full-Width Setup Card */}
+      <div className="w-full">
+        <Card className="w-full p-5 sm:p-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg">
           <form onSubmit={handleStartTest} className="space-y-6" data-testid="form-practice-setup">
             {/* Section Header */}
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
@@ -363,9 +425,9 @@ export default function SmartMockTestSetup({
               </Badge>
             </div>
 
-            {/* Student Profile Details (Board, Class, Medium) + Subject */}
-            <div className="space-y-4">
-              <div className="rounded-2xl border border-blue-200/80 dark:border-blue-900/50 bg-blue-50/60 dark:bg-blue-950/25 p-4 space-y-3">
+            {/* Student Profile Details (Left) + Subject (Right) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+              <div className="lg:col-span-8 rounded-2xl border border-blue-200/80 dark:border-blue-900/50 bg-blue-50/60 dark:bg-blue-950/25 p-4 space-y-3">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div className="flex items-center gap-2">
                     <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:text-blue-400">
@@ -439,27 +501,29 @@ export default function SmartMockTestSetup({
                 </div>
               </div>
 
-              {/* Subject */}
-              <label className="space-y-2 block">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
-                  Subject
-                </span>
-                <select
-                  className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  value={selectedSubject.subject}
-                  onChange={(event) => chooseSubject(event.target.value)}
-                  data-testid="select-subject"
-                >
-                  {selectedClass.subjects.map((subjectEntry) => (
-                    <option key={subjectEntry.subject} value={subjectEntry.subject}>
-                      {subjectEntry.subject}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+              {/* Subject (Right Side of Academic Profile) */}
+              <div className="lg:col-span-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-4 flex flex-col justify-between gap-2">
+                <label className="space-y-2 block">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
+                    Subject
+                  </span>
+                  <select
+                    className="w-full h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    value={selectedSubject.subject}
+                    onChange={(event) => chooseSubject(event.target.value)}
+                    data-testid="select-subject"
+                  >
+                    {selectedClass.subjects.map((subjectEntry) => (
+                      <option key={subjectEntry.subject} value={subjectEntry.subject}>
+                        {subjectEntry.subject}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
                   Textbook: {textbook}
                 </p>
-              </label>
+              </div>
             </div>
 
             {/* Choose chapters and topics */}
@@ -498,7 +562,7 @@ export default function SmartMockTestSetup({
               </div>
 
               <div
-                className="max-h-[400px] overflow-y-auto space-y-2.5 pr-1"
+                className="max-h-[420px] overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3 pr-1 items-start"
                 role="group"
                 aria-label="Choose chapters and topics"
               >
@@ -819,67 +883,6 @@ export default function SmartMockTestSetup({
             </div>
           </form>
         </Card>
-
-        {/* Right Side Column */}
-        <aside className="space-y-4" aria-label="How practice works">
-          <Card className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-4">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              A simple rhythm
-            </h3>
-
-            <div className="flex items-start gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-950 text-xs font-bold text-blue-700 dark:text-blue-300">
-                01
-              </span>
-              <div>
-                <strong className="text-sm font-semibold text-slate-900 dark:text-white block">
-                  Choose your class
-                </strong>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Pick a subject from the CBSE syllabus.
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-purple-100 dark:bg-purple-950 text-xs font-bold text-purple-700 dark:text-purple-300">
-                02
-              </span>
-              <div>
-                <strong className="text-sm font-semibold text-slate-900 dark:text-white block">
-                  Choose chapters and topics
-                </strong>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Select full chapters or specific subheadings, including from multiple chapters.
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-950 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                03
-              </span>
-              <div>
-                <strong className="text-sm font-semibold text-slate-900 dark:text-white block">
-                  Practice with a timer
-                </strong>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Answer one question at a time on the test screen and review your score.
-                </span>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-5 rounded-2xl border border-indigo-200/80 dark:border-indigo-900 bg-gradient-to-br from-blue-50/80 to-purple-50/80 dark:from-blue-950/30 dark:to-purple-950/30 space-y-2">
-            <div className="flex items-center gap-2 text-sm font-bold text-indigo-800 dark:text-indigo-300">
-              <Lightbulb size={16} />
-              Progress over pressure
-            </div>
-            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-              This is a practice space. Every answer is a chance to understand something a little better.
-            </p>
-          </Card>
-        </aside>
       </div>
     </div>
   );
