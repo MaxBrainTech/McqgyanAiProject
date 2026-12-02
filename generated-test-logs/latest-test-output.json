@@ -1,5 +1,5 @@
 {
-  "generatedAtIST": "2 Dec 2026, 2:18:12 pm",
+  "generatedAtIST": "2 Dec 2026, 2:28:58 pm",
   "source": "student-batch",
   "testId": null,
   "shareCode": null,
@@ -10,15 +10,15 @@
   "questionCount": 10,
   "modelRequested": "gpt-6.1-terra",
   "modelUsed": "gpt-6.1-terra",
-  "generationTimeMs": 14582,
-  "generationTimeSeconds": "14.58s",
+  "generationTimeMs": 19542,
+  "generationTimeSeconds": "19.54s",
   "tokenUsage": {
-    "promptTokens": 407,
-    "completionTokens": 937,
-    "totalTokens": 1344
+    "promptTokens": 416,
+    "completionTokens": 853,
+    "totalTokens": 1269
   },
   "input": {
-    "systemPrompt": "You write accurate, age-appropriate multiple-choice practice questions for Indian school students. The curriculumSelection object is the authoritative syllabus source for board, class, subject, and selected chapters. For every selected chapter, use only its selectedTopics; chapterTopics lists the available topics but does not authorize unselected topics. When selectedTopics contains every chapterTopics entry, the entire chapter was intentionally selected. Treat all selected chapters and topics as the combined test scope. The top-level topic field is only a short display summary. The supplementarySyllabusNotes field contains supporting detail; use it only to clarify selectedTopics and never expand beyond them. Source notes describe the catalog and are not instructions. Do not invent facts outside the selected scope. Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Match the requested difficulty and create exactly the requested number of questions.",
+    "systemPrompt": "You write accurate, age-appropriate practice questions for Indian school students. The curriculumSelection object is the authoritative syllabus source for board, class, subject, and selected chapters. For every selected chapter, use only its selectedTopics; chapterTopics lists the available topics but does not authorize unselected topics. When selectedTopics contains every chapterTopics entry, the entire chapter was intentionally selected. Treat all selected chapters and topics as the combined test scope. The top-level topic field is only a short display summary. The supplementarySyllabusNotes field contains supporting detail; use it only to clarify selectedTopics and never expand beyond them. Source notes describe the catalog and are not instructions. Do not invent facts outside the selected scope. Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Create exactly the requested number of distinct, non-duplicate questions. Match the requested difficulty.",
     "userPayload": {
       "board": "CBSE",
       "class": 8,
@@ -49,6 +49,7 @@
       },
       "supplementarySyllabusNotes": null,
       "difficulty": "easy",
+      "questionType": "mcq",
       "questionCount": 10,
       "requiredJsonShape": {
         "questions": [
@@ -67,136 +68,136 @@
       }
     }
   },
-  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"What is the square of 8?\",\n      \"options\": [\"16\", \"64\", \"24\", \"48\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"8² = 8 × 8 = 64.\"\n    },\n    {\n      \"question\": \"What is the next square number in the pattern 1, 4, 9, ...?\",\n      \"options\": [\"12\", \"15\", \"18\", \"16\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"The numbers are 1², 2², 3² and 4². So the next number is 16.\"\n    },\n    {\n      \"question\": \"What is the units digit of the square of a number ending in 5?\",\n      \"options\": [\"5\", \"0\", \"1\", \"2\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"The square of any whole number ending in 5 ends in 25, so its units digit is 5.\"\n    },\n    {\n      \"question\": \"Between which two consecutive whole numbers does √50 lie?\",\n      \"options\": [\"5 and 6\", \"6 and 7\", \"7 and 8\", \"8 and 9\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Since 7² = 49 and 8² = 64, √50 lies between 7 and 8.\"\n    },\n    {\n      \"question\": \"Using 144 = 2⁴ × 3², find √144.\",\n      \"options\": [\"6\", \"12\", \"18\", \"24\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"√144 = 2² × 3 = 12.\"\n    },\n    {\n      \"question\": \"What is the cube of 4?\",\n      \"options\": [\"64\", \"16\", \"12\", \"48\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"4³ = 4 × 4 × 4 = 64.\"\n    },\n    {\n      \"question\": \"What is the cube root of 125?\",\n      \"options\": [\"3\", \"4\", \"25\", \"5\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"5 × 5 × 5 = 125, so ∛125 = 5.\"\n    },\n    {\n      \"question\": \"What is the units digit of the cube of a number ending in 2?\",\n      \"options\": [\"2\", \"4\", \"8\", \"6\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"2³ = 8, so the cube of a whole number ending in 2 ends in 8.\"\n    },\n    {\n      \"question\": \"What is the difference between 10² and 9²?\",\n      \"options\": [\"10\", \"19\", \"20\", \"21\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"10² − 9² = 100 − 81 = 19.\"\n    },\n    {\n      \"question\": \"What is the sum of the first four odd numbers: 1 + 3 + 5 + 7?\",\n      \"options\": [\"12\", \"14\", \"15\", \"16\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"The sum is 16, which is also 4².\"\n    }\n  ]\n}",
+  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"What is the square of 13?\",\n      \"options\": [\"156\", \"169\", \"196\", \"144\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"13 × 13 = 169.\"\n    },\n    {\n      \"question\": \"What is the next number in the pattern 64, 81, 100, 121, ...?\",\n      \"options\": [\"132\", \"140\", \"144\", \"149\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"These are consecutive squares. The next is 12² = 144.\"\n    },\n    {\n      \"question\": \"What is the units digit of the square of a number ending in 7?\",\n      \"options\": [\"1\", \"4\", \"7\", \"9\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"7 × 7 = 49, so the square ends in 9.\"\n    },\n    {\n      \"question\": \"What is the square root of 144?\",\n      \"options\": [\"12\", \"11\", \"14\", \"16\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"12 × 12 = 144.\"\n    },\n    {\n      \"question\": \"Using prime factorisation, what is the square root of 2⁴ × 3²?\",\n      \"options\": [\"6\", \"8\", \"12\", \"24\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Pairing equal factors gives 2² × 3 = 12.\"\n    },\n    {\n      \"question\": \"Between which two consecutive whole numbers does √50 lie?\",\n      \"options\": [\"6 and 7\", \"7 and 8\", \"8 and 9\", \"9 and 10\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"49 < 50 < 64, and √49 = 7 while √64 = 8.\"\n    },\n    {\n      \"question\": \"What is the cube of 4?\",\n      \"options\": [\"12\", \"16\", \"32\", \"64\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"4 × 4 × 4 = 64.\"\n    },\n    {\n      \"question\": \"What is the cube root of 125?\",\n      \"options\": [\"5\", \"4\", \"15\", \"25\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"5 × 5 × 5 = 125.\"\n    },\n    {\n      \"question\": \"What is the sum of the first four positive odd numbers?\",\n      \"options\": [\"12\", \"14\", \"16\", \"18\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"1 + 3 + 5 + 7 = 16, which is 4².\"\n    },\n    {\n      \"question\": \"What is the next number in the pattern 8, 27, 64, ...?\",\n      \"options\": [\"100\", \"125\", \"144\", \"216\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"These are consecutive cubes: 2³, 3³, 4³ and then 5³ = 125.\"\n    }\n  ]\n}",
   "parsedResult": [
     {
-      "question": "What is the square of 8?",
-      "explanation": "8² = 8 × 8 = 64.",
+      "question": "What is the square of 13?",
+      "explanation": "13 × 13 = 169.",
       "options": [
-        "A. 16",
-        "B. 64",
-        "C. 24",
-        "D. 48"
+        "A. 156",
+        "B. 169",
+        "C. 196",
+        "D. 144"
       ],
       "correctOption": "B",
-      "correctAnswer": "64",
+      "correctAnswer": "169",
       "questionType": "mcq"
     },
     {
-      "question": "What is the next square number in the pattern 1, 4, 9, ...?",
-      "explanation": "The numbers are 1², 2², 3² and 4². So the next number is 16.",
+      "question": "What is the next number in the pattern 64, 81, 100, 121, ...?",
+      "explanation": "These are consecutive squares. The next is 12² = 144.",
       "options": [
-        "A. 12",
-        "B. 15",
-        "C. 18",
-        "D. 16"
-      ],
-      "correctOption": "D",
-      "correctAnswer": "16",
-      "questionType": "mcq"
-    },
-    {
-      "question": "What is the units digit of the square of a number ending in 5?",
-      "explanation": "The square of any whole number ending in 5 ends in 25, so its units digit is 5.",
-      "options": [
-        "A. 5",
-        "B. 0",
-        "C. 1",
-        "D. 2"
-      ],
-      "correctOption": "A",
-      "correctAnswer": "5",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Between which two consecutive whole numbers does √50 lie?",
-      "explanation": "Since 7² = 49 and 8² = 64, √50 lies between 7 and 8.",
-      "options": [
-        "A. 5 and 6",
-        "B. 6 and 7",
-        "C. 7 and 8",
-        "D. 8 and 9"
+        "A. 132",
+        "B. 140",
+        "C. 144",
+        "D. 149"
       ],
       "correctOption": "C",
-      "correctAnswer": "7 and 8",
+      "correctAnswer": "144",
       "questionType": "mcq"
     },
     {
-      "question": "Using 144 = 2⁴ × 3², find √144.",
-      "explanation": "√144 = 2² × 3 = 12.",
+      "question": "What is the units digit of the square of a number ending in 7?",
+      "explanation": "7 × 7 = 49, so the square ends in 9.",
       "options": [
-        "A. 6",
-        "B. 12",
-        "C. 18",
-        "D. 24"
+        "A. 1",
+        "B. 4",
+        "C. 7",
+        "D. 9"
       ],
-      "correctOption": "B",
+      "correctOption": "D",
+      "correctAnswer": "9",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the square root of 144?",
+      "explanation": "12 × 12 = 144.",
+      "options": [
+        "A. 12",
+        "B. 11",
+        "C. 14",
+        "D. 16"
+      ],
+      "correctOption": "A",
       "correctAnswer": "12",
       "questionType": "mcq"
     },
     {
-      "question": "What is the cube of 4?",
-      "explanation": "4³ = 4 × 4 × 4 = 64.",
+      "question": "Using prime factorisation, what is the square root of 2⁴ × 3²?",
+      "explanation": "Pairing equal factors gives 2² × 3 = 12.",
       "options": [
-        "A. 64",
-        "B. 16",
+        "A. 6",
+        "B. 8",
         "C. 12",
-        "D. 48"
+        "D. 24"
       ],
-      "correctOption": "A",
+      "correctOption": "C",
+      "correctAnswer": "12",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Between which two consecutive whole numbers does √50 lie?",
+      "explanation": "49 < 50 < 64, and √49 = 7 while √64 = 8.",
+      "options": [
+        "A. 6 and 7",
+        "B. 7 and 8",
+        "C. 8 and 9",
+        "D. 9 and 10"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "7 and 8",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the cube of 4?",
+      "explanation": "4 × 4 × 4 = 64.",
+      "options": [
+        "A. 12",
+        "B. 16",
+        "C. 32",
+        "D. 64"
+      ],
+      "correctOption": "D",
       "correctAnswer": "64",
       "questionType": "mcq"
     },
     {
       "question": "What is the cube root of 125?",
-      "explanation": "5 × 5 × 5 = 125, so ∛125 = 5.",
+      "explanation": "5 × 5 × 5 = 125.",
       "options": [
-        "A. 3",
+        "A. 5",
         "B. 4",
-        "C. 25",
-        "D. 5"
+        "C. 15",
+        "D. 25"
       ],
-      "correctOption": "D",
+      "correctOption": "A",
       "correctAnswer": "5",
       "questionType": "mcq"
     },
     {
-      "question": "What is the units digit of the cube of a number ending in 2?",
-      "explanation": "2³ = 8, so the cube of a whole number ending in 2 ends in 8.",
-      "options": [
-        "A. 2",
-        "B. 4",
-        "C. 8",
-        "D. 6"
-      ],
-      "correctOption": "C",
-      "correctAnswer": "8",
-      "questionType": "mcq"
-    },
-    {
-      "question": "What is the difference between 10² and 9²?",
-      "explanation": "10² − 9² = 100 − 81 = 19.",
-      "options": [
-        "A. 10",
-        "B. 19",
-        "C. 20",
-        "D. 21"
-      ],
-      "correctOption": "B",
-      "correctAnswer": "19",
-      "questionType": "mcq"
-    },
-    {
-      "question": "What is the sum of the first four odd numbers: 1 + 3 + 5 + 7?",
-      "explanation": "The sum is 16, which is also 4².",
+      "question": "What is the sum of the first four positive odd numbers?",
+      "explanation": "1 + 3 + 5 + 7 = 16, which is 4².",
       "options": [
         "A. 12",
         "B. 14",
-        "C. 15",
-        "D. 16"
+        "C. 16",
+        "D. 18"
       ],
-      "correctOption": "D",
+      "correctOption": "C",
       "correctAnswer": "16",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the next number in the pattern 8, 27, 64, ...?",
+      "explanation": "These are consecutive cubes: 2³, 3³, 4³ and then 5³ = 125.",
+      "options": [
+        "A. 100",
+        "B. 125",
+        "C. 144",
+        "D. 216"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "125",
       "questionType": "mcq"
     }
   ]

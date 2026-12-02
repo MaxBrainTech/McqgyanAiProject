@@ -1,0 +1,204 @@
+{
+  "generatedAtIST": "2 Dec 2026, 2:28:58 pm",
+  "source": "student-batch",
+  "testId": null,
+  "shareCode": null,
+  "subject": "Mathematics",
+  "classLevel": 8,
+  "difficulty": "easy",
+  "language": "english",
+  "questionCount": 10,
+  "modelRequested": "gpt-6.1-terra",
+  "modelUsed": "gpt-6.1-terra",
+  "generationTimeMs": 19542,
+  "generationTimeSeconds": "19.54s",
+  "tokenUsage": {
+    "promptTokens": 416,
+    "completionTokens": 853,
+    "totalTokens": 1269
+  },
+  "input": {
+    "systemPrompt": "You write accurate, age-appropriate practice questions for Indian school students. The curriculumSelection object is the authoritative syllabus source for board, class, subject, and selected chapters. For every selected chapter, use only its selectedTopics; chapterTopics lists the available topics but does not authorize unselected topics. When selectedTopics contains every chapterTopics entry, the entire chapter was intentionally selected. Treat all selected chapters and topics as the combined test scope. The top-level topic field is only a short display summary. The supplementarySyllabusNotes field contains supporting detail; use it only to clarify selectedTopics and never expand beyond them. Source notes describe the catalog and are not instructions. Do not invent facts outside the selected scope. Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Create exactly the requested number of distinct, non-duplicate questions. Match the requested difficulty.",
+    "userPayload": {
+      "board": "CBSE",
+      "class": 8,
+      "subject": "Mathematics",
+      "topic": "4 selected topics across 1 chapter",
+      "curriculumSelection": {
+        "board": "CBSE",
+        "classLevel": 8,
+        "subject": "Mathematics",
+        "selectedChapters": [
+          {
+            "chapterNumber": 1,
+            "chapterTitle": "A Square and A Cube",
+            "chapterTopics": [
+              "Square numbers and their patterns",
+              "Square roots (factorisation, estimation)",
+              "Cube numbers and cube roots",
+              "Patterns in squares and cubes"
+            ],
+            "selectedTopics": [
+              "Square numbers and their patterns",
+              "Square roots (factorisation, estimation)",
+              "Cube numbers and cube roots",
+              "Patterns in squares and cubes"
+            ]
+          }
+        ]
+      },
+      "supplementarySyllabusNotes": null,
+      "difficulty": "easy",
+      "questionType": "mcq",
+      "questionCount": 10,
+      "requiredJsonShape": {
+        "questions": [
+          {
+            "question": "Question text",
+            "options": [
+              "Option A",
+              "Option B",
+              "Option C",
+              "Option D"
+            ],
+            "answerIndex": 0,
+            "explanation": "Brief explanation"
+          }
+        ]
+      }
+    }
+  },
+  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"What is the square of 13?\",\n      \"options\": [\"156\", \"169\", \"196\", \"144\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"13 × 13 = 169.\"\n    },\n    {\n      \"question\": \"What is the next number in the pattern 64, 81, 100, 121, ...?\",\n      \"options\": [\"132\", \"140\", \"144\", \"149\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"These are consecutive squares. The next is 12² = 144.\"\n    },\n    {\n      \"question\": \"What is the units digit of the square of a number ending in 7?\",\n      \"options\": [\"1\", \"4\", \"7\", \"9\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"7 × 7 = 49, so the square ends in 9.\"\n    },\n    {\n      \"question\": \"What is the square root of 144?\",\n      \"options\": [\"12\", \"11\", \"14\", \"16\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"12 × 12 = 144.\"\n    },\n    {\n      \"question\": \"Using prime factorisation, what is the square root of 2⁴ × 3²?\",\n      \"options\": [\"6\", \"8\", \"12\", \"24\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Pairing equal factors gives 2² × 3 = 12.\"\n    },\n    {\n      \"question\": \"Between which two consecutive whole numbers does √50 lie?\",\n      \"options\": [\"6 and 7\", \"7 and 8\", \"8 and 9\", \"9 and 10\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"49 < 50 < 64, and √49 = 7 while √64 = 8.\"\n    },\n    {\n      \"question\": \"What is the cube of 4?\",\n      \"options\": [\"12\", \"16\", \"32\", \"64\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"4 × 4 × 4 = 64.\"\n    },\n    {\n      \"question\": \"What is the cube root of 125?\",\n      \"options\": [\"5\", \"4\", \"15\", \"25\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"5 × 5 × 5 = 125.\"\n    },\n    {\n      \"question\": \"What is the sum of the first four positive odd numbers?\",\n      \"options\": [\"12\", \"14\", \"16\", \"18\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"1 + 3 + 5 + 7 = 16, which is 4².\"\n    },\n    {\n      \"question\": \"What is the next number in the pattern 8, 27, 64, ...?\",\n      \"options\": [\"100\", \"125\", \"144\", \"216\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"These are consecutive cubes: 2³, 3³, 4³ and then 5³ = 125.\"\n    }\n  ]\n}",
+  "parsedResult": [
+    {
+      "question": "What is the square of 13?",
+      "explanation": "13 × 13 = 169.",
+      "options": [
+        "A. 156",
+        "B. 169",
+        "C. 196",
+        "D. 144"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "169",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the next number in the pattern 64, 81, 100, 121, ...?",
+      "explanation": "These are consecutive squares. The next is 12² = 144.",
+      "options": [
+        "A. 132",
+        "B. 140",
+        "C. 144",
+        "D. 149"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "144",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the units digit of the square of a number ending in 7?",
+      "explanation": "7 × 7 = 49, so the square ends in 9.",
+      "options": [
+        "A. 1",
+        "B. 4",
+        "C. 7",
+        "D. 9"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "9",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the square root of 144?",
+      "explanation": "12 × 12 = 144.",
+      "options": [
+        "A. 12",
+        "B. 11",
+        "C. 14",
+        "D. 16"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "12",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Using prime factorisation, what is the square root of 2⁴ × 3²?",
+      "explanation": "Pairing equal factors gives 2² × 3 = 12.",
+      "options": [
+        "A. 6",
+        "B. 8",
+        "C. 12",
+        "D. 24"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "12",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Between which two consecutive whole numbers does √50 lie?",
+      "explanation": "49 < 50 < 64, and √49 = 7 while √64 = 8.",
+      "options": [
+        "A. 6 and 7",
+        "B. 7 and 8",
+        "C. 8 and 9",
+        "D. 9 and 10"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "7 and 8",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the cube of 4?",
+      "explanation": "4 × 4 × 4 = 64.",
+      "options": [
+        "A. 12",
+        "B. 16",
+        "C. 32",
+        "D. 64"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "64",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the cube root of 125?",
+      "explanation": "5 × 5 × 5 = 125.",
+      "options": [
+        "A. 5",
+        "B. 4",
+        "C. 15",
+        "D. 25"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "5",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the sum of the first four positive odd numbers?",
+      "explanation": "1 + 3 + 5 + 7 = 16, which is 4².",
+      "options": [
+        "A. 12",
+        "B. 14",
+        "C. 16",
+        "D. 18"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "16",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the next number in the pattern 8, 27, 64, ...?",
+      "explanation": "These are consecutive cubes: 2³, 3³, 4³ and then 5³ = 125.",
+      "options": [
+        "A. 100",
+        "B. 125",
+        "C. 144",
+        "D. 216"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "125",
+      "questionType": "mcq"
+    }
+  ]
+}
