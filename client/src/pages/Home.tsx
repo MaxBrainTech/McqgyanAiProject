@@ -1842,6 +1842,9 @@ export default function Home() {
         {step === "subject" && selectedMode === "science" && (
           <SmartMockTestSetup
             initialClassLevel={effectiveClassLevel}
+            profileBoard={studentProfile?.board ?? selectedBoard}
+            profileMedium={studentProfile?.medium ?? selectedMedium}
+            onEditProfile={() => navigate("/profile")}
             onBack={handleBack}
           />
         )}

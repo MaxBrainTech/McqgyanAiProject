@@ -1,0 +1,180 @@
+{
+  "generatedAtIST": "2 Dec 2026, 12:30:04 pm",
+  "source": "student-batch",
+  "testId": null,
+  "shareCode": null,
+  "subject": "Mathematics",
+  "classLevel": 8,
+  "difficulty": "medium",
+  "language": "english",
+  "questionCount": 10,
+  "modelRequested": "gpt-6.1-terra",
+  "modelUsed": "gpt-6.1-terra",
+  "generationTimeMs": 18192,
+  "generationTimeSeconds": "18.19s",
+  "tokenUsage": {
+    "promptTokens": 203,
+    "completionTokens": 1153,
+    "totalTokens": 1356
+  },
+  "input": {
+    "systemPrompt": "You write accurate, age-appropriate multiple-choice practice questions for Indian school students. Generate questions strictly aligned with CBSE Class 8 NCERT syllabus for \"Mathematics\" — \"Number System\". Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Match the requested difficulty and create exactly the requested number of questions.",
+    "userPayload": {
+      "board": "CBSE",
+      "class": 8,
+      "subject": "Mathematics",
+      "topic": "Number System",
+      "supplementarySyllabusNotes": "sohil, faizan, aakash",
+      "difficulty": "medium",
+      "questionCount": 10,
+      "requiredJsonShape": {
+        "questions": [
+          {
+            "question": "Question text",
+            "options": [
+              "Option A",
+              "Option B",
+              "Option C",
+              "Option D"
+            ],
+            "answerIndex": 0,
+            "explanation": "Brief explanation"
+          }
+        ]
+      }
+    }
+  },
+  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"What is -3/4 + 5/6?\",\n      \"options\": [\"1/12\", \"-1/12\", \"2/10\", \"19/12\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Using the common denominator 12, -9/12 + 10/12 = 1/12.\"\n    },\n    {\n      \"question\": \"What is the additive inverse of -7/9?\",\n      \"options\": [\"-9/7\", \"9/7\", \"7/9\", \"-7/9\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"A number and its additive inverse add to zero, so the additive inverse is 7/9.\"\n    },\n    {\n      \"question\": \"Which rational number lies between -2/3 and -1/3?\",\n      \"options\": [\"-3/4\", \"-1/2\", \"0\", \"-1\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"In sixths, -2/3 = -4/6, -1/2 = -3/6 and -1/3 = -2/6.\"\n    },\n    {\n      \"question\": \"What is the multiplicative inverse of -5/7?\",\n      \"options\": [\"5/7\", \"7/5\", \"-5/7\", \"-7/5\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"The product of -5/7 and -7/5 is 1.\"\n    },\n    {\n      \"question\": \"Find (-3/5 × 10/9) + (-3/5 × -5/9).\",\n      \"options\": [\"-1/3\", \"1/3\", \"-1\", \"1\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Using the distributive property, (-3/5) × (10/9 - 5/9) = -1/3.\"\n    },\n    {\n      \"question\": \"What is 7/12 ÷ (-14/15)?\",\n      \"options\": [\"5/8\", \"-8/5\", \"-5/8\", \"8/5\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Multiply by the reciprocal: 7/12 × (-15/14) = -5/8.\"\n    },\n    {\n      \"question\": \"If x + (-7/8) = 5/12, what is x?\",\n      \"options\": [\"11/24\", \"-11/24\", \"1/24\", \"31/24\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"Add 7/8 to both sides: x = 5/12 + 7/8 = 10/24 + 21/24 = 31/24.\"\n    },\n    {\n      \"question\": \"Which statement about rational numbers is correct?\",\n      \"options\": [\n        \"Division by zero is defined for every rational number.\",\n        \"The difference of two rational numbers is always rational.\",\n        \"The product of two rational numbers is always positive.\",\n        \"Every rational number is a whole number.\"\n      ],\n      \"answerIndex\": 1,\n      \"explanation\": \"Rational numbers are closed under subtraction: their difference is always rational.\"\n    },\n    {\n      \"question\": \"If (-2/3) × x = 4/9, what is x?\",\n      \"options\": [\"2/3\", \"-3/2\", \"-2/3\", \"3/2\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Divide 4/9 by -2/3: x = 4/9 × (-3/2) = -2/3.\"\n    },\n    {\n      \"question\": \"How many rational numbers lie between 0 and 1?\",\n      \"options\": [\"Infinitely many\", \"Exactly one\", \"Exactly ten\", \"None\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"There are infinitely many rational numbers between any two distinct rational numbers.\"\n    }\n  ]\n}",
+  "parsedResult": [
+    {
+      "question": "What is -3/4 + 5/6?",
+      "explanation": "Using the common denominator 12, -9/12 + 10/12 = 1/12.",
+      "options": [
+        "A. 1/12",
+        "B. -1/12",
+        "C. 2/10",
+        "D. 19/12"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "1/12",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the additive inverse of -7/9?",
+      "explanation": "A number and its additive inverse add to zero, so the additive inverse is 7/9.",
+      "options": [
+        "A. -9/7",
+        "B. 9/7",
+        "C. 7/9",
+        "D. -7/9"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "7/9",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which rational number lies between -2/3 and -1/3?",
+      "explanation": "In sixths, -2/3 = -4/6, -1/2 = -3/6 and -1/3 = -2/6.",
+      "options": [
+        "A. -3/4",
+        "B. -1/2",
+        "C. 0",
+        "D. -1"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "-1/2",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the multiplicative inverse of -5/7?",
+      "explanation": "The product of -5/7 and -7/5 is 1.",
+      "options": [
+        "A. 5/7",
+        "B. 7/5",
+        "C. -5/7",
+        "D. -7/5"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "-7/5",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Find (-3/5 × 10/9) + (-3/5 × -5/9).",
+      "explanation": "Using the distributive property, (-3/5) × (10/9 - 5/9) = -1/3.",
+      "options": [
+        "A. -1/3",
+        "B. 1/3",
+        "C. -1",
+        "D. 1"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "-1/3",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is 7/12 ÷ (-14/15)?",
+      "explanation": "Multiply by the reciprocal: 7/12 × (-15/14) = -5/8.",
+      "options": [
+        "A. 5/8",
+        "B. -8/5",
+        "C. -5/8",
+        "D. 8/5"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "-5/8",
+      "questionType": "mcq"
+    },
+    {
+      "question": "If x + (-7/8) = 5/12, what is x?",
+      "explanation": "Add 7/8 to both sides: x = 5/12 + 7/8 = 10/24 + 21/24 = 31/24.",
+      "options": [
+        "A. 11/24",
+        "B. -11/24",
+        "C. 1/24",
+        "D. 31/24"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "31/24",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which statement about rational numbers is correct?",
+      "explanation": "Rational numbers are closed under subtraction: their difference is always rational.",
+      "options": [
+        "A. Division by zero is defined for every rational number.",
+        "B. The difference of two rational numbers is always rational.",
+        "C. The product of two rational numbers is always positive.",
+        "D. Every rational number is a whole number."
+      ],
+      "correctOption": "B",
+      "correctAnswer": "The difference of two rational numbers is always rational.",
+      "questionType": "mcq"
+    },
+    {
+      "question": "If (-2/3) × x = 4/9, what is x?",
+      "explanation": "Divide 4/9 by -2/3: x = 4/9 × (-3/2) = -2/3.",
+      "options": [
+        "A. 2/3",
+        "B. -3/2",
+        "C. -2/3",
+        "D. 3/2"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "-2/3",
+      "questionType": "mcq"
+    },
+    {
+      "question": "How many rational numbers lie between 0 and 1?",
+      "explanation": "There are infinitely many rational numbers between any two distinct rational numbers.",
+      "options": [
+        "A. Infinitely many",
+        "B. Exactly one",
+        "C. Exactly ten",
+        "D. None"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "Infinitely many",
+      "questionType": "mcq"
+    }
+  ]
+}

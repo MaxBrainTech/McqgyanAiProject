@@ -1,74 +1,52 @@
 {
-<<<<<<< HEAD
-  "generatedAtIST": "1 Dec 2026, 3:32:22 pm",
+  "generatedAtIST": "2 Dec 2026, 2:18:12 pm",
   "source": "student-batch",
   "testId": null,
   "shareCode": null,
-  "subject": "school_english",
-  "classLevel": 7,
-=======
-  "generatedAtIST": "1 Dec 2026, 5:10:46 pm",
-  "source": "student-batch",
-  "testId": null,
-  "shareCode": null,
-  "subject": "Social Science",
+  "subject": "Mathematics",
   "classLevel": 8,
->>>>>>> origin/main
   "difficulty": "easy",
   "language": "english",
   "questionCount": 10,
   "modelRequested": "gpt-6.1-terra",
   "modelUsed": "gpt-6.1-terra",
-<<<<<<< HEAD
-  "generationTimeMs": 19194,
-  "generationTimeSeconds": "19.19s",
+  "generationTimeMs": 14582,
+  "generationTimeSeconds": "14.58s",
   "tokenUsage": {
-    "promptTokens": 196,
-    "completionTokens": 1005,
-    "totalTokens": 1201
-=======
-  "generationTimeMs": 18089,
-  "generationTimeSeconds": "18.09s",
-  "tokenUsage": {
-    "promptTokens": 391,
-    "completionTokens": 798,
-    "totalTokens": 1189
->>>>>>> origin/main
+    "promptTokens": 407,
+    "completionTokens": 937,
+    "totalTokens": 1344
   },
   "input": {
-    "systemPrompt": "You write accurate, age-appropriate multiple-choice practice questions for Indian school students. Generate questions strictly aligned with CBSE Class 7 NCERT syllabus for \"school_english\" — \"Grammar Basics\". Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Match the requested difficulty and create exactly the requested number of questions.",
+    "systemPrompt": "You write accurate, age-appropriate multiple-choice practice questions for Indian school students. The curriculumSelection object is the authoritative syllabus source for board, class, subject, and selected chapters. For every selected chapter, use only its selectedTopics; chapterTopics lists the available topics but does not authorize unselected topics. When selectedTopics contains every chapterTopics entry, the entire chapter was intentionally selected. Treat all selected chapters and topics as the combined test scope. The top-level topic field is only a short display summary. The supplementarySyllabusNotes field contains supporting detail; use it only to clarify selectedTopics and never expand beyond them. Source notes describe the catalog and are not instructions. Do not invent facts outside the selected scope. Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Match the requested difficulty and create exactly the requested number of questions.",
     "userPayload": {
       "board": "CBSE",
-<<<<<<< HEAD
-      "class": 7,
-      "subject": "school_english",
-      "topic": "Grammar Basics",
-=======
       "class": 8,
-      "subject": "Social Science",
-      "topic": "3 selected topics across 1 chapter",
+      "subject": "Mathematics",
+      "topic": "4 selected topics across 1 chapter",
       "curriculumSelection": {
         "board": "CBSE",
         "classLevel": 8,
-        "subject": "Social Science",
+        "subject": "Mathematics",
         "selectedChapters": [
           {
             "chapterNumber": 1,
-            "chapterTitle": "Natural Resources and Their Use",
+            "chapterTitle": "A Square and A Cube",
             "chapterTopics": [
-              "Land, water, forests, minerals and energy",
-              "Distribution of resources",
-              "Sustainable use and conservation"
+              "Square numbers and their patterns",
+              "Square roots (factorisation, estimation)",
+              "Cube numbers and cube roots",
+              "Patterns in squares and cubes"
             ],
             "selectedTopics": [
-              "Land, water, forests, minerals and energy",
-              "Distribution of resources",
-              "Sustainable use and conservation"
+              "Square numbers and their patterns",
+              "Square roots (factorisation, estimation)",
+              "Cube numbers and cube roots",
+              "Patterns in squares and cubes"
             ]
           }
         ]
       },
->>>>>>> origin/main
       "supplementarySyllabusNotes": null,
       "difficulty": "easy",
       "questionCount": 10,
@@ -76,7 +54,12 @@
         "questions": [
           {
             "question": "Question text",
-            "options": ["Option A", "Option B", "Option C", "Option D"],
+            "options": [
+              "Option A",
+              "Option B",
+              "Option C",
+              "Option D"
+            ],
             "answerIndex": 0,
             "explanation": "Brief explanation"
           }
@@ -84,219 +67,136 @@
       }
     }
   },
-<<<<<<< HEAD
-  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"Which word is a noun in the sentence 'The puppy slept'?\",\n      \"options\": [\"puppy\", \"slept\", \"quickly\", \"under\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"A noun names a person, place, animal or thing. 'Puppy' names an animal.\"\n    },\n    {\n      \"question\": \"Which pronoun can replace 'Riya' in the sentence 'Riya is reading'?\",\n      \"options\": [\"He\", \"She\", \"It\", \"They\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"'She' is used in place of the name of a girl or woman.\"\n    },\n    {\n      \"question\": \"Which indefinite article should come before 'umbrella'?\",\n      \"options\": [\"a\", \"the\", \"an\", \"some\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"We use 'an' before a word that begins with a vowel sound.\"\n    },\n    {\n      \"question\": \"Choose the correct present-tense verb: 'The boy ___ to school every day.'\",\n      \"options\": [\"walk\", \"walking\", \"walked\", \"walks\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"With the singular subject 'the boy', we use 'walks' in the simple present tense.\"\n    },\n    {\n      \"question\": \"Which word is an adjective in the sentence 'The red ball bounced'?\",\n      \"options\": [\"red\", \"ball\", \"bounced\", \"the\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"'Red' describes the noun 'ball', so it is an adjective.\"\n    },\n    {\n      \"question\": \"Which word is a preposition in the sentence 'The cat is under the table'?\",\n      \"options\": [\"cat\", \"under\", \"is\", \"table\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"'Under' is a preposition that shows the cat's position.\"\n    },\n    {\n      \"question\": \"Which word joins the two parts of the sentence 'I was tired, so I went to bed'?\",\n      \"options\": [\"tired\", \"went\", \"so\", \"bed\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"'So' is a conjunction that joins the two parts and shows a result.\"\n    },\n    {\n      \"question\": \"What is the past tense of 'go'?\",\n      \"options\": [\"goes\", \"going\", \"gone\", \"went\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"'Went' is the simple past tense of 'go'.\"\n    },\n    {\n      \"question\": \"What is the plural form of 'child'?\",\n      \"options\": [\"children\", \"childs\", \"childes\", \"child\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"'Children' is the irregular plural form of 'child'.\"\n    },\n    {\n      \"question\": \"Which word is an adverb in the sentence 'She sang beautifully'?\",\n      \"options\": [\"She\", \"beautifully\", \"sang\", \"song\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"'Beautifully' describes how she sang, so it is an adverb.\"\n    }\n  ]\n}",
+  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"What is the square of 8?\",\n      \"options\": [\"16\", \"64\", \"24\", \"48\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"8² = 8 × 8 = 64.\"\n    },\n    {\n      \"question\": \"What is the next square number in the pattern 1, 4, 9, ...?\",\n      \"options\": [\"12\", \"15\", \"18\", \"16\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"The numbers are 1², 2², 3² and 4². So the next number is 16.\"\n    },\n    {\n      \"question\": \"What is the units digit of the square of a number ending in 5?\",\n      \"options\": [\"5\", \"0\", \"1\", \"2\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"The square of any whole number ending in 5 ends in 25, so its units digit is 5.\"\n    },\n    {\n      \"question\": \"Between which two consecutive whole numbers does √50 lie?\",\n      \"options\": [\"5 and 6\", \"6 and 7\", \"7 and 8\", \"8 and 9\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Since 7² = 49 and 8² = 64, √50 lies between 7 and 8.\"\n    },\n    {\n      \"question\": \"Using 144 = 2⁴ × 3², find √144.\",\n      \"options\": [\"6\", \"12\", \"18\", \"24\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"√144 = 2² × 3 = 12.\"\n    },\n    {\n      \"question\": \"What is the cube of 4?\",\n      \"options\": [\"64\", \"16\", \"12\", \"48\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"4³ = 4 × 4 × 4 = 64.\"\n    },\n    {\n      \"question\": \"What is the cube root of 125?\",\n      \"options\": [\"3\", \"4\", \"25\", \"5\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"5 × 5 × 5 = 125, so ∛125 = 5.\"\n    },\n    {\n      \"question\": \"What is the units digit of the cube of a number ending in 2?\",\n      \"options\": [\"2\", \"4\", \"8\", \"6\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"2³ = 8, so the cube of a whole number ending in 2 ends in 8.\"\n    },\n    {\n      \"question\": \"What is the difference between 10² and 9²?\",\n      \"options\": [\"10\", \"19\", \"20\", \"21\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"10² − 9² = 100 − 81 = 19.\"\n    },\n    {\n      \"question\": \"What is the sum of the first four odd numbers: 1 + 3 + 5 + 7?\",\n      \"options\": [\"12\", \"14\", \"15\", \"16\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"The sum is 16, which is also 4².\"\n    }\n  ]\n}",
   "parsedResult": [
     {
-      "question": "Which word is a noun in the sentence 'The puppy slept'?",
-      "explanation": "A noun names a person, place, animal or thing. 'Puppy' names an animal.",
-      "options": ["A. puppy", "B. slept", "C. quickly", "D. under"],
-      "correctOption": "A",
-      "correctAnswer": "puppy",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which pronoun can replace 'Riya' in the sentence 'Riya is reading'?",
-      "explanation": "'She' is used in place of the name of a girl or woman.",
-      "options": ["A. He", "B. She", "C. It", "D. They"],
-      "correctOption": "B",
-      "correctAnswer": "She",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which indefinite article should come before 'umbrella'?",
-      "explanation": "We use 'an' before a word that begins with a vowel sound.",
-      "options": ["A. a", "B. the", "C. an", "D. some"],
-      "correctOption": "C",
-      "correctAnswer": "an",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Choose the correct present-tense verb: 'The boy ___ to school every day.'",
-      "explanation": "With the singular subject 'the boy', we use 'walks' in the simple present tense.",
-      "options": ["A. walk", "B. walking", "C. walked", "D. walks"],
-      "correctOption": "D",
-      "correctAnswer": "walks",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which word is an adjective in the sentence 'The red ball bounced'?",
-      "explanation": "'Red' describes the noun 'ball', so it is an adjective.",
-      "options": ["A. red", "B. ball", "C. bounced", "D. the"],
-      "correctOption": "A",
-      "correctAnswer": "red",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which word is a preposition in the sentence 'The cat is under the table'?",
-      "explanation": "'Under' is a preposition that shows the cat's position.",
-      "options": ["A. cat", "B. under", "C. is", "D. table"],
-      "correctOption": "B",
-      "correctAnswer": "under",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which word joins the two parts of the sentence 'I was tired, so I went to bed'?",
-      "explanation": "'So' is a conjunction that joins the two parts and shows a result.",
-      "options": ["A. tired", "B. went", "C. so", "D. bed"],
-      "correctOption": "C",
-      "correctAnswer": "so",
-      "questionType": "mcq"
-    },
-    {
-      "question": "What is the past tense of 'go'?",
-      "explanation": "'Went' is the simple past tense of 'go'.",
-      "options": ["A. goes", "B. going", "C. gone", "D. went"],
-      "correctOption": "D",
-      "correctAnswer": "went",
-      "questionType": "mcq"
-    },
-    {
-      "question": "What is the plural form of 'child'?",
-      "explanation": "'Children' is the irregular plural form of 'child'.",
-      "options": ["A. children", "B. childs", "C. childes", "D. child"],
-      "correctOption": "A",
-      "correctAnswer": "children",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which word is an adverb in the sentence 'She sang beautifully'?",
-      "explanation": "'Beautifully' describes how she sang, so it is an adverb.",
-      "options": ["A. She", "B. beautifully", "C. sang", "D. song"],
-      "correctOption": "B",
-      "correctAnswer": "beautifully",
-=======
-  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"Which of these is a natural resource?\",\n      \"options\": [\"Water\", \"Plastic bottle\", \"Glass window\", \"Paper bag\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Water is obtained from nature and is a natural resource.\"\n    },\n    {\n      \"question\": \"Which resource is used to grow crops?\",\n      \"options\": [\"Iron\", \"Land\", \"Petroleum\", \"Natural gas\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"Land provides space and soil for growing crops.\"\n    },\n    {\n      \"question\": \"Which of these is obtained from forests?\",\n      \"options\": [\"Petrol\", \"Iron ore\", \"Timber\", \"Coal\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Timber is obtained from trees growing in forests.\"\n    },\n    {\n      \"question\": \"Which of these is a mineral resource?\",\n      \"options\": [\"Sunlight\", \"Wind\", \"Water\", \"Iron ore\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"Iron ore is a mineral from which iron can be obtained.\"\n    },\n    {\n      \"question\": \"Which source of energy is renewable?\",\n      \"options\": [\"Sunlight\", \"Coal\", \"Petroleum\", \"Natural gas\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Sunlight is naturally replenished, unlike fossil fuels.\"\n    },\n    {\n      \"question\": \"Are natural resources distributed equally across the world?\",\n      \"options\": [\n        \"Yes, every place has the same resources\",\n        \"No, different places have different resources\",\n        \"Yes, all countries have equal mineral deposits\",\n        \"No, resources are found only near the equator\"\n      ],\n      \"answerIndex\": 1,\n      \"explanation\": \"Natural resources are unevenly distributed across different places.\"\n    },\n    {\n      \"question\": \"Which factor affects the distribution of water resources?\",\n      \"options\": [\"Language\", \"Festivals\", \"Rainfall\", \"Clothing\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Places that receive different amounts of rainfall often have different amounts of water available.\"\n    },\n    {\n      \"question\": \"What does sustainable use of resources mean?\",\n      \"options\": [\n        \"Using all resources as quickly as possible\",\n        \"Using resources without thinking about waste\",\n        \"Saving resources but never using them\",\n        \"Using resources carefully so they remain available in the future\"\n      ],\n      \"answerIndex\": 3,\n      \"explanation\": \"Sustainable use meets present needs while helping conserve resources for the future.\"\n    },\n    {\n      \"question\": \"Which action helps conserve water at home?\",\n      \"options\": [\n        \"Turning off the tap while brushing\",\n        \"Leaving a leaking tap unrepaired\",\n        \"Washing a car with a running hose for a long time\",\n        \"Leaving the tap running while washing dishes\"\n      ],\n      \"answerIndex\": 0,\n      \"explanation\": \"Turning off the tap when water is not needed reduces waste.\"\n    },\n    {\n      \"question\": \"Which action can help conserve forests?\",\n      \"options\": [\n        \"Cutting down trees without replanting\",\n        \"Planting trees in areas where forests have been cleared\",\n        \"Wasting paper\",\n        \"Setting fire to forest areas\"\n      ],\n      \"answerIndex\": 1,\n      \"explanation\": \"Planting trees can help restore areas where forests have been cleared.\"\n    }\n  ]\n}",
-  "parsedResult": [
-    {
-      "question": "Which of these is a natural resource?",
-      "explanation": "Water is obtained from nature and is a natural resource.",
+      "question": "What is the square of 8?",
+      "explanation": "8² = 8 × 8 = 64.",
       "options": [
-        "A. Water",
-        "B. Plastic bottle",
-        "C. Glass window",
-        "D. Paper bag"
-      ],
-      "correctOption": "A",
-      "correctAnswer": "Water",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which resource is used to grow crops?",
-      "explanation": "Land provides space and soil for growing crops.",
-      "options": [
-        "A. Iron",
-        "B. Land",
-        "C. Petroleum",
-        "D. Natural gas"
+        "A. 16",
+        "B. 64",
+        "C. 24",
+        "D. 48"
       ],
       "correctOption": "B",
-      "correctAnswer": "Land",
+      "correctAnswer": "64",
       "questionType": "mcq"
     },
     {
-      "question": "Which of these is obtained from forests?",
-      "explanation": "Timber is obtained from trees growing in forests.",
+      "question": "What is the next square number in the pattern 1, 4, 9, ...?",
+      "explanation": "The numbers are 1², 2², 3² and 4². So the next number is 16.",
       "options": [
-        "A. Petrol",
-        "B. Iron ore",
-        "C. Timber",
-        "D. Coal"
-      ],
-      "correctOption": "C",
-      "correctAnswer": "Timber",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which of these is a mineral resource?",
-      "explanation": "Iron ore is a mineral from which iron can be obtained.",
-      "options": [
-        "A. Sunlight",
-        "B. Wind",
-        "C. Water",
-        "D. Iron ore"
+        "A. 12",
+        "B. 15",
+        "C. 18",
+        "D. 16"
       ],
       "correctOption": "D",
-      "correctAnswer": "Iron ore",
+      "correctAnswer": "16",
       "questionType": "mcq"
     },
     {
-      "question": "Which source of energy is renewable?",
-      "explanation": "Sunlight is naturally replenished, unlike fossil fuels.",
+      "question": "What is the units digit of the square of a number ending in 5?",
+      "explanation": "The square of any whole number ending in 5 ends in 25, so its units digit is 5.",
       "options": [
-        "A. Sunlight",
-        "B. Coal",
-        "C. Petroleum",
-        "D. Natural gas"
+        "A. 5",
+        "B. 0",
+        "C. 1",
+        "D. 2"
       ],
       "correctOption": "A",
-      "correctAnswer": "Sunlight",
+      "correctAnswer": "5",
       "questionType": "mcq"
     },
     {
-      "question": "Are natural resources distributed equally across the world?",
-      "explanation": "Natural resources are unevenly distributed across different places.",
+      "question": "Between which two consecutive whole numbers does √50 lie?",
+      "explanation": "Since 7² = 49 and 8² = 64, √50 lies between 7 and 8.",
       "options": [
-        "A. Yes, every place has the same resources",
-        "B. No, different places have different resources",
-        "C. Yes, all countries have equal mineral deposits",
-        "D. No, resources are found only near the equator"
-      ],
-      "correctOption": "B",
-      "correctAnswer": "No, different places have different resources",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which factor affects the distribution of water resources?",
-      "explanation": "Places that receive different amounts of rainfall often have different amounts of water available.",
-      "options": [
-        "A. Language",
-        "B. Festivals",
-        "C. Rainfall",
-        "D. Clothing"
+        "A. 5 and 6",
+        "B. 6 and 7",
+        "C. 7 and 8",
+        "D. 8 and 9"
       ],
       "correctOption": "C",
-      "correctAnswer": "Rainfall",
+      "correctAnswer": "7 and 8",
       "questionType": "mcq"
     },
     {
-      "question": "What does sustainable use of resources mean?",
-      "explanation": "Sustainable use meets present needs while helping conserve resources for the future.",
+      "question": "Using 144 = 2⁴ × 3², find √144.",
+      "explanation": "√144 = 2² × 3 = 12.",
       "options": [
-        "A. Using all resources as quickly as possible",
-        "B. Using resources without thinking about waste",
-        "C. Saving resources but never using them",
-        "D. Using resources carefully so they remain available in the future"
-      ],
-      "correctOption": "D",
-      "correctAnswer": "Using resources carefully so they remain available in the future",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which action helps conserve water at home?",
-      "explanation": "Turning off the tap when water is not needed reduces waste.",
-      "options": [
-        "A. Turning off the tap while brushing",
-        "B. Leaving a leaking tap unrepaired",
-        "C. Washing a car with a running hose for a long time",
-        "D. Leaving the tap running while washing dishes"
-      ],
-      "correctOption": "A",
-      "correctAnswer": "Turning off the tap while brushing",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which action can help conserve forests?",
-      "explanation": "Planting trees can help restore areas where forests have been cleared.",
-      "options": [
-        "A. Cutting down trees without replanting",
-        "B. Planting trees in areas where forests have been cleared",
-        "C. Wasting paper",
-        "D. Setting fire to forest areas"
+        "A. 6",
+        "B. 12",
+        "C. 18",
+        "D. 24"
       ],
       "correctOption": "B",
-      "correctAnswer": "Planting trees in areas where forests have been cleared",
->>>>>>> origin/main
+      "correctAnswer": "12",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the cube of 4?",
+      "explanation": "4³ = 4 × 4 × 4 = 64.",
+      "options": [
+        "A. 64",
+        "B. 16",
+        "C. 12",
+        "D. 48"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "64",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the cube root of 125?",
+      "explanation": "5 × 5 × 5 = 125, so ∛125 = 5.",
+      "options": [
+        "A. 3",
+        "B. 4",
+        "C. 25",
+        "D. 5"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "5",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the units digit of the cube of a number ending in 2?",
+      "explanation": "2³ = 8, so the cube of a whole number ending in 2 ends in 8.",
+      "options": [
+        "A. 2",
+        "B. 4",
+        "C. 8",
+        "D. 6"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "8",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the difference between 10² and 9²?",
+      "explanation": "10² − 9² = 100 − 81 = 19.",
+      "options": [
+        "A. 10",
+        "B. 19",
+        "C. 20",
+        "D. 21"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "19",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the sum of the first four odd numbers: 1 + 3 + 5 + 7?",
+      "explanation": "The sum is 16, which is also 4².",
+      "options": [
+        "A. 12",
+        "B. 14",
+        "C. 15",
+        "D. 16"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "16",
       "questionType": "mcq"
     }
   ]

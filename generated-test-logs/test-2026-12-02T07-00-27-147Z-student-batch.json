@@ -1,0 +1,180 @@
+{
+  "generatedAtIST": "2 Dec 2026, 12:30:27 pm",
+  "source": "student-batch",
+  "testId": null,
+  "shareCode": null,
+  "subject": "Mathematics",
+  "classLevel": 8,
+  "difficulty": "medium",
+  "language": "english",
+  "questionCount": 10,
+  "modelRequested": "gpt-6.1-terra",
+  "modelUsed": "gpt-6.1-terra",
+  "generationTimeMs": 23290,
+  "generationTimeSeconds": "23.29s",
+  "tokenUsage": {
+    "promptTokens": 203,
+    "completionTokens": 1479,
+    "totalTokens": 1682
+  },
+  "input": {
+    "systemPrompt": "You write accurate, age-appropriate multiple-choice practice questions for Indian school students. Generate questions strictly aligned with CBSE Class 8 NCERT syllabus for \"Mathematics\" — \"Number System\". Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Match the requested difficulty and create exactly the requested number of questions.",
+    "userPayload": {
+      "board": "CBSE",
+      "class": 8,
+      "subject": "Mathematics",
+      "topic": "Number System",
+      "supplementarySyllabusNotes": "sohil, faizan, aakash",
+      "difficulty": "medium",
+      "questionCount": 10,
+      "requiredJsonShape": {
+        "questions": [
+          {
+            "question": "Question text",
+            "options": [
+              "Option A",
+              "Option B",
+              "Option C",
+              "Option D"
+            ],
+            "answerIndex": 0,
+            "explanation": "Brief explanation"
+          }
+        ]
+      }
+    }
+  },
+  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"What is (-3/4) + (5/6)?\",\n      \"options\": [\"1/12\", \"-1/12\", \"1/2\", \"-19/12\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Using the common denominator 12, -9/12 + 10/12 = 1/12.\"\n    },\n    {\n      \"question\": \"Which rational number lies between -2/3 and -1/2?\",\n      \"options\": [\"-3/4\", \"-7/12\", \"-5/12\", \"-1/3\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"-2/3 = -8/12 and -1/2 = -6/12, so -7/12 lies between them.\"\n    },\n    {\n      \"question\": \"What is the multiplicative inverse of -7/9?\",\n      \"options\": [\"7/9\", \"9/7\", \"-9/7\", \"-7/9\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"The product of -7/9 and -9/7 is 1.\"\n    },\n    {\n      \"question\": \"Faizan has 3/4 litre of juice. How many cups can he fill if each cup holds 1/8 litre?\",\n      \"options\": [\"3\", \"4\", \"5\", \"6\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"The number of cups is (3/4) ÷ (1/8) = 6.\"\n    },\n    {\n      \"question\": \"Which property is shown by (-4/7) + 0 = -4/7?\",\n      \"options\": [\"Additive identity\", \"Commutativity\", \"Distributivity\", \"Multiplicative inverse\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Adding 0 leaves a number unchanged, so 0 is the additive identity.\"\n    },\n    {\n      \"question\": \"If x + (-5/8) = 1/4, what is x?\",\n      \"options\": [\"3/8\", \"7/8\", \"-3/8\", \"-7/8\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"Add 5/8 to both sides: x = 2/8 + 5/8 = 7/8.\"\n    },\n    {\n      \"question\": \"What is (-2/3)² × (9/8)?\",\n      \"options\": [\"-1/2\", \"1/4\", \"1/2\", \"2\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"(-2/3)² = 4/9, and (4/9) × (9/8) = 1/2.\"\n    },\n    {\n      \"question\": \"Which list arranges -3/4, -2/3 and -5/6 in ascending order?\",\n      \"options\": [\n        \"-2/3, -3/4, -5/6\",\n        \"-3/4, -5/6, -2/3\",\n        \"-5/6, -2/3, -3/4\",\n        \"-5/6, -3/4, -2/3\"\n      ],\n      \"answerIndex\": 3,\n      \"explanation\": \"With denominator 12, the numbers are -9/12, -8/12 and -10/12 respectively.\"\n    },\n    {\n      \"question\": \"What is 0.000056 in standard form?\",\n      \"options\": [\"5.6 × 10⁻⁵\", \"5.6 × 10⁻⁴\", \"56 × 10⁻⁵\", \"5.6 × 10⁵\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Moving the decimal point five places right gives 5.6, so the exponent is -5.\"\n    },\n    {\n      \"question\": \"What is the sum of the multiplicative inverse of 2/3 and the additive inverse of 3/4?\",\n      \"options\": [\"9/4\", \"-3/4\", \"3/4\", \"1/12\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"The inverses are 3/2 and -3/4. Their sum is 6/4 - 3/4 = 3/4.\"\n    }\n  ]\n}",
+  "parsedResult": [
+    {
+      "question": "What is (-3/4) + (5/6)?",
+      "explanation": "Using the common denominator 12, -9/12 + 10/12 = 1/12.",
+      "options": [
+        "A. 1/12",
+        "B. -1/12",
+        "C. 1/2",
+        "D. -19/12"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "1/12",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which rational number lies between -2/3 and -1/2?",
+      "explanation": "-2/3 = -8/12 and -1/2 = -6/12, so -7/12 lies between them.",
+      "options": [
+        "A. -3/4",
+        "B. -7/12",
+        "C. -5/12",
+        "D. -1/3"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "-7/12",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the multiplicative inverse of -7/9?",
+      "explanation": "The product of -7/9 and -9/7 is 1.",
+      "options": [
+        "A. 7/9",
+        "B. 9/7",
+        "C. -9/7",
+        "D. -7/9"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "-9/7",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Faizan has 3/4 litre of juice. How many cups can he fill if each cup holds 1/8 litre?",
+      "explanation": "The number of cups is (3/4) ÷ (1/8) = 6.",
+      "options": [
+        "A. 3",
+        "B. 4",
+        "C. 5",
+        "D. 6"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "6",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which property is shown by (-4/7) + 0 = -4/7?",
+      "explanation": "Adding 0 leaves a number unchanged, so 0 is the additive identity.",
+      "options": [
+        "A. Additive identity",
+        "B. Commutativity",
+        "C. Distributivity",
+        "D. Multiplicative inverse"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "Additive identity",
+      "questionType": "mcq"
+    },
+    {
+      "question": "If x + (-5/8) = 1/4, what is x?",
+      "explanation": "Add 5/8 to both sides: x = 2/8 + 5/8 = 7/8.",
+      "options": [
+        "A. 3/8",
+        "B. 7/8",
+        "C. -3/8",
+        "D. -7/8"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "7/8",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is (-2/3)² × (9/8)?",
+      "explanation": "(-2/3)² = 4/9, and (4/9) × (9/8) = 1/2.",
+      "options": [
+        "A. -1/2",
+        "B. 1/4",
+        "C. 1/2",
+        "D. 2"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "1/2",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which list arranges -3/4, -2/3 and -5/6 in ascending order?",
+      "explanation": "With denominator 12, the numbers are -9/12, -8/12 and -10/12 respectively.",
+      "options": [
+        "A. -2/3, -3/4, -5/6",
+        "B. -3/4, -5/6, -2/3",
+        "C. -5/6, -2/3, -3/4",
+        "D. -5/6, -3/4, -2/3"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "-5/6, -3/4, -2/3",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is 0.000056 in standard form?",
+      "explanation": "Moving the decimal point five places right gives 5.6, so the exponent is -5.",
+      "options": [
+        "A. 5.6 × 10⁻⁵",
+        "B. 5.6 × 10⁻⁴",
+        "C. 56 × 10⁻⁵",
+        "D. 5.6 × 10⁵"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "5.6 × 10⁻⁵",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the sum of the multiplicative inverse of 2/3 and the additive inverse of 3/4?",
+      "explanation": "The inverses are 3/2 and -3/4. Their sum is 6/4 - 3/4 = 3/4.",
+      "options": [
+        "A. 9/4",
+        "B. -3/4",
+        "C. 3/4",
+        "D. 1/12"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "3/4",
+      "questionType": "mcq"
+    }
+  ]
+}
