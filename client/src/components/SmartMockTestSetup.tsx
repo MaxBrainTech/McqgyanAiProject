@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -7,10 +7,12 @@ import {
   CircleAlert,
   Clock3,
   Lightbulb,
+  Pencil,
   Plus,
   Search,
   ShieldCheck,
   Sparkles,
+  UserCheck,
   X,
 } from "lucide-react";
 
@@ -28,6 +30,9 @@ import { Input } from "@/components/ui/input";
 
 interface SmartMockTestSetupProps {
   initialClassLevel?: number;
+  profileBoard?: string | null;
+  profileMedium?: string | null;
+  onEditProfile?: () => void;
   onBack: () => void;
 }
 
@@ -49,6 +54,9 @@ function getSubjectFamily(name: string): string {
 
 export default function SmartMockTestSetup({
   initialClassLevel = 6,
+  profileBoard,
+  profileMedium,
+  onEditProfile,
   onBack,
 }: SmartMockTestSetupProps) {
   const navigate = useNavigate();
@@ -56,9 +64,14 @@ export default function SmartMockTestSetup({
   const supportedDefaultClass =
     syllabusCatalog.classes.find((c) => c.class === initialClassLevel)?.class ?? 6;
 
+  const resolvedBoard = (profileBoard || "CBSE").trim().toUpperCase();
+  const resolvedMedium: "english" | "hindi" =
+    (profileMedium || "").trim().toLowerCase().includes("hindi")
+      ? "hindi"
+      : "english";
+
   const [classLevel, setClassLevel] = useState<number>(supportedDefaultClass);
   const [subject, setSubject] = useState<string>("Mathematics");
-  const [testLanguage, setTestLanguage] = useState<"english" | "hindi">("english");
   const [selectedTopicsByChapter, setSelectedTopicsByChapter] = useState<
     Record<number, string[]>
   >({});
@@ -69,6 +82,27 @@ export default function SmartMockTestSetup({
   const [customTopicInput, setCustomTopicInput] = useState("");
   const [customTopics, setCustomTopics] = useState<string[]>([]);
   const [localError, setLocalError] = useState("");
+
+  useEffect(() => {
+    const nextClass =
+      syllabusCatalog.classes.find((c) => c.class === initialClassLevel)?.class ?? 6;
+    if (nextClass !== classLevel) {
+      const nextEntry =
+        syllabusCatalog.classes.find((entry) => entry.class === nextClass) ??
+        syllabusCatalog.classes[0];
+      const nextSubject =
+        nextEntry.subjects.find((entry) => entry.subject === subject) ??
+        nextEntry.subjects.find(
+          (entry) => getSubjectFamily(entry.subject) === getSubjectFamily(subject),
+        ) ??
+        nextEntry.subjects[0];
+      setClassLevel(nextClass);
+      setSubject(nextSubject.subject);
+      setSelectedTopicsByChapter({});
+      setExpandedChapters([]);
+      setChapterSearch("");
+    }
+  }, [initialClassLevel, classLevel, subject]);
 
   const selectedClass =
     syllabusCatalog.classes.find((entry) => entry.class === classLevel) ??
@@ -94,25 +128,6 @@ export default function SmartMockTestSetup({
       .toLowerCase()
       .includes(chapterSearch.trim().toLowerCase()),
   );
-
-  function chooseClass(level: number) {
-    const nextClass = syllabusCatalog.classes.find((entry) => entry.class === level);
-    if (!nextClass) return;
-
-    const nextSubject =
-      nextClass.subjects.find((entry) => entry.subject === subject) ??
-      nextClass.subjects.find(
-        (entry) => getSubjectFamily(entry.subject) === getSubjectFamily(subject),
-      ) ??
-      nextClass.subjects[0];
-
-    setClassLevel(level);
-    setSubject(nextSubject.subject);
-    setSelectedTopicsByChapter({});
-    setExpandedChapters([]);
-    setChapterSearch("");
-    setLocalError("");
-  }
 
   function chooseSubject(value: string) {
     const nextSubject = selectedClass.subjects.find(
@@ -275,8 +290,9 @@ export default function SmartMockTestSetup({
       state: {
         config: {
           mode: "science",
-          language: testLanguage,
-          testLanguage,
+          board: resolvedBoard,
+          language: resolvedMedium,
+          testLanguage: resolvedMedium,
           scienceCategory: selectedSubject.subject,
           class: selectedClass.class,
           difficulty,
@@ -347,86 +363,80 @@ export default function SmartMockTestSetup({
               </Badge>
             </div>
 
-            {/* Board, Language, Class & Subject Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              {/* Your Board */}
-              <div className="space-y-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
-                  Your board
-                </span>
-                <div className="grid grid-cols-2 gap-2" role="group" aria-label="Choose board">
-                  <button
-                    type="button"
-                    aria-pressed="true"
-                    disabled
-                    data-testid="select-board-cbse"
-                    className="flex flex-col items-start rounded-xl border-2 border-blue-600 bg-blue-50 dark:bg-blue-950/40 px-3.5 py-2.5 text-left"
-                  >
-                    <span className="text-sm font-bold text-blue-700 dark:text-blue-300">CBSE</span>
-                    <small className="text-[11px] text-blue-600/80 dark:text-blue-400">Available</small>
-                  </button>
-                  <button
-                    type="button"
-                    aria-disabled="true"
-                    disabled
-                    data-testid="select-board-rbse"
-                    className="flex flex-col items-start rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 px-3.5 py-2.5 text-left opacity-60 cursor-not-allowed"
-                  >
-                    <span className="text-sm font-semibold text-slate-500">RBSE</span>
-                    <small className="text-[11px] text-slate-400">Coming soon</small>
-                  </button>
-                </div>
-              </div>
+            {/* Student Profile Details (Board, Class, Medium) + Subject */}
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-blue-200/80 dark:border-blue-900/50 bg-blue-50/60 dark:bg-blue-950/25 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:text-blue-400">
+                      <UserCheck className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                        Your Academic Profile
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Board, Class & Medium are loaded from your profile
+                      </p>
+                    </div>
+                  </div>
 
-              {/* Test Language */}
-              <div className="space-y-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
-                  Test Language
-                </span>
-                <div className="grid grid-cols-2 gap-2" role="group" aria-label="Choose test language">
-                  {(["english", "hindi"] as const).map((lang) => (
-                    <button
-                      key={lang}
-                      type="button"
-                      onClick={() => setTestLanguage(lang)}
-                      className={`rounded-xl border px-3.5 py-2.5 text-sm font-semibold capitalize transition-all ${
-                        testLanguage === lang
-                          ? "border-blue-600 bg-blue-600 text-white shadow-sm"
-                          : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-300"
-                      }`}
-                    >
-                      {lang === "english" ? "English" : "Hindi (हिंदी)"}
-                    </button>
-                  ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (onEditProfile) {
+                        onEditProfile();
+                      } else {
+                        navigate("/profile");
+                      }
+                    }}
+                    data-testid="button-edit-profile"
+                    className="h-9 rounded-xl border-blue-200 dark:border-blue-800 bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/50 gap-1.5 font-semibold"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                    Edit Profile
+                  </Button>
                 </div>
-              </div>
 
-              {/* Class */}
-              <div className="space-y-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
-                  Class
-                </span>
-                <div className="grid grid-cols-5 gap-2" role="group" aria-label="Choose class">
-                  {syllabusCatalog.classes.map(({ class: level }) => (
-                    <button
-                      type="button"
-                      key={level}
-                      aria-pressed={classLevel === level}
-                      onClick={() => chooseClass(level)}
-                      data-testid={`select-class-${level}`}
-                      className={`h-10 rounded-xl border text-sm font-bold transition-all ${
-                        classLevel === level
-                          ? "border-blue-600 bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-md"
-                          : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-400"
-                      }`}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+                      Board
+                    </span>
+                    <span
+                      className="text-sm font-bold text-slate-900 dark:text-white"
+                      data-testid="text-profile-board"
                     >
-                      {level}
-                    </button>
-                  ))}
+                      {resolvedBoard}
+                    </span>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+                      Class
+                    </span>
+                    <span
+                      className="text-sm font-bold text-slate-900 dark:text-white"
+                      data-testid="text-profile-class"
+                    >
+                      Class {selectedClass.class}
+                    </span>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+                      Medium
+                    </span>
+                    <span
+                      className="text-sm font-bold text-slate-900 dark:text-white"
+                      data-testid="text-profile-medium"
+                    >
+                      {resolvedMedium === "hindi" ? "Hindi (हिंदी)" : "English"}
+                    </span>
+                  </div>
                 </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  CBSE syllabus coverage is available for Classes 6–10.
-                </p>
               </div>
 
               {/* Subject */}
