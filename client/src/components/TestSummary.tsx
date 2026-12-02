@@ -237,6 +237,8 @@ interface TestSummaryProps {
   mode?: string;
   language?: string;
   questionReview?: ScoreQuestionPaperItem[];
+  scoreEntryId?: string;
+  onRetest?: () => void;
   onNewTest: () => void;
   onHome: () => void;
 }
@@ -251,6 +253,8 @@ export default function TestSummary({
   mode,
   language,
   questionReview = [],
+  scoreEntryId,
+  onRetest,
   onNewTest,
   onHome,
 }: TestSummaryProps) {
@@ -381,7 +385,7 @@ export default function TestSummary({
     };
 
     const newEntry = normalizeScoreEntry({
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+      id: scoreEntryId || `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
       subject: subject || "quiz",
       score: totalScore,
       maxScore,
@@ -890,15 +894,28 @@ export default function TestSummary({
               {t("view_full_report")}
             </Button>
 
-            <Button
-              onClick={onNewTest}
-              variant="outline"
-              size="lg"
-              className="flex-1 rounded-xl px-5 py-6 text-base font-semibold"
-            >
-              <RotateCcw className="mr-2 h-4 w-4" />
-              {t("try_another_test")}
-            </Button>
+            {onRetest ? (
+              <Button
+                onClick={onRetest}
+                variant="outline"
+                size="lg"
+                data-testid="button-retest"
+                className="flex-1 rounded-xl px-5 py-6 text-base font-semibold border-primary/40 text-primary hover:bg-primary/5"
+              >
+                <RotateCcw className="mr-2 h-4 w-4" />
+                Retest
+              </Button>
+            ) : (
+              <Button
+                onClick={onNewTest}
+                variant="outline"
+                size="lg"
+                className="flex-1 rounded-xl px-5 py-6 text-base font-semibold"
+              >
+                <RotateCcw className="mr-2 h-4 w-4" />
+                {t("try_another_test")}
+              </Button>
+            )}
 
             <Button
               onClick={onHome}

@@ -463,7 +463,8 @@ export function saveScoreHistoryEntry(entry: Omit<ScoreHistoryEntry, "id"> & { i
     id: entry.id || makeId(),
   });
 
-  const nextHistory = [normalized, ...history].sort(
+  const filteredHistory = history.filter((item) => item.id !== normalized.id);
+  const nextHistory = [normalized, ...filteredHistory].sort(
     (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
   );
 

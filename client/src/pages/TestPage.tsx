@@ -182,6 +182,9 @@ function TestPageInner({
   );
   const [showEndTestConfirm, setShowEndTestConfirm] = useState(false);
   const [markedQuestions, setMarkedQuestions] = useState<number[]>([]);
+  const [scoreEntryId] = useState(
+    () => `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+  );
   const [totalQuestions, setTotalQuestions] = useState(
     restoredSession?.totalQuestions ??
       (isCustomStudentTest ? (config.customQuestions?.length || 0) : (Number(config.testLength) || 10)),
@@ -707,6 +710,30 @@ function TestPageInner({
     navigate('/');
   };
 
+  const handleRetest = () => {
+    if (customQuestions.length === 0) return;
+    const first = customQuestions[0];
+    const resolvedMinutes =
+      durationMinutes > 0 ? durationMinutes : Math.max(1, totalQuestions);
+    const freshEndTime = new Date(
+      Date.now() + resolvedMinutes * 60 * 1000,
+    ).toISOString();
+
+    setCurrentQuestionIndex(0);
+    setCurrentQuestion(first.question);
+    setQuestionType(normalizeQuestionType(first.questionType, first.options));
+    setQuestionOptions(first.options || []);
+    setQuestionNumber(1);
+    setShowFeedback(false);
+    setFeedbackData(null);
+    setTotalScore(0);
+    setCorrectAnswers(0);
+    setQuestionReview([]);
+    setMarkedQuestions([]);
+    setEndTime(freshEndTime);
+    setShowSummary(false);
+  };
+
   if (showSummary) {
     const subject =
       config.mode === "science"
@@ -744,6 +771,8 @@ function TestPageInner({
             questionReview={questionReview}
             difficulty={config.difficulty}
             mode={config.mode}
+            scoreEntryId={scoreEntryId}
+            onRetest={customQuestions.length > 0 ? handleRetest : undefined}
             onNewTest={handleNewTest}
             onHome={() => navigate('/')}
           />
