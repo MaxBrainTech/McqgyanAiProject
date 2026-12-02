@@ -43,6 +43,7 @@ import { getTopicValidationMessage } from "@/lib/topicValidation";
 import { getClientAppUrl } from "@/lib/appUrl";
 import ActivePlanBadge from "@/components/ActivePlanBadge";
 import {
+  MessageCircle,
   GraduationCap,
   LogOut,
   Plus,
@@ -615,8 +616,11 @@ export default function TeacherDashboard() {
   const generateMutation = useMutation({
     mutationFn: async (data: TestForm) => {
       if (data.difficulty === "custom") {
-        const totalPct =
-          Math.round(Number(customEasyPct) + Number(customMediumPct) + Number(customHardPct));
+        const totalPct = Math.round(
+          Number(customEasyPct) +
+            Number(customMediumPct) +
+            Number(customHardPct),
+        );
         if (totalPct !== 100) {
           throw new Error(
             `Custom difficulty percentages must total 100% (currently ${totalPct}%).`,
@@ -629,7 +633,8 @@ export default function TeacherDashboard() {
       }
 
       const selectedCoverage = curriculumSubject.chapters.flatMap((chapter) => {
-        const selectedTopics = selectedTopicsByChapter[chapter.chapter_no] ?? [];
+        const selectedTopics =
+          selectedTopicsByChapter[chapter.chapter_no] ?? [];
         return selectedTopics.length ? [{ chapter, selectedTopics }] : [];
       });
 
@@ -641,12 +646,14 @@ export default function TeacherDashboard() {
         board: "CBSE",
         classLevel: data.classLevel,
         subject: curriculumSubject.subject,
-        selectedChapters: selectedCoverage.map(({ chapter, selectedTopics }) => ({
-          chapterNumber: chapter.chapter_no,
-          chapterTitle: chapter.title,
-          chapterTopics: getChapterTopics(chapter),
-          selectedTopics,
-        })),
+        selectedChapters: selectedCoverage.map(
+          ({ chapter, selectedTopics }) => ({
+            chapterNumber: chapter.chapter_no,
+            chapterTitle: chapter.title,
+            chapterTopics: getChapterTopics(chapter),
+            selectedTopics,
+          }),
+        ),
       };
 
       const optionalTopics = [data.topic1, data.topic2]
@@ -1372,13 +1379,16 @@ export default function TeacherDashboard() {
                                 </FormControl>
                                 <SelectContent className="rounded-xl">
                                   <SelectItem value="easy">
-                                    {t("teacherDashboard.easy")} (80% E / 10% M / 10% H)
+                                    {t("teacherDashboard.easy")} (80% E / 10% M
+                                    / 10% H)
                                   </SelectItem>
                                   <SelectItem value="medium">
-                                    {t("teacherDashboard.medium")} (35% E / 50% M / 15% H)
+                                    {t("teacherDashboard.medium")} (35% E / 50%
+                                    M / 15% H)
                                   </SelectItem>
                                   <SelectItem value="hard">
-                                    {t("teacherDashboard.hard")} (35% E / 15% M / 50% H)
+                                    {t("teacherDashboard.hard")} (35% E / 15% M
+                                    / 50% H)
                                   </SelectItem>
                                   <SelectItem value="custom">
                                     Custom (Set % Mix)
@@ -1540,12 +1550,20 @@ export default function TeacherDashboard() {
                             </span>
                             <Badge
                               variant={
-                                Math.round(customEasyPct + customMediumPct + customHardPct) === 100
+                                Math.round(
+                                  customEasyPct +
+                                    customMediumPct +
+                                    customHardPct,
+                                ) === 100
                                   ? "default"
                                   : "destructive"
                               }
                             >
-                              Total: {Math.round(customEasyPct + customMediumPct + customHardPct)}%
+                              Total:{" "}
+                              {Math.round(
+                                customEasyPct + customMediumPct + customHardPct,
+                              )}
+                              %
                             </Badge>
                           </div>
                           <div className="grid grid-cols-3 gap-3">
@@ -1555,14 +1573,21 @@ export default function TeacherDashboard() {
                               </label>
                               <Select
                                 value={customEasyPct.toString()}
-                                onValueChange={(value) => setCustomEasyPct(Number(value))}
+                                onValueChange={(value) =>
+                                  setCustomEasyPct(Number(value))
+                                }
                               >
                                 <SelectTrigger className="rounded-xl bg-white dark:bg-slate-900">
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent className="rounded-xl">
-                                  {[0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((pct) => (
-                                    <SelectItem key={`easy-${pct}`} value={pct.toString()}>
+                                  {[
+                                    0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100,
+                                  ].map((pct) => (
+                                    <SelectItem
+                                      key={`easy-${pct}`}
+                                      value={pct.toString()}
+                                    >
                                       {pct}%
                                     </SelectItem>
                                   ))}
@@ -1575,14 +1600,21 @@ export default function TeacherDashboard() {
                               </label>
                               <Select
                                 value={customMediumPct.toString()}
-                                onValueChange={(value) => setCustomMediumPct(Number(value))}
+                                onValueChange={(value) =>
+                                  setCustomMediumPct(Number(value))
+                                }
                               >
                                 <SelectTrigger className="rounded-xl bg-white dark:bg-slate-900">
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent className="rounded-xl">
-                                  {[0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((pct) => (
-                                    <SelectItem key={`medium-${pct}`} value={pct.toString()}>
+                                  {[
+                                    0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100,
+                                  ].map((pct) => (
+                                    <SelectItem
+                                      key={`medium-${pct}`}
+                                      value={pct.toString()}
+                                    >
                                       {pct}%
                                     </SelectItem>
                                   ))}
@@ -1595,14 +1627,21 @@ export default function TeacherDashboard() {
                               </label>
                               <Select
                                 value={customHardPct.toString()}
-                                onValueChange={(value) => setCustomHardPct(Number(value))}
+                                onValueChange={(value) =>
+                                  setCustomHardPct(Number(value))
+                                }
                               >
                                 <SelectTrigger className="rounded-xl bg-white dark:bg-slate-900">
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent className="rounded-xl">
-                                  {[0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((pct) => (
-                                    <SelectItem key={`hard-${pct}`} value={pct.toString()}>
+                                  {[
+                                    0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100,
+                                  ].map((pct) => (
+                                    <SelectItem
+                                      key={`hard-${pct}`}
+                                      value={pct.toString()}
+                                    >
                                       {pct}%
                                     </SelectItem>
                                   ))}
@@ -1618,7 +1657,8 @@ export default function TeacherDashboard() {
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="space-y-0.5">
                             <FormLabel className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                              {t("teacherDashboard.syllabus")} — Chapters & Subtopics
+                              {t("teacherDashboard.syllabus")} — Chapters &
+                              Subtopics
                             </FormLabel>
                             <p className="text-xs text-slate-500 dark:text-slate-400">
                               {curriculumSubject
@@ -1645,13 +1685,16 @@ export default function TeacherDashboard() {
                                 const chTopics = getChapterTopics(ch);
                                 return (
                                   ch.title.toLowerCase().includes(q) ||
-                                  chTopics.some((tp) => tp.toLowerCase().includes(q))
+                                  chTopics.some((tp) =>
+                                    tp.toLowerCase().includes(q),
+                                  )
                                 );
                               })
                               .map((chapter) => {
                                 const chTopics = getChapterTopics(chapter);
                                 const selectedList =
-                                  selectedTopicsByChapter[chapter.chapter_no] ?? [];
+                                  selectedTopicsByChapter[chapter.chapter_no] ??
+                                  [];
                                 const allSelected =
                                   chTopics.length > 0 &&
                                   selectedList.length === chTopics.length;
@@ -1670,7 +1713,10 @@ export default function TeacherDashboard() {
                                         onClick={() =>
                                           setExpandedChapters((prev) =>
                                             prev.includes(chapter.chapter_no)
-                                              ? prev.filter((id) => id !== chapter.chapter_no)
+                                              ? prev.filter(
+                                                  (id) =>
+                                                    id !== chapter.chapter_no,
+                                                )
                                               : [...prev, chapter.chapter_no],
                                           )
                                         }
@@ -1682,11 +1728,16 @@ export default function TeacherDashboard() {
                                           <ChevronDown className="h-4 w-4 text-slate-500 shrink-0" />
                                         )}
                                         <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                                          Ch {chapter.chapter_no}: {chapter.title}
+                                          Ch {chapter.chapter_no}:{" "}
+                                          {chapter.title}
                                         </span>
                                         {selectedList.length > 0 && (
-                                          <Badge variant="secondary" className="text-[10px]">
-                                            {selectedList.length}/{chTopics.length}
+                                          <Badge
+                                            variant="secondary"
+                                            className="text-[10px]"
+                                          >
+                                            {selectedList.length}/
+                                            {chTopics.length}
                                           </Badge>
                                         )}
                                       </button>
@@ -1696,12 +1747,14 @@ export default function TeacherDashboard() {
                                         variant="outline"
                                         className="h-7 text-[11px] px-2"
                                         onClick={() =>
-                                          setSelectedTopicsByChapter((prev) => ({
-                                            ...prev,
-                                            [chapter.chapter_no]: allSelected
-                                              ? []
-                                              : [...chTopics],
-                                          }))
+                                          setSelectedTopicsByChapter(
+                                            (prev) => ({
+                                              ...prev,
+                                              [chapter.chapter_no]: allSelected
+                                                ? []
+                                                : [...chTopics],
+                                            }),
+                                          )
                                         }
                                       >
                                         {allSelected ? "Clear" : "Select All"}
@@ -1721,17 +1774,29 @@ export default function TeacherDashboard() {
                                               <Checkbox
                                                 checked={isChecked}
                                                 onCheckedChange={() =>
-                                                  setSelectedTopicsByChapter((prev) => {
-                                                    const curr =
-                                                      prev[chapter.chapter_no] ?? [];
-                                                    const next = curr.includes(topicName)
-                                                      ? curr.filter((t) => t !== topicName)
-                                                      : [...curr, topicName];
-                                                    return {
-                                                      ...prev,
-                                                      [chapter.chapter_no]: next,
-                                                    };
-                                                  })
+                                                  setSelectedTopicsByChapter(
+                                                    (prev) => {
+                                                      const curr =
+                                                        prev[
+                                                          chapter.chapter_no
+                                                        ] ?? [];
+                                                      const next =
+                                                        curr.includes(topicName)
+                                                          ? curr.filter(
+                                                              (t) =>
+                                                                t !== topicName,
+                                                            )
+                                                          : [
+                                                              ...curr,
+                                                              topicName,
+                                                            ];
+                                                      return {
+                                                        ...prev,
+                                                        [chapter.chapter_no]:
+                                                          next,
+                                                      };
+                                                    },
+                                                  )
                                                 }
                                                 className="mt-0.5"
                                               />
@@ -2017,7 +2082,7 @@ export default function TeacherDashboard() {
                             </CardDescription>
                           </div>
 
-                          {/* Share Code Pill Badge */}
+                          {/* Share Code Pill Badge
                           {shareCode && (
                             <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl px-3 py-1.5">
                               <div className="text-left">
@@ -2044,6 +2109,59 @@ export default function TeacherDashboard() {
                                   <Copy className="w-3.5 h-3.5" />
                                 )}
                               </Button>
+                            </div>
+                          )} */}
+
+                          {/* Share Code Pill Badge */}
+                          {shareCode && (
+                            <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl px-3 py-1.5">
+                              <div className="text-left">
+                                <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                                  Share Code
+                                </p>
+                                <p className="text-xs font-mono font-bold text-slate-900 dark:text-slate-100">
+                                  {shareCode}
+                                </p>
+                              </div>
+
+                              {/* Action Buttons */}
+                              <div className="flex flex-col gap-1">
+                                {/* Copy Button */}
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() =>
+                                    copyShareCode(shareCode, testItem.id)
+                                  }
+                                  className="h-7 w-7 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
+                                  title="Copy Share Code"
+                                  data-testid={`button-copy-${testItem.id}`}
+                                >
+                                  {copiedCodeId === testItem.id ? (
+                                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                  ) : (
+                                    <Copy className="w-3.5 h-3.5" />
+                                  )}
+                                </Button>
+
+                                {/* WhatsApp Share Button */}
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => {
+                                    const message = `Check out this test!\n\nShare Code: ${shareCode}`;
+                                    window.open(
+                                      `https://wa.me/?text=${encodeURIComponent(message)}`,
+                                      "_blank",
+                                    );
+                                  }}
+                                  className="h-7 w-7 rounded-xl hover:bg-green-100 dark:hover:bg-green-900/30 text-green-600 dark:text-green-400"
+                                  title="Share on WhatsApp"
+                                  data-testid={`button-whatsapp-${testItem.id}`}
+                                >
+                                  <MessageCircle className="w-3.5 h-3.5" />
+                                </Button>
+                              </div>
                             </div>
                           )}
                         </div>
