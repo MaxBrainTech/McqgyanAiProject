@@ -83,16 +83,20 @@ const loadInitialStoredSession = (): StoredSession | null => {
 
   const activeCode = localStorage.getItem(ACTIVE_CODE_KEY);
   if (activeCode) {
-    try {
-      const raw = localStorage.getItem(getStorageKey(activeCode));
-      if (raw) {
+    const raw = localStorage.getItem(getStorageKey(activeCode));
+    if (raw) {
+      // Encrypted sessions are hydrated asynchronously via getEncryptedStorageItem
+      if (raw.startsWith("enc1.")) {
+        return null;
+      }
+      try {
         const parsed = JSON.parse(raw) as StoredSession | null;
         if (parsed?.shareCode && parsed.testStarted) {
           return parsed;
         }
+      } catch {
+        localStorage.removeItem(getStorageKey(activeCode));
       }
-    } catch {
-      localStorage.removeItem(getStorageKey(activeCode));
     }
   }
 
@@ -104,10 +108,18 @@ const loadInitialStoredSession = (): StoredSession | null => {
     const key = localStorage.key(index);
     if (!key || !key.startsWith(`${STORAGE_PREFIX}:`)) continue;
 
+    const raw = localStorage.getItem(key);
+    if (!raw) {
+      keysToRemove.push(key);
+      continue;
+    }
+    if (raw.startsWith("enc1.")) {
+      // Do not remove encrypted entries during synchronous init
+      continue;
+    }
+
     try {
-      const parsed = JSON.parse(
-        localStorage.getItem(key) || "null",
-      ) as StoredSession | null;
+      const parsed = JSON.parse(raw) as StoredSession | null;
       if (parsed?.shareCode && parsed.testStarted) {
         validEntries.push(parsed);
       } else {
@@ -490,17 +502,11 @@ export default function CustomTestPage() {
       e.returnValue = "";
     };
 
-    const handleUnload = () => {
-      clearStoredSession(shareCode);
-    };
-
     window.addEventListener("beforeunload", handleBeforeUnload);
-    window.addEventListener("unload", handleUnload);
     return () => {
       window.removeEventListener("beforeunload", handleBeforeUnload);
-      window.removeEventListener("unload", handleUnload);
     };
-  }, [testStarted, testCompleted, shareCode]);
+  }, [testStarted, testCompleted]);
 
   useEffect(() => {
     if (!shareCode || !testStarted) return;
@@ -530,16 +536,37 @@ export default function CustomTestPage() {
   // Hydrate AES-256-GCM encrypted custom test session on refresh
   useEffect(() => {
     if (testStarted) return;
-    const activeCode = localStorage.getItem(ACTIVE_CODE_KEY);
-    if (!activeCode) return;
 
     let cancelled = false;
     (async () => {
-      const parsed = await getEncryptedStorageItem<StoredSession>(
-        getStorageKey(activeCode),
-      );
+      let parsed: StoredSession | null = null;
+      const activeCode = localStorage.getItem(ACTIVE_CODE_KEY);
+
+      if (activeCode) {
+        parsed = await getEncryptedStorageItem<StoredSession>(
+          getStorageKey(activeCode),
+        );
+      }
+
+      if (!parsed?.shareCode || !parsed.testStarted) {
+        const candidates: StoredSession[] = [];
+        for (let i = 0; i < localStorage.length; i += 1) {
+          const key = localStorage.key(i);
+          if (!key || !key.startsWith(`${STORAGE_PREFIX}:`)) continue;
+          const entry = await getEncryptedStorageItem<StoredSession>(key);
+          if (entry?.shareCode && entry.testStarted) {
+            candidates.push(entry);
+          }
+        }
+        if (candidates.length > 0) {
+          candidates.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+          parsed = candidates[0];
+        }
+      }
+
       if (cancelled || !parsed?.shareCode || !parsed.testStarted) return;
 
+      localStorage.setItem(ACTIVE_CODE_KEY, parsed.shareCode);
       setShareCode(parsed.shareCode);
       setStudentName(parsed.studentName || auth.currentUser?.displayName || "");
       setTestData(parsed.testData || null);

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
 import {
@@ -29,6 +29,7 @@ import {
   getStoredTeacherId,
   type AuthRole,
 } from "@/lib/authSession";
+import { getEncryptedStorageItem } from "@/lib/localCrypto";
 
 type TeacherProfile = {
   id?: string;
@@ -198,31 +199,83 @@ export default function Header() {
     navigate("/login");
   };
 
+  const cachedCustomTestRef = useRef<any>(null);
+  const cachedActiveTestRef = useRef<any>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const refreshCachedTestSessions = async () => {
+      const activeCode = localStorage.getItem("mcqgyaan_custom_test_active_code");
+      if (activeCode) {
+        const parsedCustom = await getEncryptedStorageItem<any>(
+          `mcqgyaan_custom_test:${activeCode}`,
+        );
+        if (!cancelled) {
+          cachedCustomTestRef.current = parsedCustom;
+        }
+      } else if (!cancelled) {
+        cachedCustomTestRef.current = null;
+      }
+
+      const parsedActiveTest = await getEncryptedStorageItem<any>(
+        "mcqgyaan_active_test_session",
+      );
+      if (!cancelled) {
+        cachedActiveTestRef.current = parsedActiveTest;
+      }
+    };
+
+    void refreshCachedTestSessions();
+
+    const handleTestStateChange = () => {
+      void refreshCachedTestSessions();
+    };
+    window.addEventListener("mcqgyaan:test-state-change", handleTestStateChange);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(
+        "mcqgyaan:test-state-change",
+        handleTestStateChange,
+      );
+    };
+  }, [location.pathname]);
+
+  const readSyncOrCachedSession = (key: string, cachedValue: any) => {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    if (raw.startsWith("enc1.")) return cachedValue;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return cachedValue;
+    }
+  };
+
   const isTestInProgress = () => {
     if (typeof window === "undefined") return false;
 
     if (location.pathname === "/custom-test") {
       const activeCode = localStorage.getItem("mcqgyaan_custom_test_active_code");
       if (!activeCode) return false;
-      try {
-        const raw = localStorage.getItem(`mcqgyaan_custom_test:${activeCode}`);
-        if (!raw) return false;
-        const parsed = JSON.parse(raw);
-        return Boolean(parsed?.testStarted && !parsed?.testCompleted);
-      } catch {
-        return false;
+      const key = `mcqgyaan_custom_test:${activeCode}`;
+      const raw = localStorage.getItem(key);
+      if (!raw) return false;
+      const parsed = readSyncOrCachedSession(key, cachedCustomTestRef.current);
+      if (!parsed && raw.startsWith("enc1.")) {
+        // Encrypted session exists on /custom-test even if cache hasn't resolved yet
+        return true;
       }
+      return Boolean(parsed?.testStarted && !parsed?.testCompleted);
     }
 
     if (location.pathname === "/test") {
-      try {
-        const raw = localStorage.getItem("mcqgyaan_active_test_session");
-        if (!raw) return true;
-        const parsed = JSON.parse(raw);
-        return Boolean(!parsed?.showSummary);
-      } catch {
-        return true;
-      }
+      const key = "mcqgyaan_active_test_session";
+      const raw = localStorage.getItem(key);
+      if (!raw) return true;
+      const parsed = readSyncOrCachedSession(key, cachedActiveTestRef.current);
+      if (!parsed && raw.startsWith("enc1.")) return true;
+      return Boolean(!parsed?.showSummary);
     }
 
     return false;
@@ -236,36 +289,34 @@ export default function Header() {
     if (location.pathname === "/custom-test") {
       const activeCode = localStorage.getItem("mcqgyaan_custom_test_active_code");
       if (activeCode) {
-        try {
-          const raw = localStorage.getItem(`mcqgyaan_custom_test:${activeCode}`);
-          const saved = raw ? JSON.parse(raw) : null;
-          if (saved?.testStarted && !saved?.testCompleted && saved?.testData?.test?.id) {
-            void fetch("/api/custom-test/submit", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              credentials: "include",
-              keepalive: true,
-              body: JSON.stringify({
-                submissionId: saved.submissionId,
-                testId: saved.testData.test.id,
-                studentName: saved.studentName,
-                answers: saved.answers || {},
-                submissionType: "manual",
-                startTime: saved.startTime,
-                endTime: new Date().toISOString(),
-              }),
-            }).catch(() => {});
-          }
-          localStorage.removeItem(`mcqgyaan_custom_test:${activeCode}`);
-        } catch {
-          // Ignore storage parse error on exit
+        const key = `mcqgyaan_custom_test:${activeCode}`;
+        const saved = readSyncOrCachedSession(key, cachedCustomTestRef.current);
+        if (saved?.testStarted && !saved?.testCompleted && saved?.testData?.test?.id) {
+          void fetch("/api/custom-test/submit", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            keepalive: true,
+            body: JSON.stringify({
+              submissionId: saved.submissionId,
+              testId: saved.testData.test.id,
+              studentName: saved.studentName,
+              answers: saved.answers || {},
+              submissionType: "manual",
+              startTime: saved.startTime,
+              endTime: new Date().toISOString(),
+            }),
+          }).catch(() => {});
         }
+        localStorage.removeItem(key);
         localStorage.removeItem("mcqgyaan_custom_test_active_code");
+        cachedCustomTestRef.current = null;
       }
     }
 
     if (location.pathname === "/test") {
       localStorage.removeItem("mcqgyaan_active_test_session");
+      cachedActiveTestRef.current = null;
     }
 
     return true;

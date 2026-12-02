@@ -181,6 +181,10 @@ function TestPageInner({
     restoredSession?.showSummary ?? false,
   );
   const [showEndTestConfirm, setShowEndTestConfirm] = useState(false);
+  const [markedQuestions, setMarkedQuestions] = useState<number[]>([]);
+  const [scoreEntryId] = useState(
+    () => `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+  );
   const [totalQuestions, setTotalQuestions] = useState(
     restoredSession?.totalQuestions ??
       (isCustomStudentTest ? (config.customQuestions?.length || 0) : (Number(config.testLength) || 10)),
@@ -386,6 +390,11 @@ function TestPageInner({
           ...(config.curriculumSelection
             ? { curriculumSelection: config.curriculumSelection }
             : {}),
+          ...(config.topic ? { topic: config.topic } : {}),
+          ...(config.syllabus ? { syllabus: config.syllabus } : {}),
+          ...(config.supplementarySyllabusNotes
+            ? { supplementarySyllabusNotes: config.supplementarySyllabusNotes }
+            : {}),
         };
 
         console.log("FINAL PAYLOAD:", payload); // 🔥 debug
@@ -531,13 +540,14 @@ function TestPageInner({
       const pointsEarned = isCorrect ? 10 : 0;
       const newScore = totalScore + pointsEarned;
       const newCorrect = correctAnswers + (isCorrect ? 1 : 0);
+      const targetQuestionNumber = currentQuestionIndex + 1;
 
       setTotalScore(newScore);
       setCorrectAnswers(newCorrect);
       setQuestionReview((prev) => [
-        ...prev,
+        ...prev.filter((item) => item.questionNumber !== targetQuestionNumber),
         {
-          questionNumber: currentQuestionIndex + 1,
+          questionNumber: targetQuestionNumber,
           question: currentQ.question,
           options: [...(currentQ.options || [])],
           userAnswer: submittedAnswer,
@@ -568,6 +578,76 @@ function TestPageInner({
     }
   };
 
+  const handleSelectQuestion = (targetIndex: number) => {
+    if (targetIndex < 0 || targetIndex >= customQuestions.length) return;
+    const targetQuestion = customQuestions[targetIndex];
+    if (!targetQuestion) return;
+
+    const targetNumber = targetIndex + 1;
+    setCurrentQuestionIndex(targetIndex);
+    setCurrentQuestion(targetQuestion.question);
+    setQuestionType(normalizeQuestionType(targetQuestion.questionType, targetQuestion.options));
+    setQuestionOptions(targetQuestion.options || []);
+    setQuestionNumber(targetNumber);
+
+    const existingReview = questionReview.find(
+      (item) => item.questionNumber === targetNumber,
+    );
+    if (existingReview) {
+      setFeedbackData({
+        isCorrect: Boolean(existingReview.isCorrect),
+        feedback: existingReview.explanation || "",
+        correctAnswer: existingReview.correctAnswer || "",
+        score: existingReview.isCorrect ? 10 : 0,
+        totalScore,
+        correctAnswers,
+        encouragement: existingReview.isCorrect
+          ? t("excellent_work")
+          : t("keep_learning"),
+      });
+      setShowFeedback(true);
+    } else {
+      setFeedbackData(null);
+      setShowFeedback(false);
+    }
+  };
+
+  const toggleMarkForReview = (qNum: number) => {
+    setMarkedQuestions((prev) =>
+      prev.includes(qNum) ? prev.filter((item) => item !== qNum) : [...prev, qNum],
+    );
+  };
+
+  useEffect(() => {
+    if (customQuestions.length === 0 || showSummary || showEndTestConfirm) return;
+
+    const handleArrowNav = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      if (e.key === "ArrowLeft" && currentQuestionIndex > 0) {
+        e.preventDefault();
+        handleSelectQuestion(currentQuestionIndex - 1);
+      } else if (
+        e.key === "ArrowRight" &&
+        currentQuestionIndex < customQuestions.length - 1
+      ) {
+        e.preventDefault();
+        handleSelectQuestion(currentQuestionIndex + 1);
+      }
+    };
+
+    window.addEventListener("keydown", handleArrowNav);
+    return () => window.removeEventListener("keydown", handleArrowNav);
+  });
+
   const handleNext = () => {
     setShowFeedback(false);
     if (questionNumber < totalQuestions) {
@@ -575,12 +655,7 @@ function TestPageInner({
         // Load next pre-generated question instantly with ZERO API delay
         const nextIndex = currentQuestionIndex + 1;
         if (nextIndex < customQuestions.length) {
-          const nextQuestion = customQuestions[nextIndex];
-          setCurrentQuestionIndex(nextIndex);
-          setCurrentQuestion(nextQuestion.question);
-          setQuestionType(normalizeQuestionType(nextQuestion.questionType, nextQuestion.options));
-          setQuestionOptions(nextQuestion.options || []);
-          setQuestionNumber(nextIndex + 1);
+          handleSelectQuestion(nextIndex);
         }
       } else {
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -635,6 +710,30 @@ function TestPageInner({
     navigate('/');
   };
 
+  const handleRetest = () => {
+    if (customQuestions.length === 0) return;
+    const first = customQuestions[0];
+    const resolvedMinutes =
+      durationMinutes > 0 ? durationMinutes : Math.max(1, totalQuestions);
+    const freshEndTime = new Date(
+      Date.now() + resolvedMinutes * 60 * 1000,
+    ).toISOString();
+
+    setCurrentQuestionIndex(0);
+    setCurrentQuestion(first.question);
+    setQuestionType(normalizeQuestionType(first.questionType, first.options));
+    setQuestionOptions(first.options || []);
+    setQuestionNumber(1);
+    setShowFeedback(false);
+    setFeedbackData(null);
+    setTotalScore(0);
+    setCorrectAnswers(0);
+    setQuestionReview([]);
+    setMarkedQuestions([]);
+    setEndTime(freshEndTime);
+    setShowSummary(false);
+  };
+
   if (showSummary) {
     const subject =
       config.mode === "science"
@@ -672,6 +771,8 @@ function TestPageInner({
             questionReview={questionReview}
             difficulty={config.difficulty}
             mode={config.mode}
+            scoreEntryId={scoreEntryId}
+            onRetest={customQuestions.length > 0 ? handleRetest : undefined}
             onNewTest={handleNewTest}
             onHome={() => navigate('/')}
           />
@@ -722,91 +823,263 @@ function TestPageInner({
     "Student";
   const timerClassLabel = config.class ?? config.classLevel ?? "—";
 
+  const answeredQuestionNumbers = new Set(
+    questionReview.map((item) => Number(item.questionNumber)),
+  );
+  const markedQuestionNumbers = new Set(markedQuestions);
+  const canJumpQuestions = customQuestions.length > 0;
+  const progressPercent = totalQuestions > 0
+    ? Math.min(100, Math.round((answeredQuestionNumbers.size / totalQuestions) * 100))
+    : 0;
+  const nextUnansweredIndex = canJumpQuestions
+    ? customQuestions.findIndex((_, idx) => !answeredQuestionNumbers.has(idx + 1))
+    : -1;
+
   return (
-    <div className="min-h-screen bg-background">
-      {endTime && (
-        <TestTimerBar
-          endTime={endTime}
-          shareCode={timerBadgeLabel}
-          studentName={timerStudentName}
-          classLabel={timerClassLabel}
-          durationMinutes={durationMinutes}
-          onExpire={() => {
-            if (!showSummary) {
-              toast({
-                title: "Time's Up!",
-                description: "Your test time has ended and your attempt has been submitted.",
-              });
-              setShowSummary(true);
-            }
-          }}
-        />
-      )}
-      <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6 md:py-8 max-w-4xl">
-        <div className="space-y-4 sm:space-y-6">
-          <div className="flex items-center justify-between flex-wrap gap-3 sm:gap-4">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold capitalize">
-                {getSubjectTestTitle(
-                  config.mode === "science"
-                    ? config.scienceCategory
-                    : (config.subjectLanguage ?? config.language),
-                  t,
-                )}
-              </h1>
-              <p className="text-base text-muted-foreground">
-                {t("class")} {config.class} • {t(config.difficulty)}
-              </p>
+    <div className="min-h-[calc(100vh-72px)] bg-background">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 lg:py-4">
+        <div className="flex flex-col lg:flex-row items-start gap-4 lg:gap-5">
+          {/* LEFT COLUMN: Header, Progress & Question Card */}
+          <div className="w-full lg:flex-1 min-w-0 space-y-3">
+            {/* Compact Header + Progress Bar */}
+            <div className="rounded-2xl border bg-card px-4 py-3 shadow-sm space-y-2.5">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div className="min-w-0">
+                  <h1 className="text-lg sm:text-xl font-bold capitalize truncate">
+                    {getSubjectTestTitle(
+                      config.mode === "science"
+                        ? config.scienceCategory
+                        : (config.subjectLanguage ?? config.language),
+                      t,
+                    )}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    {t("class")} {config.class} • {t(config.difficulty)}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3 shrink-0">
+                  <div className="text-right hidden sm:block">
+                    <div className="text-xs text-muted-foreground">
+                      Solved: <span className="font-semibold text-foreground">{answeredQuestionNumbers.size}/{totalQuestions}</span>
+                    </div>
+                    <div className="text-xs font-semibold text-primary">
+                      {t("score")}: {totalScore} {t("points")}
+                    </div>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (questionReview.length > 0) {
+                        setShowEndTestConfirm(true);
+                      } else {
+                        void handleExitTest();
+                      }
+                    }}
+                    data-testid="button-exit"
+                    className="h-9 rounded-xl px-3.5 text-sm font-medium"
+                  >
+                    {questionReview.length > 0 ? t("end_test") : t("exit_test")}
+                  </Button>
+                </div>
+              </div>
+
+              <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-primary to-emerald-500 transition-all duration-300"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
             </div>
-            <Button
-              variant="outline"
-              onClick={() => {
-                if (questionReview.length > 0) {
-                  setShowEndTestConfirm(true);
-                } else {
-                  void handleExitTest();
+
+            {!showFeedback ? (
+              <QuestionCard
+                key={questionNumber}
+                compact
+                questionNumber={questionNumber}
+                totalQuestions={totalQuestions}
+                question={currentQuestion}
+                questionType={questionType}
+                options={questionOptions}
+                language={config.language || ""}
+                onSubmit={handleSubmitAnswer}
+                isSubmitting={isCustomStudentTest ? false : evaluateAnswerMutation.isPending}
+                isMarkedForReview={markedQuestionNumbers.has(questionNumber)}
+                onToggleMarkForReview={
+                  canJumpQuestions
+                    ? () => toggleMarkForReview(questionNumber)
+                    : undefined
                 }
-              }}
-              data-testid="button-exit"
-              className="h-11 rounded-xl px-4 text-base"
-            >
-              {questionReview.length > 0 ? t("end_test") : t("exit_test")}
-            </Button>
+                canGoPrev={canJumpQuestions && currentQuestionIndex > 0}
+                canGoNext={
+                  canJumpQuestions &&
+                  currentQuestionIndex < customQuestions.length - 1
+                }
+                onPrev={
+                  canJumpQuestions
+                    ? () => handleSelectQuestion(currentQuestionIndex - 1)
+                    : undefined
+                }
+                onNext={
+                  canJumpQuestions
+                    ? () => handleSelectQuestion(currentQuestionIndex + 1)
+                    : undefined
+                }
+              />
+            ) : (
+              feedbackData && (
+                <FeedbackSection
+                  compact
+                  score={feedbackData.score}
+                  maxScore={10}
+                  feedback={feedbackData.feedback}
+                  correctAnswer={feedbackData.correctAnswer}
+                  isCorrect={feedbackData.isCorrect}
+                  encouragement={feedbackData.encouragement}
+                  language={config.language || ""}
+                  isLastQuestion={isLastQuestion}
+                  onNext={handleNext}
+                  onEndTest={handleEndTest}
+                />
+              )
+            )}
           </div>
 
-          <ProgressBar
-            current={questionNumber}
-            total={totalQuestions}
-            score={totalScore}
-          />
-
-          {!showFeedback ? (
-            <QuestionCard
-              questionNumber={questionNumber}
-              totalQuestions={totalQuestions}
-              question={currentQuestion}
-              questionType={questionType}
-              options={questionOptions}
-              language={config.language || ""}
-              onSubmit={handleSubmitAnswer}
-              isSubmitting={isCustomStudentTest ? false : evaluateAnswerMutation.isPending}
-            />
-          ) : (
-            feedbackData && (
-              <FeedbackSection
-                score={feedbackData.score}
-                maxScore={10}
-                feedback={feedbackData.feedback}
-                correctAnswer={feedbackData.correctAnswer}
-                isCorrect={feedbackData.isCorrect}
-                encouragement={feedbackData.encouragement}
-                language={config.language || ""}
-                isLastQuestion={isLastQuestion}
-                onNext={handleNext}
-                onEndTest={handleEndTest}
+          {/* RIGHT SIDEBAR: Timer on Top + Question Navigator Circles Below */}
+          <aside className="w-full lg:w-[340px] xl:w-[360px] shrink-0 space-y-3">
+            {endTime && (
+              <TestTimerBar
+                variant="sidebar"
+                endTime={endTime}
+                shareCode={timerBadgeLabel}
+                studentName={timerStudentName}
+                classLabel={timerClassLabel}
+                durationMinutes={durationMinutes}
+                onExpire={() => {
+                  if (!showSummary) {
+                    toast({
+                      title: "Time's Up!",
+                      description: "Your test time has ended and your attempt has been submitted.",
+                    });
+                    setShowSummary(true);
+                  }
+                }}
               />
-            )
-          )}
+            )}
+
+            {/* Question Navigator Box */}
+            <div className="rounded-2xl border bg-card p-4 shadow-sm space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-semibold text-foreground">
+                    Question Navigator
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Click any circle to jump directly
+                  </p>
+                </div>
+                <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                  {answeredQuestionNumbers.size}/{totalQuestions} Done
+                </span>
+              </div>
+
+              <div
+                className={`grid gap-2 max-h-[250px] overflow-y-auto py-1 pr-1 ${
+                  totalQuestions > 25 ? "grid-cols-6" : "grid-cols-5"
+                }`}
+              >
+                {Array.from({ length: totalQuestions }, (_, idx) => {
+                  const num = idx + 1;
+                  const isAnswered = answeredQuestionNumbers.has(num);
+                  const isMarked = markedQuestionNumbers.has(num);
+                  const isCurrent = questionNumber === num;
+                  const isClickable = canJumpQuestions || isAnswered || isCurrent;
+
+                  return (
+                    <button
+                      key={num}
+                      type="button"
+                      disabled={!isClickable}
+                      onClick={() => {
+                        if (canJumpQuestions) {
+                          handleSelectQuestion(idx);
+                        }
+                      }}
+                      data-testid={`nav-question-${num}`}
+                      title={`Question ${num}${isAnswered ? " (Answered)" : ""}${isMarked ? " (Marked for Review)" : ""}`}
+                      className={`relative mx-auto flex h-10 w-10 items-center justify-center rounded-full border text-sm font-semibold transition-all ${
+                        isAnswered
+                          ? `bg-emerald-500 text-white border-emerald-600 shadow-sm hover:bg-emerald-600 ${
+                              isCurrent ? "ring-2 ring-offset-2 ring-primary" : ""
+                            }`
+                          : isMarked
+                            ? `bg-amber-500 text-white border-amber-600 shadow-sm hover:bg-amber-600 ${
+                                isCurrent ? "ring-2 ring-offset-2 ring-primary" : ""
+                              }`
+                            : isCurrent
+                              ? "bg-primary text-primary-foreground border-primary ring-2 ring-primary/30 shadow-sm"
+                              : isClickable
+                                ? "bg-muted/40 text-foreground border-border hover:border-primary/60 hover:bg-primary/5"
+                                : "bg-muted/20 text-muted-foreground/50 border-border/50 cursor-not-allowed"
+                      }`}
+                    >
+                      {num}
+                      {isAnswered && isMarked && (
+                        <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card bg-amber-400" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Legend */}
+              <div className="grid grid-cols-2 gap-y-1.5 gap-x-2 border-t pt-2.5 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                  Answered ({answeredQuestionNumbers.size})
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+                  Marked ({markedQuestionNumbers.size})
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-primary" />
+                  Current (Q{questionNumber})
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full border border-border bg-muted/50" />
+                  Pending ({Math.max(0, totalQuestions - answeredQuestionNumbers.size)})
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-2 pt-0.5">
+                {canJumpQuestions &&
+                  nextUnansweredIndex !== -1 &&
+                  nextUnansweredIndex !== currentQuestionIndex && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => handleSelectQuestion(nextUnansweredIndex)}
+                      className="w-full h-9 rounded-xl text-xs font-semibold"
+                    >
+                      Jump to Next Unanswered (Q{nextUnansweredIndex + 1})
+                    </Button>
+                  )}
+
+                {questionReview.length > 0 && (
+                  <Button
+                    type="button"
+                    onClick={() => setShowEndTestConfirm(true)}
+                    className="w-full h-9 rounded-xl text-sm font-semibold"
+                    variant="secondary"
+                  >
+                    Finish & View Result
+                  </Button>
+                )}
+              </div>
+            </div>
+          </aside>
         </div>
       </div>
 

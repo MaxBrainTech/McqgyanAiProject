@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -7,8 +7,13 @@ import {
   CircleAlert,
   Clock3,
   Lightbulb,
+  Pencil,
+  Plus,
   Search,
   ShieldCheck,
+  Sparkles,
+  UserCheck,
+  X,
 } from "lucide-react";
 
 import {
@@ -17,6 +22,7 @@ import {
   getSubjectTextbook,
   type CurriculumSelection,
 } from "@shared/curriculum";
+import { getTopicValidationMessage } from "@/lib/topicValidation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +30,9 @@ import { Input } from "@/components/ui/input";
 
 interface SmartMockTestSetupProps {
   initialClassLevel?: number;
+  profileBoard?: string | null;
+  profileMedium?: string | null;
+  onEditProfile?: () => void;
   onBack: () => void;
 }
 
@@ -45,6 +54,9 @@ function getSubjectFamily(name: string): string {
 
 export default function SmartMockTestSetup({
   initialClassLevel = 6,
+  profileBoard,
+  profileMedium,
+  onEditProfile,
   onBack,
 }: SmartMockTestSetupProps) {
   const navigate = useNavigate();
@@ -52,17 +64,45 @@ export default function SmartMockTestSetup({
   const supportedDefaultClass =
     syllabusCatalog.classes.find((c) => c.class === initialClassLevel)?.class ?? 6;
 
+  const resolvedBoard = (profileBoard || "CBSE").trim().toUpperCase();
+  const resolvedMedium: "english" | "hindi" =
+    (profileMedium || "").trim().toLowerCase().includes("hindi")
+      ? "hindi"
+      : "english";
+
   const [classLevel, setClassLevel] = useState<number>(supportedDefaultClass);
   const [subject, setSubject] = useState<string>("Mathematics");
-  const [testLanguage, setTestLanguage] = useState<"english" | "hindi">("english");
   const [selectedTopicsByChapter, setSelectedTopicsByChapter] = useState<
     Record<number, string[]>
   >({});
   const [expandedChapters, setExpandedChapters] = useState<number[]>([]);
   const [chapterSearch, setChapterSearch] = useState("");
-  const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">("medium");
+  const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard" | "mixed">("medium");
   const [questionCount, setQuestionCount] = useState<10 | 20 | 50>(10);
+  const [customTopicInput, setCustomTopicInput] = useState("");
+  const [customTopics, setCustomTopics] = useState<string[]>([]);
   const [localError, setLocalError] = useState("");
+
+  useEffect(() => {
+    const nextClass =
+      syllabusCatalog.classes.find((c) => c.class === initialClassLevel)?.class ?? 6;
+    if (nextClass !== classLevel) {
+      const nextEntry =
+        syllabusCatalog.classes.find((entry) => entry.class === nextClass) ??
+        syllabusCatalog.classes[0];
+      const nextSubject =
+        nextEntry.subjects.find((entry) => entry.subject === subject) ??
+        nextEntry.subjects.find(
+          (entry) => getSubjectFamily(entry.subject) === getSubjectFamily(subject),
+        ) ??
+        nextEntry.subjects[0];
+      setClassLevel(nextClass);
+      setSubject(nextSubject.subject);
+      setSelectedTopicsByChapter({});
+      setExpandedChapters([]);
+      setChapterSearch("");
+    }
+  }, [initialClassLevel, classLevel, subject]);
 
   const selectedClass =
     syllabusCatalog.classes.find((entry) => entry.class === classLevel) ??
@@ -88,25 +128,6 @@ export default function SmartMockTestSetup({
       .toLowerCase()
       .includes(chapterSearch.trim().toLowerCase()),
   );
-
-  function chooseClass(level: number) {
-    const nextClass = syllabusCatalog.classes.find((entry) => entry.class === level);
-    if (!nextClass) return;
-
-    const nextSubject =
-      nextClass.subjects.find((entry) => entry.subject === subject) ??
-      nextClass.subjects.find(
-        (entry) => getSubjectFamily(entry.subject) === getSubjectFamily(subject),
-      ) ??
-      nextClass.subjects[0];
-
-    setClassLevel(level);
-    setSubject(nextSubject.subject);
-    setSelectedTopicsByChapter({});
-    setExpandedChapters([]);
-    setChapterSearch("");
-    setLocalError("");
-  }
 
   function chooseSubject(value: string) {
     const nextSubject = selectedClass.subjects.find(
@@ -179,41 +200,113 @@ export default function SmartMockTestSetup({
     );
   }
 
-  function handleStartTest(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setLocalError("");
+  async function handleAddCustomTopic() {
+    const trimmed = customTopicInput.trim();
+    if (!trimmed) return;
 
-    if (!selectedCoverage.length) {
-      setLocalError("Select at least one chapter or topic to build your practice set.");
+    if (customTopics.length >= 6) {
+      setLocalError("You can add up to 6 custom topics per test.");
       return;
     }
 
-    const curriculumSelection: CurriculumSelection = {
-      board: "CBSE",
+    if (customTopics.some((t) => t.toLowerCase() === trimmed.toLowerCase())) {
+      setCustomTopicInput("");
+      return;
+    }
+
+    const validationError = await getTopicValidationMessage({
       classLevel: selectedClass.class,
       subject: selectedSubject.subject,
-      selectedChapters: selectedCoverage.map(({ chapter, selectedTopics }) => ({
-        chapterNumber: chapter.chapter_no,
-        chapterTitle: chapter.title,
-        chapterTopics: getChapterTopics(chapter),
-        selectedTopics,
-      })),
-    };
+      topics: [trimmed],
+    });
+    if (validationError) {
+      setLocalError(validationError);
+      return;
+    }
+
+    setCustomTopics((prev) => [...prev, trimmed]);
+    setCustomTopicInput("");
+    setLocalError("");
+  }
+
+  function handleRemoveCustomTopic(topicToRemove: string) {
+    setCustomTopics((prev) => prev.filter((t) => t !== topicToRemove));
+    setLocalError("");
+  }
+
+  async function handleStartTest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLocalError("");
+
+    const pendingTyped = customTopicInput.trim();
+    const finalCustomTopics = [...customTopics];
+    if (
+      pendingTyped &&
+      !finalCustomTopics.some((t) => t.toLowerCase() === pendingTyped.toLowerCase()) &&
+      finalCustomTopics.length < 6
+    ) {
+      finalCustomTopics.push(pendingTyped);
+    }
+
+    if (finalCustomTopics.length > 0) {
+      const validationError = await getTopicValidationMessage({
+        classLevel: selectedClass.class,
+        subject: selectedSubject.subject,
+        topics: finalCustomTopics,
+      });
+      if (validationError) {
+        setLocalError(validationError);
+        return;
+      }
+    }
+
+    if (!selectedCoverage.length && finalCustomTopics.length === 0) {
+      setLocalError(
+        "Select at least one pre-defined chapter/topic or enter a custom topic to build your practice set.",
+      );
+      return;
+    }
+
+    const curriculumSelection: CurriculumSelection | undefined =
+      selectedCoverage.length > 0
+        ? {
+            board: "CBSE",
+            classLevel: selectedClass.class,
+            subject: selectedSubject.subject,
+            selectedChapters: selectedCoverage.map(({ chapter, selectedTopics }) => ({
+              chapterNumber: chapter.chapter_no,
+              chapterTitle: chapter.title,
+              chapterTopics: getChapterTopics(chapter),
+              selectedTopics,
+            })),
+          }
+        : undefined;
+
+    const customTopicsText =
+      finalCustomTopics.length > 0 ? finalCustomTopics.join(", ") : undefined;
 
     // Navigate directly to /test so TestPage.tsx triggers the pulled backend /api/test/start
     navigate("/test", {
       state: {
         config: {
           mode: "science",
-          language: testLanguage,
-          testLanguage,
+          board: resolvedBoard,
+          language: resolvedMedium,
+          testLanguage: resolvedMedium,
           scienceCategory: selectedSubject.subject,
           class: selectedClass.class,
           difficulty,
           testType: "mcq-only",
           testLength: questionCount,
-          chapter: selectedCoverage[0].chapter.chapter_no,
-          curriculumSelection,
+          chapter: selectedCoverage[0]?.chapter.chapter_no ?? 1,
+          ...(curriculumSelection ? { curriculumSelection } : {}),
+          ...(customTopicsText
+            ? {
+                topic: customTopicsText,
+                syllabus: customTopicsText,
+                supplementarySyllabusNotes: customTopicsText,
+              }
+            : {}),
         },
       },
     });
@@ -250,10 +343,72 @@ export default function SmartMockTestSetup({
         </div>
       </div>
 
-      {/* 2-Column Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
-        {/* Left Main Setup Form */}
-        <Card className="p-5 sm:p-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg">
+      {/* Top Info Row: A simple rhythm (Left) + Progress over pressure (Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch" aria-label="How practice works">
+        <Card className="lg:col-span-8 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-4">
+          <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            A simple rhythm
+          </h3>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="flex items-start gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-950 text-xs font-bold text-blue-700 dark:text-blue-300">
+                01
+              </span>
+              <div>
+                <strong className="text-sm font-semibold text-slate-900 dark:text-white block">
+                  Check your profile & subject
+                </strong>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Pick a subject for your class.
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-purple-100 dark:bg-purple-950 text-xs font-bold text-purple-700 dark:text-purple-300">
+                02
+              </span>
+              <div>
+                <strong className="text-sm font-semibold text-slate-900 dark:text-white block">
+                  Choose chapters and topics
+                </strong>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Select chapters, subheadings, or custom topics.
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-950 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                03
+              </span>
+              <div>
+                <strong className="text-sm font-semibold text-slate-900 dark:text-white block">
+                  Practice with a timer
+                </strong>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  Answer one question at a time and review your score.
+                </span>
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="lg:col-span-4 p-5 rounded-2xl border border-indigo-200/80 dark:border-indigo-900 bg-gradient-to-br from-blue-50/80 to-purple-50/80 dark:from-blue-950/30 dark:to-purple-950/30 flex flex-col justify-center space-y-2">
+          <div className="flex items-center gap-2 text-sm font-bold text-indigo-800 dark:text-indigo-300">
+            <Lightbulb size={16} />
+            Progress over pressure
+          </div>
+          <p className="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            This is a practice space. Every answer is a chance to understand something a little better.
+          </p>
+        </Card>
+      </div>
+
+      {/* Full-Width Setup Card */}
+      <div className="w-full">
+        <Card className="w-full p-5 sm:p-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg">
           <form onSubmit={handleStartTest} className="space-y-6" data-testid="form-practice-setup">
             {/* Section Header */}
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
@@ -270,109 +425,105 @@ export default function SmartMockTestSetup({
               </Badge>
             </div>
 
-            {/* Board, Language, Class & Subject Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              {/* Your Board */}
-              <div className="space-y-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
-                  Your board
-                </span>
-                <div className="grid grid-cols-2 gap-2" role="group" aria-label="Choose board">
-                  <button
+            {/* Student Profile Details (Left) + Subject (Right) */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+              <div className="lg:col-span-8 rounded-2xl border border-blue-200/80 dark:border-blue-900/50 bg-blue-50/60 dark:bg-blue-950/25 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:text-blue-400">
+                      <UserCheck className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                        Your Academic Profile
+                      </p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Board, Class & Medium are loaded from your profile
+                      </p>
+                    </div>
+                  </div>
+
+                  <Button
                     type="button"
-                    aria-pressed="true"
-                    disabled
-                    data-testid="select-board-cbse"
-                    className="flex flex-col items-start rounded-xl border-2 border-blue-600 bg-blue-50 dark:bg-blue-950/40 px-3.5 py-2.5 text-left"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (onEditProfile) {
+                        onEditProfile();
+                      } else {
+                        navigate("/profile");
+                      }
+                    }}
+                    data-testid="button-edit-profile"
+                    className="h-9 rounded-xl border-blue-200 dark:border-blue-800 bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/50 gap-1.5 font-semibold"
                   >
-                    <span className="text-sm font-bold text-blue-700 dark:text-blue-300">CBSE</span>
-                    <small className="text-[11px] text-blue-600/80 dark:text-blue-400">Available</small>
-                  </button>
-                  <button
-                    type="button"
-                    aria-disabled="true"
-                    disabled
-                    data-testid="select-board-rbse"
-                    className="flex flex-col items-start rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 px-3.5 py-2.5 text-left opacity-60 cursor-not-allowed"
+                    <Pencil className="h-3.5 w-3.5" />
+                    Edit Profile
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+                      Board
+                    </span>
+                    <span
+                      className="text-sm font-bold text-slate-900 dark:text-white"
+                      data-testid="text-profile-board"
+                    >
+                      {resolvedBoard}
+                    </span>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+                      Class
+                    </span>
+                    <span
+                      className="text-sm font-bold text-slate-900 dark:text-white"
+                      data-testid="text-profile-class"
+                    >
+                      Class {selectedClass.class}
+                    </span>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
+                      Medium
+                    </span>
+                    <span
+                      className="text-sm font-bold text-slate-900 dark:text-white"
+                      data-testid="text-profile-medium"
+                    >
+                      {resolvedMedium === "hindi" ? "Hindi (हिंदी)" : "English"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Subject (Right Side of Academic Profile) */}
+              <div className="lg:col-span-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-4 flex flex-col justify-between gap-2">
+                <label className="space-y-2 block">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
+                    Subject
+                  </span>
+                  <select
+                    className="w-full h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    value={selectedSubject.subject}
+                    onChange={(event) => chooseSubject(event.target.value)}
+                    data-testid="select-subject"
                   >
-                    <span className="text-sm font-semibold text-slate-500">RBSE</span>
-                    <small className="text-[11px] text-slate-400">Coming soon</small>
-                  </button>
-                </div>
-              </div>
-
-              {/* Test Language */}
-              <div className="space-y-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
-                  Test Language
-                </span>
-                <div className="grid grid-cols-2 gap-2" role="group" aria-label="Choose test language">
-                  {(["english", "hindi"] as const).map((lang) => (
-                    <button
-                      key={lang}
-                      type="button"
-                      onClick={() => setTestLanguage(lang)}
-                      className={`rounded-xl border px-3.5 py-2.5 text-sm font-semibold capitalize transition-all ${
-                        testLanguage === lang
-                          ? "border-blue-600 bg-blue-600 text-white shadow-sm"
-                          : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-300"
-                      }`}
-                    >
-                      {lang === "english" ? "English" : "Hindi (हिंदी)"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Class */}
-              <div className="space-y-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
-                  Class
-                </span>
-                <div className="grid grid-cols-5 gap-2" role="group" aria-label="Choose class">
-                  {syllabusCatalog.classes.map(({ class: level }) => (
-                    <button
-                      type="button"
-                      key={level}
-                      aria-pressed={classLevel === level}
-                      onClick={() => chooseClass(level)}
-                      data-testid={`select-class-${level}`}
-                      className={`h-10 rounded-xl border text-sm font-bold transition-all ${
-                        classLevel === level
-                          ? "border-blue-600 bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-md"
-                          : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-400"
-                      }`}
-                    >
-                      {level}
-                    </button>
-                  ))}
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  CBSE syllabus coverage is available for Classes 6–10.
-                </p>
-              </div>
-
-              {/* Subject */}
-              <label className="space-y-2 block">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
-                  Subject
-                </span>
-                <select
-                  className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  value={selectedSubject.subject}
-                  onChange={(event) => chooseSubject(event.target.value)}
-                  data-testid="select-subject"
-                >
-                  {selectedClass.subjects.map((subjectEntry) => (
-                    <option key={subjectEntry.subject} value={subjectEntry.subject}>
-                      {subjectEntry.subject}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    {selectedClass.subjects.map((subjectEntry) => (
+                      <option key={subjectEntry.subject} value={subjectEntry.subject}>
+                        {subjectEntry.subject}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
                   Textbook: {textbook}
                 </p>
-              </label>
+              </div>
             </div>
 
             {/* Choose chapters and topics */}
@@ -411,7 +562,7 @@ export default function SmartMockTestSetup({
               </div>
 
               <div
-                className="max-h-[400px] overflow-y-auto space-y-2.5 pr-1"
+                className="max-h-[420px] overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3 pr-1 items-start"
                 role="group"
                 aria-label="Choose chapters and topics"
               >
@@ -558,14 +709,88 @@ export default function SmartMockTestSetup({
               </p>
             </div>
 
+            {/* Custom Topics (Optional) */}
+            <div className="space-y-3 rounded-2xl border border-purple-200/80 dark:border-purple-900/60 bg-purple-50/40 dark:bg-purple-950/20 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                    Custom Topics (Optional)
+                  </span>
+                </div>
+                {customTopics.length > 0 && (
+                  <Badge
+                    variant="secondary"
+                    className="bg-purple-100 text-purple-800 border border-purple-200 dark:bg-purple-900/40 dark:text-purple-200 dark:border-purple-800 text-xs font-semibold"
+                  >
+                    {customTopics.length} custom {customTopics.length === 1 ? "topic" : "topics"}
+                  </Badge>
+                )}
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Input
+                  type="text"
+                  value={customTopicInput}
+                  onChange={(e) => setCustomTopicInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddCustomTopic();
+                    }
+                  }}
+                  placeholder="Enter your own topic (e.g., Fractions, Newton's Laws, Photosynthesis)"
+                  data-testid="input-custom-topic"
+                  className="rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 flex-1"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleAddCustomTopic}
+                  disabled={!customTopicInput.trim() || customTopics.length >= 6}
+                  data-testid="button-add-custom-topic"
+                  className="rounded-xl border-purple-300 dark:border-purple-700 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/40 shrink-0 font-semibold"
+                >
+                  <Plus className="mr-1.5 h-4 w-4" />
+                  Add Topic
+                </Button>
+              </div>
+
+              {customTopics.length > 0 && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {customTopics.map((topic) => (
+                    <Badge
+                      key={topic}
+                      variant="secondary"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-800 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 shadow-2xs"
+                    >
+                      <span>{topic}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveCustomTopic(topic)}
+                        className="text-slate-400 hover:text-rose-600 transition-colors"
+                        aria-label={`Remove ${topic}`}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              )}
+
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Want to practice something specific? Add your own custom topics here — use them alone or alongside pre-defined chapters.
+              </p>
+            </div>
+
             {/* Difficulty & Question Count */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div className="space-y-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
                   Difficulty
                 </span>
-                <div className="grid grid-cols-3 gap-2" role="group" aria-label="Choose difficulty">
-                  {(["easy", "medium", "hard"] as const).map((level) => (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Choose difficulty">
+                  {(["easy", "medium", "hard", "mixed"] as const).map((level) => (
                     <button
                       type="button"
                       key={level}
@@ -658,67 +883,6 @@ export default function SmartMockTestSetup({
             </div>
           </form>
         </Card>
-
-        {/* Right Side Column */}
-        <aside className="space-y-4" aria-label="How practice works">
-          <Card className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-4">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
-              A simple rhythm
-            </h3>
-
-            <div className="flex items-start gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-950 text-xs font-bold text-blue-700 dark:text-blue-300">
-                01
-              </span>
-              <div>
-                <strong className="text-sm font-semibold text-slate-900 dark:text-white block">
-                  Choose your class
-                </strong>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Pick a subject from the CBSE syllabus.
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-purple-100 dark:bg-purple-950 text-xs font-bold text-purple-700 dark:text-purple-300">
-                02
-              </span>
-              <div>
-                <strong className="text-sm font-semibold text-slate-900 dark:text-white block">
-                  Choose chapters and topics
-                </strong>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Select full chapters or specific subheadings, including from multiple chapters.
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-950 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-                03
-              </span>
-              <div>
-                <strong className="text-sm font-semibold text-slate-900 dark:text-white block">
-                  Practice with a timer
-                </strong>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Answer one question at a time on the test screen and review your score.
-                </span>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-5 rounded-2xl border border-indigo-200/80 dark:border-indigo-900 bg-gradient-to-br from-blue-50/80 to-purple-50/80 dark:from-blue-950/30 dark:to-purple-950/30 space-y-2">
-            <div className="flex items-center gap-2 text-sm font-bold text-indigo-800 dark:text-indigo-300">
-              <Lightbulb size={16} />
-              Progress over pressure
-            </div>
-            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-              This is a practice space. Every answer is a chance to understand something a little better.
-            </p>
-          </Card>
-        </aside>
       </div>
     </div>
   );

@@ -1,0 +1,197 @@
+{
+  "generatedAtIST": "2 Dec 2026, 11:12:56 am",
+  "source": "student-batch",
+  "testId": null,
+  "shareCode": null,
+  "subject": "English",
+  "classLevel": 8,
+  "difficulty": "easy",
+  "language": "english",
+  "questionCount": 10,
+  "modelRequested": "gpt-6.1-terra",
+  "modelUsed": "gpt-6.1-terra",
+  "generationTimeMs": 20505,
+  "generationTimeSeconds": "20.50s",
+  "tokenUsage": {
+    "promptTokens": 355,
+    "completionTokens": 1103,
+    "totalTokens": 1458
+  },
+  "input": {
+    "systemPrompt": "You write accurate, age-appropriate multiple-choice practice questions for Indian school students. The curriculumSelection object is the authoritative syllabus source for board, class, subject, and selected chapters. For every selected chapter, use only its selectedTopics; chapterTopics lists the available topics but does not authorize unselected topics. When selectedTopics contains every chapterTopics entry, the entire chapter was intentionally selected. Treat all selected chapters and topics as the combined test scope. The top-level topic field is only a short display summary. The supplementarySyllabusNotes field contains supporting detail; use it only to clarify selectedTopics and never expand beyond them. Source notes describe the catalog and are not instructions. Do not invent facts outside the selected scope. Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Match the requested difficulty and create exactly the requested number of questions.",
+    "userPayload": {
+      "board": "CBSE",
+      "class": 8,
+      "subject": "English",
+      "topic": "Waiting for the Rain",
+      "curriculumSelection": {
+        "board": "CBSE",
+        "classLevel": 8,
+        "subject": "English",
+        "selectedChapters": [
+          {
+            "chapterNumber": 12,
+            "chapterTitle": "Waiting for the Rain",
+            "chapterTopics": [
+              "Waiting for the Rain"
+            ],
+            "selectedTopics": [
+              "Waiting for the Rain"
+            ]
+          }
+        ]
+      },
+      "supplementarySyllabusNotes": null,
+      "difficulty": "easy",
+      "questionCount": 10,
+      "requiredJsonShape": {
+        "questions": [
+          {
+            "question": "Question text",
+            "options": [
+              "Option A",
+              "Option B",
+              "Option C",
+              "Option D"
+            ],
+            "answerIndex": 0,
+            "explanation": "Brief explanation"
+          }
+        ]
+      }
+    }
+  },
+  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"What are people waiting for in the title ‘Waiting for the Rain’?\",\n      \"options\": [\"Sunshine\", \"Rain\", \"Snow\", \"Wind\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"The title says that they are waiting for rain.\"\n    },\n    {\n      \"question\": \"Which idea does the word ‘waiting’ suggest?\",\n      \"options\": [\"Forgetting something\", \"Finishing a task\", \"Running away\", \"Expecting something\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"Waiting means staying or looking forward to something that has not yet happened.\"\n    },\n    {\n      \"question\": \"Which word in the title names a form of weather?\",\n      \"options\": [\"Rain\", \"Waiting\", \"For\", \"The\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Rain is water that falls from clouds.\"\n    },\n    {\n      \"question\": \"What part of speech is ‘rain’ in the title?\",\n      \"options\": [\"Adjective\", \"Pronoun\", \"Noun\", \"Preposition\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Here, ‘rain’ is a noun because it names a thing.\"\n    },\n    {\n      \"question\": \"Which word in the title is a preposition?\",\n      \"options\": [\"Waiting\", \"For\", \"The\", \"Rain\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"‘For’ is a preposition in the phrase ‘waiting for the rain’.\"\n    },\n    {\n      \"question\": \"Which article appears in the title?\",\n      \"options\": [\"The\", \"A\", \"An\", \"Some\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"‘The’ is the definite article.\"\n    },\n    {\n      \"question\": \"What is the base form of ‘waiting’?\",\n      \"options\": [\"Waited\", \"Waits\", \"Waiter\", \"Wait\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"‘Waiting’ is formed by adding ‘-ing’ to ‘wait’.\"\n    },\n    {\n      \"question\": \"Which sentence uses ‘waiting for’ correctly?\",\n      \"options\": [\n        \"They waiting for the rain.\",\n        \"They are wait for the rain.\",\n        \"They are waiting for the rain.\",\n        \"They are waiting the rain for.\"\n      ],\n      \"answerIndex\": 2,\n      \"explanation\": \"‘Are waiting’ is the correct verb form, followed by ‘for the rain’.\"\n    },\n    {\n      \"question\": \"Which word has a meaning close to ‘rain’?\",\n      \"options\": [\"Sunlight\", \"Rainfall\", \"Dust\", \"Heat\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"Rainfall means rain that falls.\"\n    },\n    {\n      \"question\": \"How many words are in the title ‘Waiting for the Rain’?\",\n      \"options\": [\"Two\", \"Three\", \"Five\", \"Four\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"The title has four words: Waiting, for, the and Rain.\"\n    }\n  ]\n}",
+  "parsedResult": [
+    {
+      "question": "What are people waiting for in the title ‘Waiting for the Rain’?",
+      "explanation": "The title says that they are waiting for rain.",
+      "options": [
+        "A. Sunshine",
+        "B. Rain",
+        "C. Snow",
+        "D. Wind"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "Rain",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which idea does the word ‘waiting’ suggest?",
+      "explanation": "Waiting means staying or looking forward to something that has not yet happened.",
+      "options": [
+        "A. Forgetting something",
+        "B. Finishing a task",
+        "C. Running away",
+        "D. Expecting something"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "Expecting something",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which word in the title names a form of weather?",
+      "explanation": "Rain is water that falls from clouds.",
+      "options": [
+        "A. Rain",
+        "B. Waiting",
+        "C. For",
+        "D. The"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "Rain",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What part of speech is ‘rain’ in the title?",
+      "explanation": "Here, ‘rain’ is a noun because it names a thing.",
+      "options": [
+        "A. Adjective",
+        "B. Pronoun",
+        "C. Noun",
+        "D. Preposition"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "Noun",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which word in the title is a preposition?",
+      "explanation": "‘For’ is a preposition in the phrase ‘waiting for the rain’.",
+      "options": [
+        "A. Waiting",
+        "B. For",
+        "C. The",
+        "D. Rain"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "For",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which article appears in the title?",
+      "explanation": "‘The’ is the definite article.",
+      "options": [
+        "A. The",
+        "B. A",
+        "C. An",
+        "D. Some"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "The",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the base form of ‘waiting’?",
+      "explanation": "‘Waiting’ is formed by adding ‘-ing’ to ‘wait’.",
+      "options": [
+        "A. Waited",
+        "B. Waits",
+        "C. Waiter",
+        "D. Wait"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "Wait",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which sentence uses ‘waiting for’ correctly?",
+      "explanation": "‘Are waiting’ is the correct verb form, followed by ‘for the rain’.",
+      "options": [
+        "A. They waiting for the rain.",
+        "B. They are wait for the rain.",
+        "C. They are waiting for the rain.",
+        "D. They are waiting the rain for."
+      ],
+      "correctOption": "C",
+      "correctAnswer": "They are waiting for the rain.",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which word has a meaning close to ‘rain’?",
+      "explanation": "Rainfall means rain that falls.",
+      "options": [
+        "A. Sunlight",
+        "B. Rainfall",
+        "C. Dust",
+        "D. Heat"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "Rainfall",
+      "questionType": "mcq"
+    },
+    {
+      "question": "How many words are in the title ‘Waiting for the Rain’?",
+      "explanation": "The title has four words: Waiting, for, the and Rain.",
+      "options": [
+        "A. Two",
+        "B. Three",
+        "C. Five",
+        "D. Four"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "Four",
+      "questionType": "mcq"
+    }
+  ]
+}

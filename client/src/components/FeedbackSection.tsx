@@ -16,6 +16,7 @@ interface FeedbackSectionProps {
   encouragement: string;
   language?: string;
   isLastQuestion?: boolean;
+  compact?: boolean;
   onNext: () => void;
   onEndTest: () => void;
 }
@@ -29,6 +30,7 @@ export default function FeedbackSection({
   encouragement,
   language = 'french',
   isLastQuestion = false,
+  compact = false,
   onNext,
   onEndTest,
 }: FeedbackSectionProps) {
@@ -155,24 +157,24 @@ export default function FeedbackSection({
         }`}
       >
 
-        <div className="space-y-4 p-4 sm:p-5 md:p-6">
+        <div className={compact ? "space-y-3 p-4 sm:p-5" : "space-y-4 p-4 sm:p-5 md:p-6"}>
 
-          <div className="flex items-center justify-between flex-wrap gap-3 sm:gap-4">
+          <div className="flex items-center justify-between flex-wrap gap-2 sm:gap-3">
 
             <div className="flex items-center gap-2 sm:gap-3">
 
               {isCorrect ? (
-                <CheckCircle className="w-7 h-7 sm:w-8 sm:h-8 text-green-600 dark:text-green-400 flex-shrink-0" />
+                <CheckCircle className={`${compact ? "w-6 h-6" : "w-7 h-7 sm:w-8 sm:h-8"} text-green-600 dark:text-green-400 flex-shrink-0`} />
               ) : (
-                <XCircle className="w-7 h-7 sm:w-8 sm:h-8 text-red-600 dark:text-red-400 flex-shrink-0" />
+                <XCircle className={`${compact ? "w-6 h-6" : "w-7 h-7 sm:w-8 sm:h-8"} text-red-600 dark:text-red-400 flex-shrink-0`} />
               )}
 
               <div>
 
-                <div className="mb-1 flex items-center gap-2">
+                <div className="flex items-center gap-2">
                   <Badge
                     variant={isCorrect ? "default" : "destructive"}
-                    className="rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wide"
+                    className="rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide"
                   >
                     {isCorrect
                       ? t("correct")
@@ -180,19 +182,20 @@ export default function FeedbackSection({
                       ? t("partial_credit")
                       : t("incorrect")}
                   </Badge>
+                  <span className={`${compact ? "text-lg" : "text-2xl sm:text-3xl"} font-bold text-primary`}>
+                    {score}/{maxScore}
+                  </span>
                 </div>
 
-                <h3 className="text-lg sm:text-xl font-bold">
-                  {isCorrect
-                    ? t("correct")
-                    : score === 5
-                    ? t("partial_credit")
-                    : t("incorrect")}
-                </h3>
-
-                <p className="text-2xl sm:text-3xl font-bold text-primary">
-                  {score}/{maxScore}
-                </p>
+                {!compact && (
+                  <h3 className="text-lg sm:text-xl font-bold mt-1">
+                    {isCorrect
+                      ? t("correct")
+                      : score === 5
+                      ? t("partial_credit")
+                      : t("incorrect")}
+                  </h3>
+                )}
 
               </div>
 
@@ -200,29 +203,29 @@ export default function FeedbackSection({
 
             <Badge
               variant="outline"
-              className="text-base sm:text-lg px-3 sm:px-4 py-1.5 sm:py-2 bg-background/80"
+              className={compact ? "text-sm px-3 py-1 bg-background/80" : "text-base sm:text-lg px-3 sm:px-4 py-1.5 sm:py-2 bg-background/80"}
             >
               {percentage.toFixed(0)}%
             </Badge>
 
           </div>
 
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm dark:border-amber-900/60 dark:bg-amber-950/25">
-            <div className="mb-2 flex items-center gap-2">
-              <Lightbulb className="h-5 w-5 text-amber-600 dark:text-amber-300" />
-              <p className="font-bold text-amber-900 dark:text-amber-100">
+          <div className={`rounded-xl border border-amber-200 bg-amber-50 shadow-sm dark:border-amber-900/60 dark:bg-amber-950/25 ${compact ? "p-3" : "p-4 rounded-2xl"}`}>
+            <div className="mb-1 flex items-center gap-2">
+              <Lightbulb className="h-4 w-4 text-amber-600 dark:text-amber-300" />
+              <p className={`font-bold text-amber-900 dark:text-amber-100 ${compact ? "text-sm" : ""}`}>
                 {t("explanation")}
               </p>
+              <span className="text-xs font-medium text-amber-700 dark:text-amber-300">
+                • {isCorrect ? t("why_correct") : t("why_wrong")}
+              </span>
             </div>
-            <p className="mb-2 text-sm font-medium text-amber-800 dark:text-amber-200">
-              {isCorrect ? t("why_correct") : t("why_wrong")}
-            </p>
-            <p className="text-base leading-relaxed text-amber-950 dark:text-amber-50">
+            <p className={`${compact ? "text-sm leading-snug" : "text-base leading-relaxed"} text-amber-950 dark:text-amber-50`}>
               {explanationText}
             </p>
           </div>
 
-          <div className="bg-primary/10 p-3 sm:p-4 rounded-lg border-l-4 border-primary">
+          <div className={`bg-primary/10 rounded-lg border-l-4 border-primary ${compact ? "p-3" : "p-3 sm:p-4"}`}>
 
             <div className="flex items-start gap-2">
 
@@ -232,25 +235,26 @@ export default function FeedbackSection({
 
                 <div className="flex items-center justify-between gap-2 sm:gap-3 mb-1 flex-wrap">
 
-                  <p className="font-semibold text-base">
+                  <p className={`font-semibold ${compact ? "text-sm" : "text-base"}`}>
                     {t("correct_answer")}
                   </p>
 
                   <Button
                     variant={isPlaying ? "secondary" : "outline"}
+                    size={compact ? "sm" : "default"}
                     onClick={isPlaying ? stopSpeech : speakAnswer}
-                    className="gap-2 flex-shrink-0 h-11 rounded-xl px-4 text-base"
+                    className={`gap-1.5 flex-shrink-0 rounded-xl ${compact ? "h-8 px-3 text-xs" : "h-11 px-4 text-base"}`}
                     data-testid="button-pronunciation"
                   >
 
                     {isPlaying ? (
                       <>
-                        <VolumeX className="w-4 h-4" />
+                        <VolumeX className="w-3.5 h-3.5" />
                         <span>{t("stop")}</span>
                       </>
                     ) : (
                       <>
-                        <Volume2 className="w-4 h-4" />
+                        <Volume2 className="w-3.5 h-3.5" />
                         <span>{t("listen")}</span>
                       </>
                     )}
@@ -259,13 +263,15 @@ export default function FeedbackSection({
 
                 </div>
 
-                <p className="text-base font-medium break-words">
+                <p className={`${compact ? "text-sm sm:text-base" : "text-base"} font-medium break-words`}>
                   {correctAnswer}
                 </p>
 
-                <p className="text-base text-muted-foreground mt-1.5 sm:mt-2">
-                  {t("listen_pronunciation")}
-                </p>
+                {!compact && (
+                  <p className="text-base text-muted-foreground mt-1.5 sm:mt-2">
+                    {t("listen_pronunciation")}
+                  </p>
+                )}
 
               </div>
 
@@ -273,27 +279,29 @@ export default function FeedbackSection({
 
           </div>
 
-          <div className="bg-card p-3 sm:p-4 rounded-lg">
+          {!compact && (
+            <div className="bg-card p-3 sm:p-4 rounded-lg">
 
-            <div className="flex items-start gap-2">
+              <div className="flex items-start gap-2">
 
-              <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-accent mt-0.5 flex-shrink-0" />
+                <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-accent mt-0.5 flex-shrink-0" />
 
-              <p className="text-base font-medium italic">
-                {encouragementText}
-              </p>
+                <p className="text-base font-medium italic">
+                  {encouragementText}
+                </p>
+
+              </div>
 
             </div>
+          )}
 
-          </div>
-
-          <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 pt-2">
+          <div className={`flex flex-col sm:flex-row gap-2 sm:gap-3 ${compact ? "pt-1" : "pt-2"}`}>
             {!isLastQuestion ? (
               <>
                 <Button
                   onClick={onNext}
-                  size="lg"
-                  className="w-full sm:flex-1 rounded-xl px-5 py-6 text-base"
+                  size={compact ? "default" : "lg"}
+                  className={`w-full sm:flex-1 rounded-xl ${compact ? "h-10 text-sm sm:text-base font-semibold" : "px-5 py-6 text-base"}`}
                   data-testid="button-next-question"
                 >
                   {t("next_question")}
@@ -302,8 +310,8 @@ export default function FeedbackSection({
                 <Button
                   onClick={onEndTest}
                   variant="outline"
-                  size="lg"
-                  className="w-full sm:flex-1 rounded-xl px-5 py-6 text-base"
+                  size={compact ? "default" : "lg"}
+                  className={`w-full sm:flex-1 rounded-xl ${compact ? "h-10 text-sm sm:text-base" : "px-5 py-6 text-base"}`}
                   data-testid="button-end-test"
                 >
                   {t("end_test")}
@@ -312,8 +320,8 @@ export default function FeedbackSection({
             ) : (
               <Button
                 onClick={onEndTest}
-                size="lg"
-                className="w-full rounded-xl px-5 py-6 text-base"
+                size={compact ? "default" : "lg"}
+                className={`w-full rounded-xl ${compact ? "h-10 text-sm sm:text-base font-semibold" : "px-5 py-6 text-base"}`}
                 data-testid="button-end-test"
               >
                 {t("end_test")}
