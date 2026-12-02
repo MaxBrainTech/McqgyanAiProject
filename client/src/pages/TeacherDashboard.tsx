@@ -79,19 +79,26 @@ import {
 import { generateQuizPdf } from "@/lib/pdfGenerator";
 import { getLocalizedText, getSubjectLabel } from "@/lib/quizText";
 import { useTranslation } from "react-i18next";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  findCurriculumSubject,
+  getChapterTopics,
+  getSubjectTextbook,
+  type CurriculumSelection,
+} from "@shared/curriculum";
 
 const testSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
   subject: z.string().min(1, "Subject is required"),
   language: z.enum(["english", "hindi"]),
-  classLevel: z.number().min(6).max(12),
-  difficulty: z.enum(["easy", "medium", "hard"]),
+  classLevel: z.number().min(6).max(10),
+  difficulty: z.enum(["easy", "medium", "hard", "custom"]),
   durationMinutes: z.coerce
     .number()
     .refine((value) => [10, 15, 30, 60].includes(value), {
       message: "Select a valid duration",
     }),
-  topic1: z.string().min(3, "Topic 1 is required (minimum 3 characters)"),
+  topic1: z.string().optional(),
   topic2: z.string().optional(),
   topic3: z.string().optional(),
   topic4: z.string().optional(),
@@ -104,20 +111,21 @@ const testSchema = z.object({
 type TestForm = z.infer<typeof testSchema>;
 
 const SUBJECTS = [
-  { value: "Physics", label: "Physics" },
-  { value: "Chemistry", label: "Chemistry" },
-  { value: "Biology", label: "Biology" },
+  // [COMMENTED: Only Student Plan subjects (CBSE 6-10) active]
+  // { value: "Physics", label: "Physics" },
+  // { value: "Chemistry", label: "Chemistry" },
+  // { value: "Biology", label: "Biology" },
   { value: "Mathematics", label: "Mathematics" },
   { value: "Science", label: "Science" },
-  { value: "Social_Studies", label: "Social_Studies" },
-  { value: "General", label: "General Science" },
+  { value: "Social_Studies", label: "Social Science" },
+  // { value: "General", label: "General Science" },
   { value: "English", label: "English" },
   { value: "Hindi", label: "Hindi" },
-  { value: "Marathi", label: "Marathi" },
-  { value: "Kannada", label: "Kannada" },
-  { value: "Sanskrit", label: "Sanskrit" },
-  { value: "French", label: "French" },
-  { value: "German", label: "German" },
+  // { value: "Marathi", label: "Marathi" },
+  // { value: "Kannada", label: "Kannada" },
+  // { value: "Sanskrit", label: "Sanskrit" },
+  // { value: "French", label: "French" },
+  // { value: "German", label: "German" },
   { value: "Spanish", label: "Spanish" },
 ];
 
@@ -355,25 +363,50 @@ export default function TeacherDashboard() {
     control: form.control,
   });
 
+  const [selectedTopicsByChapter, setSelectedTopicsByChapter] = useState<
+    Record<number, string[]>
+  >({});
+  const [expandedChapters, setExpandedChapters] = useState<number[]>([]);
+  const [chapterSearch, setChapterSearch] = useState("");
+  const [customEasyPct, setCustomEasyPct] = useState<number>(30);
+  const [customMediumPct, setCustomMediumPct] = useState<number>(40);
+  const [customHardPct, setCustomHardPct] = useState<number>(30);
+
   const previewTitle =
     formPreview?.title?.trim() || t("teacherDashboard.testTitle");
   const previewSubject = formPreview?.subject
     ? t(`subjects.${formPreview.subject.toLowerCase()}`, formPreview.subject)
     : t("teacherDashboard.subject");
   const previewClassLevel = formPreview?.classLevel ?? 9;
-  const previewDifficulty = formPreview?.difficulty
-    ? t(`difficulty.${formPreview.difficulty}`)
-    : t("teacherDashboard.difficulty");
+  const previewDifficulty =
+    formPreview?.difficulty === "custom"
+      ? `Custom (${customEasyPct}%E/${customMediumPct}%M/${customHardPct}%H)`
+      : formPreview?.difficulty
+        ? t(`difficulty.${formPreview.difficulty}`)
+        : t("teacherDashboard.difficulty");
   const previewDuration = formPreview?.durationMinutes ?? 30;
   const previewQuestions = formPreview?.numQuestions ?? 10;
-  const previewTopics = [
-    formPreview?.topic1,
-    formPreview?.topic2,
-    formPreview?.topic3,
-    formPreview?.topic4,
-  ]
-    .map((topic) => topic?.trim())
-    .filter((topic): topic is string => Boolean(topic));
+
+  const curriculumSubject = useMemo(
+    () => findCurriculumSubject(previewClassLevel, formPreview?.subject),
+    [previewClassLevel, formPreview?.subject],
+  );
+
+  const selectedCurriculumTopics = useMemo(() => {
+    if (!curriculumSubject) return [];
+    return curriculumSubject.chapters.flatMap((ch) => {
+      const picked = selectedTopicsByChapter[ch.chapter_no] ?? [];
+      return picked.length > 0 ? picked : [];
+    });
+  }, [curriculumSubject, selectedTopicsByChapter]);
+
+  const previewTopics = selectedCurriculumTopics;
+
+  useEffect(() => {
+    setSelectedTopicsByChapter({});
+    setExpandedChapters([]);
+    setChapterSearch("");
+  }, [previewClassLevel, formPreview?.subject]);
 
   useEffect(() => {
     const uiLang =
@@ -581,21 +614,56 @@ export default function TeacherDashboard() {
 
   const generateMutation = useMutation({
     mutationFn: async (data: TestForm) => {
-      const topicList = [data.topic1, data.topic2, data.topic3, data.topic4]
+      if (data.difficulty === "custom") {
+        const totalPct =
+          Math.round(Number(customEasyPct) + Number(customMediumPct) + Number(customHardPct));
+        if (totalPct !== 100) {
+          throw new Error(
+            `Custom difficulty percentages must total 100% (currently ${totalPct}%).`,
+          );
+        }
+      }
+
+      if (!curriculumSubject) {
+        throw new Error("Please select a valid Class (6–10) and Subject.");
+      }
+
+      const selectedCoverage = curriculumSubject.chapters.flatMap((chapter) => {
+        const selectedTopics = selectedTopicsByChapter[chapter.chapter_no] ?? [];
+        return selectedTopics.length ? [{ chapter, selectedTopics }] : [];
+      });
+
+      if (selectedCoverage.length === 0) {
+        throw new Error("Please select at least one chapter or subtopic.");
+      }
+
+      const curriculumSelection: CurriculumSelection = {
+        board: "CBSE",
+        classLevel: data.classLevel,
+        subject: curriculumSubject.subject,
+        selectedChapters: selectedCoverage.map(({ chapter, selectedTopics }) => ({
+          chapterNumber: chapter.chapter_no,
+          chapterTitle: chapter.title,
+          chapterTopics: getChapterTopics(chapter),
+          selectedTopics,
+        })),
+      };
+
+      const optionalTopics = [data.topic1, data.topic2]
         .map((topic) => topic?.trim() || "")
         .filter((topic) => topic.length > 0);
 
-      const topicValidationMessage = await getTopicValidationMessage({
-        classLevel: data.classLevel,
-        subject: data.subject,
-        topics: topicList,
-      });
+      const topics = [
+        ...selectedCoverage.flatMap(({ selectedTopics }) => selectedTopics),
+        ...optionalTopics,
+      ].join(", ");
 
-      if (topicValidationMessage) {
-        throw new Error(topicValidationMessage);
-      }
-
-      const topics = topicList.join(", ");
+      /* [COMMENTED: Old manual topic1-topic4 validation]
+      const topicList = [data.topic1, data.topic2, data.topic3, data.topic4]
+        .map((topic) => topic?.trim() || "")
+        .filter((topic) => topic.length > 0);
+      const topicValidationMessage = await getTopicValidationMessage({ ... });
+      */
 
       const payload = {
         title: data.title,
@@ -603,8 +671,19 @@ export default function TeacherDashboard() {
         language: data.language,
         classLevel: data.classLevel,
         difficulty: data.difficulty,
+        ...(data.difficulty === "custom"
+          ? {
+              customDifficultyPercentages: {
+                easy: Number(customEasyPct),
+                medium: Number(customMediumPct),
+                hard: Number(customHardPct),
+              },
+            }
+          : {}),
         durationMinutes: data.durationMinutes,
         syllabus: topics,
+        optionalTopics,
+        curriculumSelection,
         numQuestions: data.numQuestions,
         testType: data.testType,
         gptModel: data.gptModel,
@@ -1255,7 +1334,8 @@ export default function TeacherDashboard() {
                                   </SelectTrigger>
                                 </FormControl>
                                 <SelectContent className="rounded-xl">
-                                  {[6, 7, 8, 9, 10, 11, 12].map((cls) => (
+                                  {/* [COMMENTED: Restricted to Class 6 to 10] {[6, 7, 8, 9, 10, 11, 12]} */}
+                                  {[6, 7, 8, 9, 10].map((cls) => (
                                     <SelectItem
                                       key={cls}
                                       value={cls.toString()}
@@ -1292,13 +1372,16 @@ export default function TeacherDashboard() {
                                 </FormControl>
                                 <SelectContent className="rounded-xl">
                                   <SelectItem value="easy">
-                                    {t("teacherDashboard.easy")}
+                                    {t("teacherDashboard.easy")} (80% E / 10% M / 10% H)
                                   </SelectItem>
                                   <SelectItem value="medium">
-                                    {t("teacherDashboard.medium")}
+                                    {t("teacherDashboard.medium")} (35% E / 50% M / 15% H)
                                   </SelectItem>
                                   <SelectItem value="hard">
-                                    {t("teacherDashboard.hard")}
+                                    {t("teacherDashboard.hard")} (35% E / 15% M / 50% H)
+                                  </SelectItem>
+                                  <SelectItem value="custom">
+                                    Custom (Set % Mix)
                                   </SelectItem>
                                 </SelectContent>
                               </Select>
@@ -1449,110 +1532,270 @@ export default function TeacherDashboard() {
                         /> */}
                       </div>
 
-                      {/* Syllabus & Topics */}
+                      {formPreview?.difficulty === "custom" && (
+                        <div className="space-y-3 p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold uppercase tracking-wider text-indigo-900 dark:text-indigo-200">
+                              Custom Difficulty Percentage Mix
+                            </span>
+                            <Badge
+                              variant={
+                                Math.round(customEasyPct + customMediumPct + customHardPct) === 100
+                                  ? "default"
+                                  : "destructive"
+                              }
+                            >
+                              Total: {Math.round(customEasyPct + customMediumPct + customHardPct)}%
+                            </Badge>
+                          </div>
+                          <div className="grid grid-cols-3 gap-3">
+                            <div>
+                              <label className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 block mb-1">
+                                Easy (%)
+                              </label>
+                              <Select
+                                value={customEasyPct.toString()}
+                                onValueChange={(value) => setCustomEasyPct(Number(value))}
+                              >
+                                <SelectTrigger className="rounded-xl bg-white dark:bg-slate-900">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent className="rounded-xl">
+                                  {[0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((pct) => (
+                                    <SelectItem key={`easy-${pct}`} value={pct.toString()}>
+                                      {pct}%
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <label className="text-xs font-semibold text-amber-700 dark:text-amber-300 block mb-1">
+                                Medium (%)
+                              </label>
+                              <Select
+                                value={customMediumPct.toString()}
+                                onValueChange={(value) => setCustomMediumPct(Number(value))}
+                              >
+                                <SelectTrigger className="rounded-xl bg-white dark:bg-slate-900">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent className="rounded-xl">
+                                  {[0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((pct) => (
+                                    <SelectItem key={`medium-${pct}`} value={pct.toString()}>
+                                      {pct}%
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <label className="text-xs font-semibold text-rose-700 dark:text-rose-300 block mb-1">
+                                Hard (%)
+                              </label>
+                              <Select
+                                value={customHardPct.toString()}
+                                onValueChange={(value) => setCustomHardPct(Number(value))}
+                              >
+                                <SelectTrigger className="rounded-xl bg-white dark:bg-slate-900">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent className="rounded-xl">
+                                  {[0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((pct) => (
+                                    <SelectItem key={`hard-${pct}`} value={pct.toString()}>
+                                      {pct}%
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Syllabus & Chapters/Subtopics (CBSE Class 6-10) */}
                       <div className="space-y-3 p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800">
-                        <div className="space-y-0.5">
-                          <FormLabel className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                            {t("teacherDashboard.syllabus")}
-                          </FormLabel>
-                          <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {t("teacherDashboard.syllabusDesc")}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="space-y-0.5">
+                            <FormLabel className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                              {t("teacherDashboard.syllabus")} — Chapters & Subtopics
+                            </FormLabel>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
+                              {curriculumSubject
+                                ? `NCERT Textbook: ${getSubjectTextbook(curriculumSubject)} (${selectedCurriculumTopics.length} topics selected)`
+                                : "Select Class (6–10) and Subject above to choose chapters & subtopics."}
+                            </p>
+                          </div>
+                          {curriculumSubject && (
+                            <Input
+                              value={chapterSearch}
+                              onChange={(e) => setChapterSearch(e.target.value)}
+                              placeholder="Search chapters or subtopics..."
+                              className="w-full sm:w-56 h-8 text-xs rounded-xl bg-white dark:bg-slate-900"
+                            />
+                          )}
+                        </div>
+
+                        {curriculumSubject ? (
+                          <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
+                            {curriculumSubject.chapters
+                              .filter((ch) => {
+                                const q = chapterSearch.trim().toLowerCase();
+                                if (!q) return true;
+                                const chTopics = getChapterTopics(ch);
+                                return (
+                                  ch.title.toLowerCase().includes(q) ||
+                                  chTopics.some((tp) => tp.toLowerCase().includes(q))
+                                );
+                              })
+                              .map((chapter) => {
+                                const chTopics = getChapterTopics(chapter);
+                                const selectedList =
+                                  selectedTopicsByChapter[chapter.chapter_no] ?? [];
+                                const allSelected =
+                                  chTopics.length > 0 &&
+                                  selectedList.length === chTopics.length;
+                                const isExpanded = expandedChapters.includes(
+                                  chapter.chapter_no,
+                                );
+
+                                return (
+                                  <div
+                                    key={chapter.chapter_no}
+                                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3"
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setExpandedChapters((prev) =>
+                                            prev.includes(chapter.chapter_no)
+                                              ? prev.filter((id) => id !== chapter.chapter_no)
+                                              : [...prev, chapter.chapter_no],
+                                          )
+                                        }
+                                        className="flex items-center gap-2 text-left flex-1 min-w-0"
+                                      >
+                                        {isExpanded ? (
+                                          <ChevronUp className="h-4 w-4 text-slate-500 shrink-0" />
+                                        ) : (
+                                          <ChevronDown className="h-4 w-4 text-slate-500 shrink-0" />
+                                        )}
+                                        <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                                          Ch {chapter.chapter_no}: {chapter.title}
+                                        </span>
+                                        {selectedList.length > 0 && (
+                                          <Badge variant="secondary" className="text-[10px]">
+                                            {selectedList.length}/{chTopics.length}
+                                          </Badge>
+                                        )}
+                                      </button>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-7 text-[11px] px-2"
+                                        onClick={() =>
+                                          setSelectedTopicsByChapter((prev) => ({
+                                            ...prev,
+                                            [chapter.chapter_no]: allSelected
+                                              ? []
+                                              : [...chTopics],
+                                          }))
+                                        }
+                                      >
+                                        {allSelected ? "Clear" : "Select All"}
+                                      </Button>
+                                    </div>
+
+                                    {isExpanded && (
+                                      <div className="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                        {chTopics.map((topicName) => {
+                                          const isChecked =
+                                            selectedList.includes(topicName);
+                                          return (
+                                            <label
+                                              key={topicName}
+                                              className="flex items-start gap-2 rounded-lg p-1.5 text-xs cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800"
+                                            >
+                                              <Checkbox
+                                                checked={isChecked}
+                                                onCheckedChange={() =>
+                                                  setSelectedTopicsByChapter((prev) => {
+                                                    const curr =
+                                                      prev[chapter.chapter_no] ?? [];
+                                                    const next = curr.includes(topicName)
+                                                      ? curr.filter((t) => t !== topicName)
+                                                      : [...curr, topicName];
+                                                    return {
+                                                      ...prev,
+                                                      [chapter.chapter_no]: next,
+                                                    };
+                                                  })
+                                                }
+                                                className="mt-0.5"
+                                              />
+                                              <span className="text-slate-700 dark:text-slate-300 leading-snug">
+                                                {topicName}
+                                              </span>
+                                            </label>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                          </div>
+                        ) : null}
+
+                        <div className="pt-2 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2">
+                          <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                            Extra Custom Topics (Optional)
                           </p>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <FormField
+                              control={form.control}
+                              name="topic1"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormControl>
+                                    <Input
+                                      className="rounded-xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                                      placeholder="Optional Topic 1 (e.g., Word Problems)"
+                                      {...field}
+                                      data-testid="input-topic-1"
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="topic2"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormControl>
+                                    <Input
+                                      className="rounded-xl border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900"
+                                      placeholder="Optional Topic 2 (e.g., Case Study)"
+                                      {...field}
+                                      data-testid="input-topic-2"
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
                         </div>
 
+                        {/* [COMMENTED: Old manual topic3-topic4 inputs]
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <FormField
-                            control={form.control}
-                            name="topic1"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                                  {t("teacherDashboard.topic1")}
-                                </FormLabel>
-                                <FormControl>
-                                  <Input
-                                    className="rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
-                                    placeholder={t(
-                                      "teacherDashboard.topicExample1",
-                                    )}
-                                    {...field}
-                                    data-testid="input-topic1"
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name="topic2"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                                  {t("teacherDashboard.topic2")}
-                                </FormLabel>
-                                <FormControl>
-                                  <Input
-                                    className="rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
-                                    placeholder={t(
-                                      "teacherDashboard.topicExample2",
-                                    )}
-                                    {...field}
-                                    data-testid="input-topic2"
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name="topic3"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                                  {t("teacherDashboard.topic3")}
-                                </FormLabel>
-                                <FormControl>
-                                  <Input
-                                    className="rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
-                                    placeholder={t(
-                                      "teacherDashboard.topicExample3",
-                                    )}
-                                    {...field}
-                                    data-testid="input-topic3"
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name="topic4"
-                            render={({ field }) => (
-                              <FormItem>
-                                <FormLabel className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-                                  {t("teacherDashboard.topic4")}
-                                </FormLabel>
-                                <FormControl>
-                                  <Input
-                                    className="rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
-                                    placeholder={t(
-                                      "teacherDashboard.topicExample4",
-                                    )}
-                                    {...field}
-                                    data-testid="input-topic4"
-                                  />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
+                          topic3, topic4
                         </div>
+                        */}
                       </div>
 
                       <FormField

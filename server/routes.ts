@@ -3267,6 +3267,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         gptModel,
         instructions,
         currentTopic,
+        curriculumSelection,
+        customDifficultyPercentages,
+        optionalTopics,
       } = req.body;
 
       // ✅ Normalize language (accept hi/hindi/en/english + keep other languages intact)
@@ -3280,34 +3283,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log("🔥 FINAL LANGUAGE:", normalizedLanguage);
 
-      // Parse multiple topics from comma-separated syllabus input
-      const topics = syllabus
-        .split(",")
-        .map((topic: string) => topic.trim())
-        .filter((topic: string) => topic.length > 0)
-        .slice(0, 4); // Limit to maximum 4 topics
+      let validatedCurriculumSelection: CurriculumSelection | null = null;
+      if (curriculumSelection !== undefined && curriculumSelection !== null) {
+        const validation = validateCurriculumSelection(curriculumSelection);
+        if (!validation.valid) {
+          return res.status(400).json({ error: validation.error });
+        }
+        validatedCurriculumSelection = validation.data;
+      }
+
+      // Compute exact Teacher difficulty percentages -> question counts
+      const totalQCount = Math.min(Math.max(Number(numQuestions) || 10, 1), 100);
+      const diffKey = (difficulty || "medium").toString().trim().toLowerCase();
+      let easyPct = 35;
+      let mediumPct = 50;
+      let hardPct = 15;
+
+      if (diffKey === "easy") {
+        easyPct = 80;
+        mediumPct = 10;
+        hardPct = 10;
+      } else if (diffKey === "medium") {
+        easyPct = 35;
+        mediumPct = 50;
+        hardPct = 15;
+      } else if (diffKey === "hard") {
+        easyPct = 35;
+        mediumPct = 15;
+        hardPct = 50;
+      } else if (diffKey === "custom") {
+        easyPct = Number(customDifficultyPercentages?.easy ?? 0);
+        mediumPct = Number(customDifficultyPercentages?.medium ?? 0);
+        hardPct = Number(customDifficultyPercentages?.hard ?? 0);
+        if (
+          !Number.isFinite(easyPct) ||
+          !Number.isFinite(mediumPct) ||
+          !Number.isFinite(hardPct) ||
+          easyPct < 0 ||
+          mediumPct < 0 ||
+          hardPct < 0 ||
+          easyPct % 10 !== 0 ||
+          mediumPct % 10 !== 0 ||
+          hardPct % 10 !== 0 ||
+          Math.round(easyPct + mediumPct + hardPct) !== 100
+        ) {
+          return res.status(400).json({
+            error:
+              "Custom difficulty percentages must be multiples of 10 (0–100) and total 100%.",
+          });
+        }
+      }
+
+      const easyCount = Math.round((totalQCount * easyPct) / 100);
+      const mediumCount = Math.round((totalQCount * mediumPct) / 100);
+      const hardCount = Math.max(0, totalQCount - easyCount - mediumCount);
+      const teacherDifficultyBreakdown = {
+        easy: easyCount,
+        medium: mediumCount,
+        hard: hardCount,
+      };
+
+      // Parse topics from curriculumSelection or comma-separated syllabus fallback
+      const topics: string[] = validatedCurriculumSelection
+        ? validatedCurriculumSelection.selectedChapters.flatMap((ch) => ch.selectedTopics)
+        : (syllabus || "")
+            .split(",")
+            .map((topic: string) => topic.trim())
+            .filter((topic: string) => topic.length > 0)
+            .slice(0, 4);
 
       if (topics.length === 0) {
         return res
           .status(400)
-          .json({ error: "At least one topic is required" });
+          .json({ error: "At least one chapter/topic is required" });
       }
 
-      const topicValidationError = getCustomTopicValidationError({
-        classLevel,
-        subject,
-        topics,
-      });
+      if (!validatedCurriculumSelection) {
+        const topicValidationError = getCustomTopicValidationError({
+          classLevel,
+          subject,
+          topics,
+        });
 
-      if (topicValidationError) {
-        return res.status(400).json({ error: topicValidationError });
+        if (topicValidationError) {
+          return res.status(400).json({ error: topicValidationError });
+        }
       }
 
+      const syllabusSummary = validatedCurriculumSelection
+        ? validatedCurriculumSelection.selectedChapters
+            .map((ch) => `${ch.chapterTitle}: ${ch.selectedTopics.join(", ")}`)
+            .join(" | ")
+        : syllabus;
+
       console.log(
-        `[CUSTOM TEST] Generating ${numQuestions} ${difficulty} questions for ${subject} - Topics: ${topics.join(", ")} using ${gptModel || "gpt-4o-mini"}`,
-      );
-      console.log(
-        `[CUSTOM TEST] Distribution: ${topics.length} topic(s), ~${Math.ceil(numQuestions / topics.length)} questions per topic`,
+        `[CUSTOM TEST] Generating ${totalQCount} ${difficulty} questions (${easyPct}%E/${mediumPct}%M/${hardPct}%H) for ${subject} using ${getModelForDifficulty(difficulty, gptModel)}`,
       );
 
       const shareCode = Math.random()
@@ -3322,8 +3392,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         classLevel,
         difficulty,
         durationMinutes: Number(durationMinutes) || 30,
-        syllabus, // Store original comma-separated input
-        numQuestions,
+        syllabus: syllabusSummary,
+        numQuestions: totalQCount,
         language,
         testType: testType || "mcq",
         gptModel: getModelForDifficulty(difficulty, gptModel),
@@ -3334,7 +3404,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(
         `[CUSTOM TEST] Created test ${test.id} with share code: ${test.shareCode}`,
       );
-      const teacherGenStartTime = Date.now();
 
       // Load past questions from previous tests for these topics to prevent repeats
       const pastTopicQuestions = await getPastQuestionsForTopics(
@@ -3344,6 +3413,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
         test.id,
         30,
       );
+
+      const extraTopicNotes = Array.isArray(optionalTopics)
+        ? optionalTopics
+            .map((item: unknown) => (typeof item === "string" ? item.trim() : ""))
+            .filter(Boolean)
+        : [];
+      const combinedSupplementaryNotes = [
+        extraTopicNotes.length > 0
+          ? `Additional Focus Topics (Optional): ${extraTopicNotes.join(", ")}`
+          : "",
+        instructions?.trim() || "",
+      ]
+        .filter(Boolean)
+        .join("\n") || null;
+
+      // Single-shot Student Plan generation logic (same master prompt + curriculumSelection + percentage mix)
+      const batchResult = await generateTestQuestionsBatch({
+        subject,
+        language: normalizedLanguage,
+        classLevel: Number(classLevel),
+        difficulty,
+        chapterTitle: syllabusSummary,
+        testLength: totalQCount,
+        gptModel: getModelForDifficulty(difficulty, gptModel),
+        testType: (testType || "mcq") as "mcq" | "open-ended" | "mixed",
+        difficultyBreakdown: teacherDifficultyBreakdown,
+        curriculumSelection: validatedCurriculumSelection,
+        supplementarySyllabusNotes: combinedSupplementaryNotes,
+        avoidDuplicateQuestions: pastTopicQuestions,
+        logSource: "teacher-custom",
+        testId: test.id,
+        shareCode: test.shareCode,
+      });
+
+      const generatedBatch = batchResult?.questions || [];
+      let savedCount = 0;
+
+      for (let i = 0; i < generatedBatch.length; i++) {
+        const q = generatedBatch[i];
+        const qType = q.questionType === "open-ended" ? "open-ended" : "mcq";
+        await storage.createCustomQuestion({
+          testId: test.id,
+          questionNumber: i + 1,
+          question: q.question,
+          questionType: qType,
+          options:
+            qType === "mcq" && Array.isArray(q.options) && q.options.length > 0
+              ? JSON.stringify(q.options)
+              : null,
+          correctOption: qType === "mcq" ? q.correctOption : null,
+          correctAnswer: q.correctAnswer || q.correctOption || "",
+          explanation: q.explanation || "",
+        });
+        savedCount++;
+      }
+
+      console.log(
+        `[CUSTOM TEST] Generated & saved ${savedCount}/${totalQCount} questions in ${batchResult.generationTimeMs}ms using ${batchResult.modelUsed}`,
+      );
+
+      // Update test status to published
+      await storage.updateCustomTest(test.id, { status: "published" });
+
+      return res.json({ test, questionsGenerated: savedCount });
+
+      /* [COMMENTED OUT: Old slow question-by-question loop]
+      const teacherGenStartTime = Date.now();
 
       // Generate questions using AI
       const questions = [];
@@ -3615,6 +3751,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.updateCustomTest(test.id, { status: "published" });
 
       res.json({ test, questionsGenerated: questions.length });
+      */
     } catch (error: any) {
       console.error("🔥 FULL ERROR:", error);
 

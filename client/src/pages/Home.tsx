@@ -2077,7 +2077,7 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {[
                 {
                   label: t("difficulty_easy"),
@@ -2096,6 +2096,12 @@ export default function Home() {
                   value: "hard",
                   light: "from-red-400 to-red-200",
                   dark: "from-red-700 to-red-500",
+                },
+                {
+                  label: t("difficulty_mixed", { defaultValue: "Mixed" }),
+                  value: "mixed",
+                  light: "from-purple-500 to-indigo-400",
+                  dark: "from-purple-700 to-indigo-600",
                 },
               ].map((item) => (
                 <div
