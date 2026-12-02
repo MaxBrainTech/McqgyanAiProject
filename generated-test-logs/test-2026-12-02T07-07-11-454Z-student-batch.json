@@ -1,0 +1,180 @@
+{
+  "generatedAtIST": "2 Dec 2026, 12:37:11 pm",
+  "source": "student-batch",
+  "testId": null,
+  "shareCode": null,
+  "subject": "Mathematics",
+  "classLevel": 8,
+  "difficulty": "medium",
+  "language": "english",
+  "questionCount": 10,
+  "modelRequested": "gpt-6.1-terra",
+  "modelUsed": "gpt-6.1-terra",
+  "generationTimeMs": 18685,
+  "generationTimeSeconds": "18.68s",
+  "tokenUsage": {
+    "promptTokens": 203,
+    "completionTokens": 1315,
+    "totalTokens": 1518
+  },
+  "input": {
+    "systemPrompt": "You write accurate, age-appropriate multiple-choice practice questions for Indian school students. Generate questions strictly aligned with CBSE Class 8 NCERT syllabus for \"Mathematics\" — \"Number System\". Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Match the requested difficulty and create exactly the requested number of questions.",
+    "userPayload": {
+      "board": "CBSE",
+      "class": 8,
+      "subject": "Mathematics",
+      "topic": "Number System",
+      "supplementarySyllabusNotes": "sohil, faizan, aakash",
+      "difficulty": "medium",
+      "questionCount": 10,
+      "requiredJsonShape": {
+        "questions": [
+          {
+            "question": "Question text",
+            "options": [
+              "Option A",
+              "Option B",
+              "Option C",
+              "Option D"
+            ],
+            "answerIndex": 0,
+            "explanation": "Brief explanation"
+          }
+        ]
+      }
+    }
+  },
+  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"What is (-3/4) + (5/6)?\",\n      \"options\": [\"-1/12\", \"1/12\", \"1/6\", \"7/12\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"Using denominator 12, (-9/12) + (10/12) = 1/12.\"\n    },\n    {\n      \"question\": \"What is the multiplicative inverse of -7/9?\",\n      \"options\": [\"7/9\", \"-7/9\", \"-9/7\", \"9/7\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"The product of a number and its multiplicative inverse is 1. Here, (-7/9) × (-9/7) = 1.\"\n    },\n    {\n      \"question\": \"What is (3/5) ÷ (-9/10)?\",\n      \"options\": [\"2/3\", \"-3/2\", \"3/2\", \"-2/3\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"Multiply by the reciprocal: (3/5) × (-10/9) = -2/3.\"\n    },\n    {\n      \"question\": \"Which rational number lies between -2/3 and -1/2?\",\n      \"options\": [\"-7/12\", \"-3/4\", \"-1/3\", \"-5/6\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"-2/3 = -8/12 and -1/2 = -6/12, so -7/12 lies between them.\"\n    },\n    {\n      \"question\": \"Evaluate (-3/7) × (14/5) + (-3/7) × (21/5).\",\n      \"options\": [\"-2\", \"-3\", \"-15\", \"-7\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"By the distributive property, the expression is (-3/7) × (35/5) = -3.\"\n    },\n    {\n      \"question\": \"If x + (-5/8) = 3/4, what is x?\",\n      \"options\": [\"-1/8\", \"1/8\", \"-11/8\", \"11/8\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"Add 5/8 to both sides: x = 6/8 + 5/8 = 11/8.\"\n    },\n    {\n      \"question\": \"Which of these rational numbers is the greatest?\",\n      \"options\": [\"-5/6\", \"-7/9\", \"-3/4\", \"-4/5\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"All are negative, and -3/4 is closest to zero.\"\n    },\n    {\n      \"question\": \"What is the additive inverse of (2/3) - (5/4)?\",\n      \"options\": [\"7/12\", \"-7/12\", \"11/12\", \"-11/12\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"(2/3) - (5/4) = -7/12. Its additive inverse is 7/12.\"\n    },\n    {\n      \"question\": \"Which rational number has no multiplicative inverse?\",\n      \"options\": [\"-1\", \"1/2\", \"0\", \"1\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Zero has no multiplicative inverse because zero multiplied by any number is zero, not 1.\"\n    },\n    {\n      \"question\": \"A rope is 7/8 m long. If 1/3 m is cut off, how much rope remains?\",\n      \"options\": [\"11/24 m\", \"13/24 m\", \"5/12 m\", \"17/24 m\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"The remaining length is 7/8 - 1/3 = 21/24 - 8/24 = 13/24 m.\"\n    }\n  ]\n}",
+  "parsedResult": [
+    {
+      "question": "What is (-3/4) + (5/6)?",
+      "explanation": "Using denominator 12, (-9/12) + (10/12) = 1/12.",
+      "options": [
+        "A. -1/12",
+        "B. 1/12",
+        "C. 1/6",
+        "D. 7/12"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "1/12",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the multiplicative inverse of -7/9?",
+      "explanation": "The product of a number and its multiplicative inverse is 1. Here, (-7/9) × (-9/7) = 1.",
+      "options": [
+        "A. 7/9",
+        "B. -7/9",
+        "C. -9/7",
+        "D. 9/7"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "-9/7",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is (3/5) ÷ (-9/10)?",
+      "explanation": "Multiply by the reciprocal: (3/5) × (-10/9) = -2/3.",
+      "options": [
+        "A. 2/3",
+        "B. -3/2",
+        "C. 3/2",
+        "D. -2/3"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "-2/3",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which rational number lies between -2/3 and -1/2?",
+      "explanation": "-2/3 = -8/12 and -1/2 = -6/12, so -7/12 lies between them.",
+      "options": [
+        "A. -7/12",
+        "B. -3/4",
+        "C. -1/3",
+        "D. -5/6"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "-7/12",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Evaluate (-3/7) × (14/5) + (-3/7) × (21/5).",
+      "explanation": "By the distributive property, the expression is (-3/7) × (35/5) = -3.",
+      "options": [
+        "A. -2",
+        "B. -3",
+        "C. -15",
+        "D. -7"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "-3",
+      "questionType": "mcq"
+    },
+    {
+      "question": "If x + (-5/8) = 3/4, what is x?",
+      "explanation": "Add 5/8 to both sides: x = 6/8 + 5/8 = 11/8.",
+      "options": [
+        "A. -1/8",
+        "B. 1/8",
+        "C. -11/8",
+        "D. 11/8"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "11/8",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which of these rational numbers is the greatest?",
+      "explanation": "All are negative, and -3/4 is closest to zero.",
+      "options": [
+        "A. -5/6",
+        "B. -7/9",
+        "C. -3/4",
+        "D. -4/5"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "-3/4",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the additive inverse of (2/3) - (5/4)?",
+      "explanation": "(2/3) - (5/4) = -7/12. Its additive inverse is 7/12.",
+      "options": [
+        "A. 7/12",
+        "B. -7/12",
+        "C. 11/12",
+        "D. -11/12"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "7/12",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which rational number has no multiplicative inverse?",
+      "explanation": "Zero has no multiplicative inverse because zero multiplied by any number is zero, not 1.",
+      "options": [
+        "A. -1",
+        "B. 1/2",
+        "C. 0",
+        "D. 1"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "0",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A rope is 7/8 m long. If 1/3 m is cut off, how much rope remains?",
+      "explanation": "The remaining length is 7/8 - 1/3 = 21/24 - 8/24 = 13/24 m.",
+      "options": [
+        "A. 11/24 m",
+        "B. 13/24 m",
+        "C. 5/12 m",
+        "D. 17/24 m"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "13/24 m",
+      "questionType": "mcq"
+    }
+  ]
+}
