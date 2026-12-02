@@ -536,13 +536,14 @@ function TestPageInner({
       const pointsEarned = isCorrect ? 10 : 0;
       const newScore = totalScore + pointsEarned;
       const newCorrect = correctAnswers + (isCorrect ? 1 : 0);
+      const targetQuestionNumber = currentQuestionIndex + 1;
 
       setTotalScore(newScore);
       setCorrectAnswers(newCorrect);
       setQuestionReview((prev) => [
-        ...prev,
+        ...prev.filter((item) => item.questionNumber !== targetQuestionNumber),
         {
-          questionNumber: currentQuestionIndex + 1,
+          questionNumber: targetQuestionNumber,
           question: currentQ.question,
           options: [...(currentQ.options || [])],
           userAnswer: submittedAnswer,
@@ -573,6 +574,40 @@ function TestPageInner({
     }
   };
 
+  const handleSelectQuestion = (targetIndex: number) => {
+    if (targetIndex < 0 || targetIndex >= customQuestions.length) return;
+    const targetQuestion = customQuestions[targetIndex];
+    if (!targetQuestion) return;
+
+    const targetNumber = targetIndex + 1;
+    setCurrentQuestionIndex(targetIndex);
+    setCurrentQuestion(targetQuestion.question);
+    setQuestionType(normalizeQuestionType(targetQuestion.questionType, targetQuestion.options));
+    setQuestionOptions(targetQuestion.options || []);
+    setQuestionNumber(targetNumber);
+
+    const existingReview = questionReview.find(
+      (item) => item.questionNumber === targetNumber,
+    );
+    if (existingReview) {
+      setFeedbackData({
+        isCorrect: Boolean(existingReview.isCorrect),
+        feedback: existingReview.explanation || "",
+        correctAnswer: existingReview.correctAnswer || "",
+        score: existingReview.isCorrect ? 10 : 0,
+        totalScore,
+        correctAnswers,
+        encouragement: existingReview.isCorrect
+          ? t("excellent_work")
+          : t("keep_learning"),
+      });
+      setShowFeedback(true);
+    } else {
+      setFeedbackData(null);
+      setShowFeedback(false);
+    }
+  };
+
   const handleNext = () => {
     setShowFeedback(false);
     if (questionNumber < totalQuestions) {
@@ -580,12 +615,7 @@ function TestPageInner({
         // Load next pre-generated question instantly with ZERO API delay
         const nextIndex = currentQuestionIndex + 1;
         if (nextIndex < customQuestions.length) {
-          const nextQuestion = customQuestions[nextIndex];
-          setCurrentQuestionIndex(nextIndex);
-          setCurrentQuestion(nextQuestion.question);
-          setQuestionType(normalizeQuestionType(nextQuestion.questionType, nextQuestion.options));
-          setQuestionOptions(nextQuestion.options || []);
-          setQuestionNumber(nextIndex + 1);
+          handleSelectQuestion(nextIndex);
         }
       } else {
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -727,91 +757,210 @@ function TestPageInner({
     "Student";
   const timerClassLabel = config.class ?? config.classLevel ?? "—";
 
+  const answeredQuestionNumbers = new Set(
+    questionReview.map((item) => Number(item.questionNumber)),
+  );
+  const canJumpQuestions = customQuestions.length > 0;
+  const progressPercent = totalQuestions > 0
+    ? Math.min(100, Math.round((questionNumber / totalQuestions) * 100))
+    : 0;
+
   return (
-    <div className="min-h-screen bg-background">
-      {endTime && (
-        <TestTimerBar
-          endTime={endTime}
-          shareCode={timerBadgeLabel}
-          studentName={timerStudentName}
-          classLabel={timerClassLabel}
-          durationMinutes={durationMinutes}
-          onExpire={() => {
-            if (!showSummary) {
-              toast({
-                title: "Time's Up!",
-                description: "Your test time has ended and your attempt has been submitted.",
-              });
-              setShowSummary(true);
-            }
-          }}
-        />
-      )}
-      <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-6 md:py-8 max-w-4xl">
-        <div className="space-y-4 sm:space-y-6">
-          <div className="flex items-center justify-between flex-wrap gap-3 sm:gap-4">
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold capitalize">
-                {getSubjectTestTitle(
-                  config.mode === "science"
-                    ? config.scienceCategory
-                    : (config.subjectLanguage ?? config.language),
-                  t,
-                )}
-              </h1>
-              <p className="text-base text-muted-foreground">
-                {t("class")} {config.class} • {t(config.difficulty)}
-              </p>
+    <div className="min-h-[calc(100vh-72px)] bg-background">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 lg:py-4">
+        <div className="flex flex-col lg:flex-row items-start gap-4 lg:gap-5">
+          {/* LEFT COLUMN: Header, Progress & Question Card */}
+          <div className="w-full lg:flex-1 min-w-0 space-y-3">
+            {/* Compact Header + Progress Bar */}
+            <div className="rounded-2xl border bg-card px-4 py-3 shadow-sm space-y-2.5">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div className="min-w-0">
+                  <h1 className="text-lg sm:text-xl font-bold capitalize truncate">
+                    {getSubjectTestTitle(
+                      config.mode === "science"
+                        ? config.scienceCategory
+                        : (config.subjectLanguage ?? config.language),
+                      t,
+                    )}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    {t("class")} {config.class} • {t(config.difficulty)}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3 shrink-0">
+                  <div className="text-right hidden sm:block">
+                    <div className="text-xs text-muted-foreground">
+                      {t("progress")}: <span className="font-semibold text-foreground">{questionNumber}/{totalQuestions}</span>
+                    </div>
+                    <div className="text-xs font-semibold text-primary">
+                      {t("score")}: {totalScore} {t("points")}
+                    </div>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (questionReview.length > 0) {
+                        setShowEndTestConfirm(true);
+                      } else {
+                        void handleExitTest();
+                      }
+                    }}
+                    data-testid="button-exit"
+                    className="h-9 rounded-xl px-3.5 text-sm font-medium"
+                  >
+                    {questionReview.length > 0 ? t("end_test") : t("exit_test")}
+                  </Button>
+                </div>
+              </div>
+
+              <div className="h-2 w-full rounded-full bg-amber-400/90 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-primary transition-all duration-300"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
             </div>
-            <Button
-              variant="outline"
-              onClick={() => {
-                if (questionReview.length > 0) {
-                  setShowEndTestConfirm(true);
-                } else {
-                  void handleExitTest();
-                }
-              }}
-              data-testid="button-exit"
-              className="h-11 rounded-xl px-4 text-base"
-            >
-              {questionReview.length > 0 ? t("end_test") : t("exit_test")}
-            </Button>
+
+            {!showFeedback ? (
+              <QuestionCard
+                key={questionNumber}
+                compact
+                questionNumber={questionNumber}
+                totalQuestions={totalQuestions}
+                question={currentQuestion}
+                questionType={questionType}
+                options={questionOptions}
+                language={config.language || ""}
+                onSubmit={handleSubmitAnswer}
+                isSubmitting={isCustomStudentTest ? false : evaluateAnswerMutation.isPending}
+              />
+            ) : (
+              feedbackData && (
+                <FeedbackSection
+                  score={feedbackData.score}
+                  maxScore={10}
+                  feedback={feedbackData.feedback}
+                  correctAnswer={feedbackData.correctAnswer}
+                  isCorrect={feedbackData.isCorrect}
+                  encouragement={feedbackData.encouragement}
+                  language={config.language || ""}
+                  isLastQuestion={isLastQuestion}
+                  onNext={handleNext}
+                  onEndTest={handleEndTest}
+                />
+              )
+            )}
           </div>
 
-          <ProgressBar
-            current={questionNumber}
-            total={totalQuestions}
-            score={totalScore}
-          />
-
-          {!showFeedback ? (
-            <QuestionCard
-              questionNumber={questionNumber}
-              totalQuestions={totalQuestions}
-              question={currentQuestion}
-              questionType={questionType}
-              options={questionOptions}
-              language={config.language || ""}
-              onSubmit={handleSubmitAnswer}
-              isSubmitting={isCustomStudentTest ? false : evaluateAnswerMutation.isPending}
-            />
-          ) : (
-            feedbackData && (
-              <FeedbackSection
-                score={feedbackData.score}
-                maxScore={10}
-                feedback={feedbackData.feedback}
-                correctAnswer={feedbackData.correctAnswer}
-                isCorrect={feedbackData.isCorrect}
-                encouragement={feedbackData.encouragement}
-                language={config.language || ""}
-                isLastQuestion={isLastQuestion}
-                onNext={handleNext}
-                onEndTest={handleEndTest}
+          {/* RIGHT SIDEBAR: Timer on Top + Question Navigator Circles Below */}
+          <aside className="w-full lg:w-[340px] xl:w-[360px] shrink-0 space-y-3">
+            {endTime && (
+              <TestTimerBar
+                variant="sidebar"
+                endTime={endTime}
+                shareCode={timerBadgeLabel}
+                studentName={timerStudentName}
+                classLabel={timerClassLabel}
+                durationMinutes={durationMinutes}
+                onExpire={() => {
+                  if (!showSummary) {
+                    toast({
+                      title: "Time's Up!",
+                      description: "Your test time has ended and your attempt has been submitted.",
+                    });
+                    setShowSummary(true);
+                  }
+                }}
               />
-            )
-          )}
+            )}
+
+            {/* Question Navigator Box */}
+            <div className="rounded-2xl border bg-card p-4 shadow-sm space-y-3.5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-sm font-semibold text-foreground">
+                    Question Navigator
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Click any number to jump directly
+                  </p>
+                </div>
+                <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                  {answeredQuestionNumbers.size}/{totalQuestions} Done
+                </span>
+              </div>
+
+              <div
+                className={`grid gap-2 max-h-[260px] overflow-y-auto pr-1 ${
+                  totalQuestions > 25 ? "grid-cols-6" : "grid-cols-5"
+                }`}
+              >
+                {Array.from({ length: totalQuestions }, (_, idx) => {
+                  const num = idx + 1;
+                  const isAnswered = answeredQuestionNumbers.has(num);
+                  const isCurrent = questionNumber === num;
+                  const isClickable = canJumpQuestions || isAnswered || isCurrent;
+
+                  return (
+                    <button
+                      key={num}
+                      type="button"
+                      disabled={!isClickable}
+                      onClick={() => {
+                        if (canJumpQuestions) {
+                          handleSelectQuestion(idx);
+                        }
+                      }}
+                      data-testid={`nav-question-${num}`}
+                      title={`Question ${num}${isAnswered ? " (Answered)" : ""}`}
+                      className={`mx-auto flex h-10 w-10 items-center justify-center rounded-full border text-sm font-semibold transition-all ${
+                        isAnswered
+                          ? `bg-emerald-500 text-white border-emerald-600 shadow-sm hover:bg-emerald-600 ${
+                              isCurrent ? "ring-2 ring-offset-2 ring-primary" : ""
+                            }`
+                          : isCurrent
+                            ? "bg-primary text-primary-foreground border-primary ring-2 ring-primary/30 shadow-sm"
+                            : isClickable
+                              ? "bg-muted/40 text-foreground border-border hover:border-primary/60 hover:bg-primary/5"
+                              : "bg-muted/20 text-muted-foreground/50 border-border/50 cursor-not-allowed"
+                      }`}
+                    >
+                      {num}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Legend */}
+              <div className="flex items-center justify-between border-t pt-2.5 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                  Answered
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-primary" />
+                  Current
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full border border-border bg-muted/50" />
+                  Unanswered
+                </span>
+              </div>
+
+              {questionReview.length > 0 && (
+                <Button
+                  type="button"
+                  onClick={() => setShowEndTestConfirm(true)}
+                  className="w-full h-9 rounded-xl text-sm font-semibold"
+                  variant="secondary"
+                >
+                  Finish & View Result
+                </Button>
+              )}
+            </div>
+          </aside>
         </div>
       </div>
 

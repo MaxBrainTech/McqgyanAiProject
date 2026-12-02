@@ -7,6 +7,7 @@ interface TestTimerBarProps {
   studentName: string;
   classLabel: string | number;
   durationMinutes: number;
+  variant?: "banner" | "sidebar";
   onTick?: (remainingSeconds: number) => void;
   onExpire?: () => void;
 }
@@ -24,6 +25,7 @@ export default function TestTimerBar({
   studentName,
   classLabel,
   durationMinutes,
+  variant = "banner",
   onTick,
   onExpire,
 }: TestTimerBarProps) {
@@ -64,69 +66,70 @@ export default function TestTimerBar({
   }, [endTime, onTick, onExpire]);
 
   const timeWarning = remainingSeconds <= 60;
+  const isSidebar = variant === "sidebar";
 
   return (
-    <div className="sticky top-0 z-30">
-      <div className="max-w-5xl mx-auto px-4 py-3">
+    <div className={isSidebar ? "w-full" : "sticky top-0 z-30"}>
+      <div className={isSidebar ? "w-full" : "max-w-5xl mx-auto px-4 py-3"}>
 
         {/* OUTER GRADIENT BORDER */}
         <div className="
           rounded-2xl p-[1.5px]
           bg-gradient-to-r from-indigo-400 via-blue-500 to-cyan-400
-          shadow-[0_25px_60px_-20px_rgba(0,0,0,0.25)]
+          shadow-[0_18px_40px_-18px_rgba(0,0,0,0.22)]
         ">
 
           {/* INNER GLASS CARD */}
-          <div className="
-            rounded-2xl px-5 py-4
-            bg-white/85 dark:bg-zinc-900/85
+          <div className={`
+            rounded-2xl
+            bg-white/90 dark:bg-zinc-900/90
             backdrop-blur-xl
             border border-white/30
-            transition-transform duration-300 hover:scale-[1.01]
-          ">
+            ${isSidebar ? "px-4 py-3" : "px-5 py-4 transition-transform duration-300 hover:scale-[1.01]"}
+          `}>
 
             {/* TOP ROW */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
 
               {/* LEFT SIDE */}
-             <div className="flex items-center gap-4">
+             <div className={`flex items-center min-w-0 ${isSidebar ? "gap-2.5" : "gap-4"}`}>
 
             {/* Avatar */}
-            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-blue-600 text-white flex items-center justify-center font-semibold shadow-lg">
+            <div className={`${isSidebar ? "w-10 h-10 text-sm" : "w-12 h-12"} shrink-0 rounded-full bg-gradient-to-br from-indigo-500 to-blue-600 text-white flex items-center justify-center font-semibold shadow-lg`}>
               {(studentName || "S").trim().charAt(0).toUpperCase()}
             </div>
 
-            <div>
+            <div className="min-w-0">
 
               {/* CODE BADGE */}
-              <div className="flex items-center gap-2 mb-1 px-3 py-1 rounded-full bg-white/70 backdrop-blur border border-gray-200 shadow-sm w-fit">
+              <div className={`flex items-center gap-1.5 mb-0.5 rounded-full bg-white/70 dark:bg-zinc-800/70 backdrop-blur border border-gray-200 dark:border-zinc-700 shadow-sm w-fit max-w-full ${isSidebar ? "px-2 py-0.5" : "px-3 py-1 mb-1"}`}>
 
-                <Code2 className="w-3.5 h-3.5 text-indigo-500" />
+                <Code2 className="w-3 h-3 text-indigo-500 shrink-0" />
 
-                <span className="text-[11px] font-semibold text-indigo-600 tracking-widest">
+                <span className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 tracking-wider truncate">
                   {shareCode}
                 </span>
               </div>
 
               {/* NAME */}
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h2 className={`${isSidebar ? "text-sm" : "text-lg"} font-semibold text-gray-900 dark:text-white truncate`}>
                 {studentName}
               </h2>
 
               {/* CLASS + TIME */}
-              <div className="flex items-center gap-3 text-sm text-gray-500 mt-0.5">
+              <div className={`flex items-center gap-2 ${isSidebar ? "text-xs" : "text-sm gap-3"} text-gray-500 dark:text-zinc-400 mt-0.5`}>
 
                 {/* Class */}
-                <div className="flex items-center gap-1">
-                  <GraduationCap className="w-4 h-4 text-indigo-500" />
+                <div className="flex items-center gap-1 whitespace-nowrap">
+                  <GraduationCap className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
                   <span>Class {classLabel}</span>
                 </div>
 
                 <span className="opacity-40">•</span>
 
                 {/* Duration */}
-                <div className="flex items-center gap-1">
-                  <Clock3 className="w-4 h-4 text-indigo-500" />
+                <div className="flex items-center gap-1 whitespace-nowrap">
+                  <Clock3 className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
                   <span>{durationMinutes} mins</span>
                 </div>
 
@@ -135,11 +138,11 @@ export default function TestTimerBar({
           </div>
 
               {/* TIMER */}
-              <div className="flex flex-col items-end">
+              <div className="flex flex-col items-end shrink-0">
 
                 <div
-                  className={`relative px-5 py-2 rounded-xl font-mono text-2xl tracking-widest
-                  transition-all duration-300
+                  className={`relative rounded-xl font-mono tracking-widest transition-all duration-300
+                  ${isSidebar ? "px-3.5 py-1.5 text-lg" : "px-5 py-2 text-2xl"}
                   ${
                     timeWarning
                       ? "bg-red-600 text-white shadow-[0_0_20px_rgba(255,0,0,0.5)]"
@@ -155,14 +158,14 @@ export default function TestTimerBar({
                   </span>
                 </div>
 
-                <span className="text-[15px] mt-1 text-gray-400">
+                <span className={`${isSidebar ? "text-[11px]" : "text-[15px]"} mt-1 text-gray-400`}>
                   Time Remaining
                 </span>
               </div>
             </div>
 
             {/* PROGRESS BAR */}
-            <div className="mt-4 h-[4px] w-full bg-gray-200/50 rounded-full overflow-hidden">
+            <div className={`${isSidebar ? "mt-2.5" : "mt-4"} h-[4px] w-full bg-gray-200/50 rounded-full overflow-hidden`}>
               <div
                 className={`h-full rounded-full transition-all duration-1000 ease-linear
                 ${
@@ -179,7 +182,7 @@ export default function TestTimerBar({
 
         {/* WARNING TEXT */}
         {timeWarning && (
-          <p className="mt-2 text-center text-sm font-medium text-red-500">
+          <p className="mt-1.5 text-center text-xs font-medium text-red-500">
             Last 60 seconds — auto submit incoming
           </p>
         )}
