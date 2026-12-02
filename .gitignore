@@ -28,3 +28,5 @@ vite.config.ts.*
 
 # Old node modules
 node_modules-old/
+
+generated-test-logs/
