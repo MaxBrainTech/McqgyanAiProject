@@ -7,8 +7,11 @@ import {
   CircleAlert,
   Clock3,
   Lightbulb,
+  Plus,
   Search,
   ShieldCheck,
+  Sparkles,
+  X,
 } from "lucide-react";
 
 import {
@@ -17,6 +20,7 @@ import {
   getSubjectTextbook,
   type CurriculumSelection,
 } from "@shared/curriculum";
+import { getTopicValidationMessage } from "@/lib/topicValidation";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -62,6 +66,8 @@ export default function SmartMockTestSetup({
   const [chapterSearch, setChapterSearch] = useState("");
   const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">("medium");
   const [questionCount, setQuestionCount] = useState<10 | 20 | 50>(10);
+  const [customTopicInput, setCustomTopicInput] = useState("");
+  const [customTopics, setCustomTopics] = useState<string[]>([]);
   const [localError, setLocalError] = useState("");
 
   const selectedClass =
@@ -179,26 +185,90 @@ export default function SmartMockTestSetup({
     );
   }
 
-  function handleStartTest(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setLocalError("");
+  async function handleAddCustomTopic() {
+    const trimmed = customTopicInput.trim();
+    if (!trimmed) return;
 
-    if (!selectedCoverage.length) {
-      setLocalError("Select at least one chapter or topic to build your practice set.");
+    if (customTopics.length >= 6) {
+      setLocalError("You can add up to 6 custom topics per test.");
       return;
     }
 
-    const curriculumSelection: CurriculumSelection = {
-      board: "CBSE",
+    if (customTopics.some((t) => t.toLowerCase() === trimmed.toLowerCase())) {
+      setCustomTopicInput("");
+      return;
+    }
+
+    const validationError = await getTopicValidationMessage({
       classLevel: selectedClass.class,
       subject: selectedSubject.subject,
-      selectedChapters: selectedCoverage.map(({ chapter, selectedTopics }) => ({
-        chapterNumber: chapter.chapter_no,
-        chapterTitle: chapter.title,
-        chapterTopics: getChapterTopics(chapter),
-        selectedTopics,
-      })),
-    };
+      topics: [trimmed],
+    });
+    if (validationError) {
+      setLocalError(validationError);
+      return;
+    }
+
+    setCustomTopics((prev) => [...prev, trimmed]);
+    setCustomTopicInput("");
+    setLocalError("");
+  }
+
+  function handleRemoveCustomTopic(topicToRemove: string) {
+    setCustomTopics((prev) => prev.filter((t) => t !== topicToRemove));
+    setLocalError("");
+  }
+
+  async function handleStartTest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLocalError("");
+
+    const pendingTyped = customTopicInput.trim();
+    const finalCustomTopics = [...customTopics];
+    if (
+      pendingTyped &&
+      !finalCustomTopics.some((t) => t.toLowerCase() === pendingTyped.toLowerCase()) &&
+      finalCustomTopics.length < 6
+    ) {
+      finalCustomTopics.push(pendingTyped);
+    }
+
+    if (finalCustomTopics.length > 0) {
+      const validationError = await getTopicValidationMessage({
+        classLevel: selectedClass.class,
+        subject: selectedSubject.subject,
+        topics: finalCustomTopics,
+      });
+      if (validationError) {
+        setLocalError(validationError);
+        return;
+      }
+    }
+
+    if (!selectedCoverage.length && finalCustomTopics.length === 0) {
+      setLocalError(
+        "Select at least one pre-defined chapter/topic or enter a custom topic to build your practice set.",
+      );
+      return;
+    }
+
+    const curriculumSelection: CurriculumSelection | undefined =
+      selectedCoverage.length > 0
+        ? {
+            board: "CBSE",
+            classLevel: selectedClass.class,
+            subject: selectedSubject.subject,
+            selectedChapters: selectedCoverage.map(({ chapter, selectedTopics }) => ({
+              chapterNumber: chapter.chapter_no,
+              chapterTitle: chapter.title,
+              chapterTopics: getChapterTopics(chapter),
+              selectedTopics,
+            })),
+          }
+        : undefined;
+
+    const customTopicsText =
+      finalCustomTopics.length > 0 ? finalCustomTopics.join(", ") : undefined;
 
     // Navigate directly to /test so TestPage.tsx triggers the pulled backend /api/test/start
     navigate("/test", {
@@ -212,8 +282,15 @@ export default function SmartMockTestSetup({
           difficulty,
           testType: "mcq-only",
           testLength: questionCount,
-          chapter: selectedCoverage[0].chapter.chapter_no,
-          curriculumSelection,
+          chapter: selectedCoverage[0]?.chapter.chapter_no ?? 1,
+          ...(curriculumSelection ? { curriculumSelection } : {}),
+          ...(customTopicsText
+            ? {
+                topic: customTopicsText,
+                syllabus: customTopicsText,
+                supplementarySyllabusNotes: customTopicsText,
+              }
+            : {}),
         },
       },
     });
@@ -555,6 +632,80 @@ export default function SmartMockTestSetup({
 
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 Select a chapter to include all its topics, or open “Choose topics” to pick only the subheadings you want.
+              </p>
+            </div>
+
+            {/* Custom Topics (Optional) */}
+            <div className="space-y-3 rounded-2xl border border-purple-200/80 dark:border-purple-900/60 bg-purple-50/40 dark:bg-purple-950/20 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                    Custom Topics (Optional)
+                  </span>
+                </div>
+                {customTopics.length > 0 && (
+                  <Badge
+                    variant="secondary"
+                    className="bg-purple-100 text-purple-800 border border-purple-200 dark:bg-purple-900/40 dark:text-purple-200 dark:border-purple-800 text-xs font-semibold"
+                  >
+                    {customTopics.length} custom {customTopics.length === 1 ? "topic" : "topics"}
+                  </Badge>
+                )}
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Input
+                  type="text"
+                  value={customTopicInput}
+                  onChange={(e) => setCustomTopicInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleAddCustomTopic();
+                    }
+                  }}
+                  placeholder="Enter your own topic (e.g., Fractions, Newton's Laws, Photosynthesis)"
+                  data-testid="input-custom-topic"
+                  className="rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 flex-1"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleAddCustomTopic}
+                  disabled={!customTopicInput.trim() || customTopics.length >= 6}
+                  data-testid="button-add-custom-topic"
+                  className="rounded-xl border-purple-300 dark:border-purple-700 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/40 shrink-0 font-semibold"
+                >
+                  <Plus className="mr-1.5 h-4 w-4" />
+                  Add Topic
+                </Button>
+              </div>
+
+              {customTopics.length > 0 && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {customTopics.map((topic) => (
+                    <Badge
+                      key={topic}
+                      variant="secondary"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-white dark:bg-slate-900 border border-purple-200 dark:border-purple-800 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 shadow-2xs"
+                    >
+                      <span>{topic}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveCustomTopic(topic)}
+                        className="text-slate-400 hover:text-rose-600 transition-colors"
+                        aria-label={`Remove ${topic}`}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </Badge>
+                  ))}
+                </div>
+              )}
+
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Want to practice something specific? Add your own custom topics here — use them alone or alongside pre-defined chapters.
               </p>
             </div>
 

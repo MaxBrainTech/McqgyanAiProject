@@ -386,6 +386,11 @@ function TestPageInner({
           ...(config.curriculumSelection
             ? { curriculumSelection: config.curriculumSelection }
             : {}),
+          ...(config.topic ? { topic: config.topic } : {}),
+          ...(config.syllabus ? { syllabus: config.syllabus } : {}),
+          ...(config.supplementarySyllabusNotes
+            ? { supplementarySyllabusNotes: config.supplementarySyllabusNotes }
+            : {}),
         };
 
         console.log("FINAL PAYLOAD:", payload); // 🔥 debug
