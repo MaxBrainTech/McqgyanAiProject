@@ -78,7 +78,7 @@ export default function SmartMockTestSetup({
   const [expandedChapters, setExpandedChapters] = useState<number[]>([]);
   const [chapterSearch, setChapterSearch] = useState("");
   const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard" | "mixed">("medium");
-  const [questionCount, setQuestionCount] = useState<10 | 20 | 50>(10);
+  const [questionCount, setQuestionCount] = useState<10 | 20 | 30>(10);
   const [customTopicInput, setCustomTopicInput] = useState("");
   const [customTopics, setCustomTopics] = useState<string[]>([]);
   const [localError, setLocalError] = useState("");
@@ -814,7 +814,7 @@ export default function SmartMockTestSetup({
                   Number of questions
                 </span>
                 <div className="grid grid-cols-3 gap-2" role="group" aria-label="Choose number of questions">
-                  {([10, 20, 50] as const).map((count) => (
+                  {([10, 20, 30] as const).map((count) => (
                     <button
                       type="button"
                       key={count}
