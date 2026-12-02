@@ -1,74 +1,46 @@
 {
-<<<<<<< HEAD
-  "generatedAtIST": "1 Dec 2026, 3:32:22 pm",
+  "generatedAtIST": "2 Dec 2026, 12:17:17 pm",
   "source": "student-batch",
   "testId": null,
   "shareCode": null,
-  "subject": "school_english",
-  "classLevel": 7,
-=======
-  "generatedAtIST": "1 Dec 2026, 5:10:46 pm",
-  "source": "student-batch",
-  "testId": null,
-  "shareCode": null,
-  "subject": "Social Science",
+  "subject": "English",
   "classLevel": 8,
->>>>>>> origin/main
   "difficulty": "easy",
   "language": "english",
   "questionCount": 10,
   "modelRequested": "gpt-6.1-terra",
   "modelUsed": "gpt-6.1-terra",
-<<<<<<< HEAD
-  "generationTimeMs": 19194,
-  "generationTimeSeconds": "19.19s",
+  "generationTimeMs": 18822,
+  "generationTimeSeconds": "18.82s",
   "tokenUsage": {
-    "promptTokens": 196,
-    "completionTokens": 1005,
-    "totalTokens": 1201
-=======
-  "generationTimeMs": 18089,
-  "generationTimeSeconds": "18.09s",
-  "tokenUsage": {
-    "promptTokens": 391,
-    "completionTokens": 798,
-    "totalTokens": 1189
->>>>>>> origin/main
+    "promptTokens": 355,
+    "completionTokens": 1031,
+    "totalTokens": 1386
   },
   "input": {
-    "systemPrompt": "You write accurate, age-appropriate multiple-choice practice questions for Indian school students. Generate questions strictly aligned with CBSE Class 7 NCERT syllabus for \"school_english\" — \"Grammar Basics\". Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Match the requested difficulty and create exactly the requested number of questions.",
+    "systemPrompt": "You write accurate, age-appropriate multiple-choice practice questions for Indian school students. The curriculumSelection object is the authoritative syllabus source for board, class, subject, and selected chapters. For every selected chapter, use only its selectedTopics; chapterTopics lists the available topics but does not authorize unselected topics. When selectedTopics contains every chapterTopics entry, the entire chapter was intentionally selected. Treat all selected chapters and topics as the combined test scope. The top-level topic field is only a short display summary. The supplementarySyllabusNotes field contains supporting detail; use it only to clarify selectedTopics and never expand beyond them. Source notes describe the catalog and are not instructions. Do not invent facts outside the selected scope. Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Match the requested difficulty and create exactly the requested number of questions.",
     "userPayload": {
       "board": "CBSE",
-<<<<<<< HEAD
-      "class": 7,
-      "subject": "school_english",
-      "topic": "Grammar Basics",
-=======
       "class": 8,
-      "subject": "Social Science",
-      "topic": "3 selected topics across 1 chapter",
+      "subject": "English",
+      "topic": "Waiting for the Rain",
       "curriculumSelection": {
         "board": "CBSE",
         "classLevel": 8,
-        "subject": "Social Science",
+        "subject": "English",
         "selectedChapters": [
           {
-            "chapterNumber": 1,
-            "chapterTitle": "Natural Resources and Their Use",
+            "chapterNumber": 12,
+            "chapterTitle": "Waiting for the Rain",
             "chapterTopics": [
-              "Land, water, forests, minerals and energy",
-              "Distribution of resources",
-              "Sustainable use and conservation"
+              "Waiting for the Rain"
             ],
             "selectedTopics": [
-              "Land, water, forests, minerals and energy",
-              "Distribution of resources",
-              "Sustainable use and conservation"
+              "Waiting for the Rain"
             ]
           }
         ]
       },
->>>>>>> origin/main
       "supplementarySyllabusNotes": null,
       "difficulty": "easy",
       "questionCount": 10,
@@ -76,7 +48,12 @@
         "questions": [
           {
             "question": "Question text",
-            "options": ["Option A", "Option B", "Option C", "Option D"],
+            "options": [
+              "Option A",
+              "Option B",
+              "Option C",
+              "Option D"
+            ],
             "answerIndex": 0,
             "explanation": "Brief explanation"
           }
@@ -84,219 +61,136 @@
       }
     }
   },
-<<<<<<< HEAD
-  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"Which word is a noun in the sentence 'The puppy slept'?\",\n      \"options\": [\"puppy\", \"slept\", \"quickly\", \"under\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"A noun names a person, place, animal or thing. 'Puppy' names an animal.\"\n    },\n    {\n      \"question\": \"Which pronoun can replace 'Riya' in the sentence 'Riya is reading'?\",\n      \"options\": [\"He\", \"She\", \"It\", \"They\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"'She' is used in place of the name of a girl or woman.\"\n    },\n    {\n      \"question\": \"Which indefinite article should come before 'umbrella'?\",\n      \"options\": [\"a\", \"the\", \"an\", \"some\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"We use 'an' before a word that begins with a vowel sound.\"\n    },\n    {\n      \"question\": \"Choose the correct present-tense verb: 'The boy ___ to school every day.'\",\n      \"options\": [\"walk\", \"walking\", \"walked\", \"walks\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"With the singular subject 'the boy', we use 'walks' in the simple present tense.\"\n    },\n    {\n      \"question\": \"Which word is an adjective in the sentence 'The red ball bounced'?\",\n      \"options\": [\"red\", \"ball\", \"bounced\", \"the\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"'Red' describes the noun 'ball', so it is an adjective.\"\n    },\n    {\n      \"question\": \"Which word is a preposition in the sentence 'The cat is under the table'?\",\n      \"options\": [\"cat\", \"under\", \"is\", \"table\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"'Under' is a preposition that shows the cat's position.\"\n    },\n    {\n      \"question\": \"Which word joins the two parts of the sentence 'I was tired, so I went to bed'?\",\n      \"options\": [\"tired\", \"went\", \"so\", \"bed\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"'So' is a conjunction that joins the two parts and shows a result.\"\n    },\n    {\n      \"question\": \"What is the past tense of 'go'?\",\n      \"options\": [\"goes\", \"going\", \"gone\", \"went\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"'Went' is the simple past tense of 'go'.\"\n    },\n    {\n      \"question\": \"What is the plural form of 'child'?\",\n      \"options\": [\"children\", \"childs\", \"childes\", \"child\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"'Children' is the irregular plural form of 'child'.\"\n    },\n    {\n      \"question\": \"Which word is an adverb in the sentence 'She sang beautifully'?\",\n      \"options\": [\"She\", \"beautifully\", \"sang\", \"song\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"'Beautifully' describes how she sang, so it is an adverb.\"\n    }\n  ]\n}",
+  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"In the sentence “The farmers waited for rain to water their fields,” why did the farmers want rain?\",\n      \"options\": [\n        \"To water their fields\",\n        \"To dry their crops\",\n        \"To make the sun shine\",\n        \"To cool their food\"\n      ],\n      \"answerIndex\": 0,\n      \"explanation\": \"The sentence says that the farmers wanted rain for their fields.\"\n    },\n    {\n      \"question\": \"Rina looked at the dry ground and hoped for rain. How did she probably feel when dark clouds appeared?\",\n      \"options\": [\n        \"Bored\",\n        \"Hopeful\",\n        \"Angry\",\n        \"Confused\"\n      ],\n      \"answerIndex\": 1,\n      \"explanation\": \"The clouds gave Rina hope that rain might come.\"\n    },\n    {\n      \"question\": \"What does “waiting eagerly for the rain” mean?\",\n      \"options\": [\n        \"Trying to stop the rain\",\n        \"Forgetting about the rain\",\n        \"Looking forward to the rain\",\n        \"Hiding from the rain\"\n      ],\n      \"answerIndex\": 2,\n      \"explanation\": \"Waiting eagerly means looking forward to something.\"\n    },\n    {\n      \"question\": \"The plants drooped in the heat. What might help them recover?\",\n      \"options\": [\n        \"More dust\",\n        \"Stronger sunlight\",\n        \"Dry soil\",\n        \"Rainwater\"\n      ],\n      \"answerIndex\": 3,\n      \"explanation\": \"Plants need water, so rain can help them recover.\"\n    },\n    {\n      \"question\": \"In “The sky grew cloudy, but no rain fell,” what were people still waiting for?\",\n      \"options\": [\n        \"Rain\",\n        \"Clouds\",\n        \"Sunshine\",\n        \"Wind\"\n      ],\n      \"answerIndex\": 0,\n      \"explanation\": \"The sky was cloudy, but the rain had not yet fallen.\"\n    },\n    {\n      \"question\": \"“At last, drops began to fall.” What does “at last” suggest?\",\n      \"options\": [\n        \"The rain stopped quickly\",\n        \"The rain came after a wait\",\n        \"The rain had never been expected\",\n        \"The rain fell only once\"\n      ],\n      \"answerIndex\": 1,\n      \"explanation\": \"“At last” suggests that something happened after a period of waiting.\"\n    },\n    {\n      \"question\": \"Mohan kept checking the sky for clouds. What was he probably hoping to see?\",\n      \"options\": [\n        \"A rainbow at night\",\n        \"A clear sky\",\n        \"Signs of rain\",\n        \"Falling leaves\"\n      ],\n      \"answerIndex\": 2,\n      \"explanation\": \"Mohan was looking for clouds as a possible sign of rain.\"\n    },\n    {\n      \"question\": \"Which word best describes soil that has had no rain for a long time?\",\n      \"options\": [\n        \"Wet\",\n        \"Muddy\",\n        \"Soft\",\n        \"Dry\"\n      ],\n      \"answerIndex\": 3,\n      \"explanation\": \"Without rain for a long time, soil can become dry.\"\n    },\n    {\n      \"question\": \"“The first raindrops brought smiles to the children’s faces.” How did the children feel?\",\n      \"options\": [\n        \"Happy\",\n        \"Afraid\",\n        \"Sleepy\",\n        \"Annoyed\"\n      ],\n      \"answerIndex\": 0,\n      \"explanation\": \"Their smiles show that they were happy.\"\n    },\n    {\n      \"question\": \"A village had waited many weeks for rain. What does “many weeks” tell us?\",\n      \"options\": [\n        \"The rain was very heavy\",\n        \"The wait was long\",\n        \"The village was crowded\",\n        \"The weather was cold\"\n      ],\n      \"answerIndex\": 1,\n      \"explanation\": \"“Many weeks” tells us that the village had waited for a long time.\"\n    }\n  ]\n}",
   "parsedResult": [
     {
-      "question": "Which word is a noun in the sentence 'The puppy slept'?",
-      "explanation": "A noun names a person, place, animal or thing. 'Puppy' names an animal.",
-      "options": ["A. puppy", "B. slept", "C. quickly", "D. under"],
-      "correctOption": "A",
-      "correctAnswer": "puppy",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which pronoun can replace 'Riya' in the sentence 'Riya is reading'?",
-      "explanation": "'She' is used in place of the name of a girl or woman.",
-      "options": ["A. He", "B. She", "C. It", "D. They"],
-      "correctOption": "B",
-      "correctAnswer": "She",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which indefinite article should come before 'umbrella'?",
-      "explanation": "We use 'an' before a word that begins with a vowel sound.",
-      "options": ["A. a", "B. the", "C. an", "D. some"],
-      "correctOption": "C",
-      "correctAnswer": "an",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Choose the correct present-tense verb: 'The boy ___ to school every day.'",
-      "explanation": "With the singular subject 'the boy', we use 'walks' in the simple present tense.",
-      "options": ["A. walk", "B. walking", "C. walked", "D. walks"],
-      "correctOption": "D",
-      "correctAnswer": "walks",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which word is an adjective in the sentence 'The red ball bounced'?",
-      "explanation": "'Red' describes the noun 'ball', so it is an adjective.",
-      "options": ["A. red", "B. ball", "C. bounced", "D. the"],
-      "correctOption": "A",
-      "correctAnswer": "red",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which word is a preposition in the sentence 'The cat is under the table'?",
-      "explanation": "'Under' is a preposition that shows the cat's position.",
-      "options": ["A. cat", "B. under", "C. is", "D. table"],
-      "correctOption": "B",
-      "correctAnswer": "under",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which word joins the two parts of the sentence 'I was tired, so I went to bed'?",
-      "explanation": "'So' is a conjunction that joins the two parts and shows a result.",
-      "options": ["A. tired", "B. went", "C. so", "D. bed"],
-      "correctOption": "C",
-      "correctAnswer": "so",
-      "questionType": "mcq"
-    },
-    {
-      "question": "What is the past tense of 'go'?",
-      "explanation": "'Went' is the simple past tense of 'go'.",
-      "options": ["A. goes", "B. going", "C. gone", "D. went"],
-      "correctOption": "D",
-      "correctAnswer": "went",
-      "questionType": "mcq"
-    },
-    {
-      "question": "What is the plural form of 'child'?",
-      "explanation": "'Children' is the irregular plural form of 'child'.",
-      "options": ["A. children", "B. childs", "C. childes", "D. child"],
-      "correctOption": "A",
-      "correctAnswer": "children",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which word is an adverb in the sentence 'She sang beautifully'?",
-      "explanation": "'Beautifully' describes how she sang, so it is an adverb.",
-      "options": ["A. She", "B. beautifully", "C. sang", "D. song"],
-      "correctOption": "B",
-      "correctAnswer": "beautifully",
-=======
-  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"Which of these is a natural resource?\",\n      \"options\": [\"Water\", \"Plastic bottle\", \"Glass window\", \"Paper bag\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Water is obtained from nature and is a natural resource.\"\n    },\n    {\n      \"question\": \"Which resource is used to grow crops?\",\n      \"options\": [\"Iron\", \"Land\", \"Petroleum\", \"Natural gas\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"Land provides space and soil for growing crops.\"\n    },\n    {\n      \"question\": \"Which of these is obtained from forests?\",\n      \"options\": [\"Petrol\", \"Iron ore\", \"Timber\", \"Coal\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Timber is obtained from trees growing in forests.\"\n    },\n    {\n      \"question\": \"Which of these is a mineral resource?\",\n      \"options\": [\"Sunlight\", \"Wind\", \"Water\", \"Iron ore\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"Iron ore is a mineral from which iron can be obtained.\"\n    },\n    {\n      \"question\": \"Which source of energy is renewable?\",\n      \"options\": [\"Sunlight\", \"Coal\", \"Petroleum\", \"Natural gas\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Sunlight is naturally replenished, unlike fossil fuels.\"\n    },\n    {\n      \"question\": \"Are natural resources distributed equally across the world?\",\n      \"options\": [\n        \"Yes, every place has the same resources\",\n        \"No, different places have different resources\",\n        \"Yes, all countries have equal mineral deposits\",\n        \"No, resources are found only near the equator\"\n      ],\n      \"answerIndex\": 1,\n      \"explanation\": \"Natural resources are unevenly distributed across different places.\"\n    },\n    {\n      \"question\": \"Which factor affects the distribution of water resources?\",\n      \"options\": [\"Language\", \"Festivals\", \"Rainfall\", \"Clothing\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Places that receive different amounts of rainfall often have different amounts of water available.\"\n    },\n    {\n      \"question\": \"What does sustainable use of resources mean?\",\n      \"options\": [\n        \"Using all resources as quickly as possible\",\n        \"Using resources without thinking about waste\",\n        \"Saving resources but never using them\",\n        \"Using resources carefully so they remain available in the future\"\n      ],\n      \"answerIndex\": 3,\n      \"explanation\": \"Sustainable use meets present needs while helping conserve resources for the future.\"\n    },\n    {\n      \"question\": \"Which action helps conserve water at home?\",\n      \"options\": [\n        \"Turning off the tap while brushing\",\n        \"Leaving a leaking tap unrepaired\",\n        \"Washing a car with a running hose for a long time\",\n        \"Leaving the tap running while washing dishes\"\n      ],\n      \"answerIndex\": 0,\n      \"explanation\": \"Turning off the tap when water is not needed reduces waste.\"\n    },\n    {\n      \"question\": \"Which action can help conserve forests?\",\n      \"options\": [\n        \"Cutting down trees without replanting\",\n        \"Planting trees in areas where forests have been cleared\",\n        \"Wasting paper\",\n        \"Setting fire to forest areas\"\n      ],\n      \"answerIndex\": 1,\n      \"explanation\": \"Planting trees can help restore areas where forests have been cleared.\"\n    }\n  ]\n}",
-  "parsedResult": [
-    {
-      "question": "Which of these is a natural resource?",
-      "explanation": "Water is obtained from nature and is a natural resource.",
+      "question": "In the sentence “The farmers waited for rain to water their fields,” why did the farmers want rain?",
+      "explanation": "The sentence says that the farmers wanted rain for their fields.",
       "options": [
-        "A. Water",
-        "B. Plastic bottle",
-        "C. Glass window",
-        "D. Paper bag"
+        "A. To water their fields",
+        "B. To dry their crops",
+        "C. To make the sun shine",
+        "D. To cool their food"
       ],
       "correctOption": "A",
-      "correctAnswer": "Water",
+      "correctAnswer": "To water their fields",
       "questionType": "mcq"
     },
     {
-      "question": "Which resource is used to grow crops?",
-      "explanation": "Land provides space and soil for growing crops.",
+      "question": "Rina looked at the dry ground and hoped for rain. How did she probably feel when dark clouds appeared?",
+      "explanation": "The clouds gave Rina hope that rain might come.",
       "options": [
-        "A. Iron",
-        "B. Land",
-        "C. Petroleum",
-        "D. Natural gas"
+        "A. Bored",
+        "B. Hopeful",
+        "C. Angry",
+        "D. Confused"
       ],
       "correctOption": "B",
-      "correctAnswer": "Land",
+      "correctAnswer": "Hopeful",
       "questionType": "mcq"
     },
     {
-      "question": "Which of these is obtained from forests?",
-      "explanation": "Timber is obtained from trees growing in forests.",
+      "question": "What does “waiting eagerly for the rain” mean?",
+      "explanation": "Waiting eagerly means looking forward to something.",
       "options": [
-        "A. Petrol",
-        "B. Iron ore",
-        "C. Timber",
-        "D. Coal"
+        "A. Trying to stop the rain",
+        "B. Forgetting about the rain",
+        "C. Looking forward to the rain",
+        "D. Hiding from the rain"
       ],
       "correctOption": "C",
-      "correctAnswer": "Timber",
+      "correctAnswer": "Looking forward to the rain",
       "questionType": "mcq"
     },
     {
-      "question": "Which of these is a mineral resource?",
-      "explanation": "Iron ore is a mineral from which iron can be obtained.",
+      "question": "The plants drooped in the heat. What might help them recover?",
+      "explanation": "Plants need water, so rain can help them recover.",
       "options": [
-        "A. Sunlight",
-        "B. Wind",
-        "C. Water",
-        "D. Iron ore"
+        "A. More dust",
+        "B. Stronger sunlight",
+        "C. Dry soil",
+        "D. Rainwater"
       ],
       "correctOption": "D",
-      "correctAnswer": "Iron ore",
+      "correctAnswer": "Rainwater",
       "questionType": "mcq"
     },
     {
-      "question": "Which source of energy is renewable?",
-      "explanation": "Sunlight is naturally replenished, unlike fossil fuels.",
+      "question": "In “The sky grew cloudy, but no rain fell,” what were people still waiting for?",
+      "explanation": "The sky was cloudy, but the rain had not yet fallen.",
       "options": [
-        "A. Sunlight",
-        "B. Coal",
-        "C. Petroleum",
-        "D. Natural gas"
+        "A. Rain",
+        "B. Clouds",
+        "C. Sunshine",
+        "D. Wind"
       ],
       "correctOption": "A",
-      "correctAnswer": "Sunlight",
+      "correctAnswer": "Rain",
       "questionType": "mcq"
     },
     {
-      "question": "Are natural resources distributed equally across the world?",
-      "explanation": "Natural resources are unevenly distributed across different places.",
+      "question": "“At last, drops began to fall.” What does “at last” suggest?",
+      "explanation": "“At last” suggests that something happened after a period of waiting.",
       "options": [
-        "A. Yes, every place has the same resources",
-        "B. No, different places have different resources",
-        "C. Yes, all countries have equal mineral deposits",
-        "D. No, resources are found only near the equator"
+        "A. The rain stopped quickly",
+        "B. The rain came after a wait",
+        "C. The rain had never been expected",
+        "D. The rain fell only once"
       ],
       "correctOption": "B",
-      "correctAnswer": "No, different places have different resources",
+      "correctAnswer": "The rain came after a wait",
       "questionType": "mcq"
     },
     {
-      "question": "Which factor affects the distribution of water resources?",
-      "explanation": "Places that receive different amounts of rainfall often have different amounts of water available.",
+      "question": "Mohan kept checking the sky for clouds. What was he probably hoping to see?",
+      "explanation": "Mohan was looking for clouds as a possible sign of rain.",
       "options": [
-        "A. Language",
-        "B. Festivals",
-        "C. Rainfall",
-        "D. Clothing"
+        "A. rainbow at night",
+        "B. clear sky",
+        "C. Signs of rain",
+        "D. Falling leaves"
       ],
       "correctOption": "C",
-      "correctAnswer": "Rainfall",
+      "correctAnswer": "Signs of rain",
       "questionType": "mcq"
     },
     {
-      "question": "What does sustainable use of resources mean?",
-      "explanation": "Sustainable use meets present needs while helping conserve resources for the future.",
+      "question": "Which word best describes soil that has had no rain for a long time?",
+      "explanation": "Without rain for a long time, soil can become dry.",
       "options": [
-        "A. Using all resources as quickly as possible",
-        "B. Using resources without thinking about waste",
-        "C. Saving resources but never using them",
-        "D. Using resources carefully so they remain available in the future"
+        "A. Wet",
+        "B. Muddy",
+        "C. Soft",
+        "D. Dry"
       ],
       "correctOption": "D",
-      "correctAnswer": "Using resources carefully so they remain available in the future",
+      "correctAnswer": "Dry",
       "questionType": "mcq"
     },
     {
-      "question": "Which action helps conserve water at home?",
-      "explanation": "Turning off the tap when water is not needed reduces waste.",
+      "question": "“The first raindrops brought smiles to the children’s faces.” How did the children feel?",
+      "explanation": "Their smiles show that they were happy.",
       "options": [
-        "A. Turning off the tap while brushing",
-        "B. Leaving a leaking tap unrepaired",
-        "C. Washing a car with a running hose for a long time",
-        "D. Leaving the tap running while washing dishes"
+        "A. Happy",
+        "B. Afraid",
+        "C. Sleepy",
+        "D. Annoyed"
       ],
       "correctOption": "A",
-      "correctAnswer": "Turning off the tap while brushing",
+      "correctAnswer": "Happy",
       "questionType": "mcq"
     },
     {
-      "question": "Which action can help conserve forests?",
-      "explanation": "Planting trees can help restore areas where forests have been cleared.",
+      "question": "A village had waited many weeks for rain. What does “many weeks” tell us?",
+      "explanation": "“Many weeks” tells us that the village had waited for a long time.",
       "options": [
-        "A. Cutting down trees without replanting",
-        "B. Planting trees in areas where forests have been cleared",
-        "C. Wasting paper",
-        "D. Setting fire to forest areas"
+        "A. The rain was very heavy",
+        "B. The wait was long",
+        "C. The village was crowded",
+        "D. The weather was cold"
       ],
       "correctOption": "B",
-      "correctAnswer": "Planting trees in areas where forests have been cleared",
->>>>>>> origin/main
+      "correctAnswer": "The wait was long",
       "questionType": "mcq"
     }
   ]
