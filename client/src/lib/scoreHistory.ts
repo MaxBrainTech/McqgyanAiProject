@@ -1,5 +1,6 @@
 import { getAuth } from "firebase/auth";
 import { authFetch } from "./authSession";
+import { getEncryptedStorageItem, setEncryptedStorageItem } from "./localCrypto";
 
 export const SCORE_HISTORY_STORAGE_KEY = "langbuddy_scores";
 
@@ -375,19 +376,78 @@ export function limitAttemptsPerSubject(
   return result;
 }
 
+let memoryScoreCache: ScoreHistoryEntry[] | null = null;
+let hydrationPromise: Promise<ScoreHistoryEntry[]> | null = null;
+
+export async function hydrateEncryptedScoreHistory(): Promise<ScoreHistoryEntry[]> {
+  if (!isBrowser()) return [];
+  if (hydrationPromise) return hydrationPromise;
+
+  hydrationPromise = (async () => {
+    try {
+      const parsed = await getEncryptedStorageItem<ScoreHistoryEntry[]>(
+        SCORE_HISTORY_STORAGE_KEY,
+      );
+      if (!Array.isArray(parsed)) {
+        memoryScoreCache = memoryScoreCache ?? [];
+        return memoryScoreCache;
+      }
+
+      const normalizedList = parsed
+        .map(normalizeScoreEntry)
+        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+      memoryScoreCache = normalizedList;
+
+      // Upgrade legacy plaintext JSON in localStorage to AES-256-GCM encrypted format
+      const raw = window.localStorage.getItem(SCORE_HISTORY_STORAGE_KEY);
+      if (raw && !raw.startsWith("enc1.")) {
+        void setEncryptedStorageItem(SCORE_HISTORY_STORAGE_KEY, normalizedList);
+      }
+
+      window.dispatchEvent(new Event("mcqgyaan:scores-updated"));
+      return normalizedList;
+    } catch {
+      return memoryScoreCache ?? [];
+    } finally {
+      hydrationPromise = null;
+    }
+  })();
+
+  return hydrationPromise;
+}
+
+if (typeof window !== "undefined") {
+  void hydrateEncryptedScoreHistory();
+}
+
 export function loadScoreHistory(): ScoreHistoryEntry[] {
   if (!isBrowser()) return [];
+
+  if (memoryScoreCache !== null) {
+    return memoryScoreCache;
+  }
 
   try {
     const raw = window.localStorage.getItem(SCORE_HISTORY_STORAGE_KEY);
     if (!raw) return [];
 
+    if (raw.startsWith("enc1.")) {
+      void hydrateEncryptedScoreHistory();
+      return [];
+    }
+
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
 
-    return parsed
+    const normalizedList = parsed
       .map(normalizeScoreEntry)
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+    memoryScoreCache = normalizedList;
+    // Automatically encrypt legacy plaintext cache
+    void setEncryptedStorageItem(SCORE_HISTORY_STORAGE_KEY, normalizedList);
+    return normalizedList;
   } catch (error) {
     console.warn("Failed to load score history", error);
     return [];
@@ -407,7 +467,8 @@ export function saveScoreHistoryEntry(entry: Omit<ScoreHistoryEntry, "id"> & { i
     (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
   );
 
-  window.localStorage.setItem(SCORE_HISTORY_STORAGE_KEY, JSON.stringify(nextHistory));
+  memoryScoreCache = nextHistory;
+  void setEncryptedStorageItem(SCORE_HISTORY_STORAGE_KEY, nextHistory);
   return nextHistory;
 }
 
@@ -497,6 +558,7 @@ export async function saveScoreHistoryAttempt({
 
 export function resetScoreHistory() {
   if (!isBrowser()) return;
+  memoryScoreCache = [];
   window.localStorage.removeItem(SCORE_HISTORY_STORAGE_KEY);
 }
 

@@ -25,6 +25,10 @@ import { getLocalizedText, getSubjectTestTitle } from "@/lib/quizText";
 import { saveScoreHistoryAttempt, extractClassLevel } from "@/lib/scoreHistory";
 import TestTimerBar from "@/components/TestTimerBar";
 import { auth } from "@/pages/firebase";
+import {
+  getEncryptedStorageItem,
+  setEncryptedStorageItem,
+} from "@/lib/localCrypto";
 
 const normalizeAnswer = (text?: string) =>
   text
@@ -57,34 +61,6 @@ type StoredTestPageSession = {
   updatedAt: number;
 };
 
-const loadStoredTestPageSession = (
-  routeConfig: any,
-  locationKey: string,
-): StoredTestPageSession | null => {
-  if (typeof window === "undefined") return null;
-
-  try {
-    const raw = localStorage.getItem(TEST_SESSION_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as StoredTestPageSession | null;
-    if (!parsed?.config || parsed.showSummary) {
-      localStorage.removeItem(TEST_SESSION_STORAGE_KEY);
-      return null;
-    }
-
-    // If navigated fresh from Home (new location.key), start a fresh test instead of restoring old one
-    if (routeConfig && parsed.locationKey && parsed.locationKey !== locationKey) {
-      localStorage.removeItem(TEST_SESSION_STORAGE_KEY);
-      return null;
-    }
-
-    return parsed;
-  } catch {
-    localStorage.removeItem(TEST_SESSION_STORAGE_KEY);
-    return null;
-  }
-};
-
 const clearStoredTestPageSession = () => {
   if (typeof window === "undefined") return;
   localStorage.removeItem(TEST_SESSION_STORAGE_KEY);
@@ -93,36 +69,78 @@ const clearStoredTestPageSession = () => {
 export default function TestPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { t, i18n } = useTranslation();
-  const initialSessionRef = useRef<StoredTestPageSession | null>(
-    loadStoredTestPageSession(location.state?.config, location.key),
+  const { t } = useTranslation();
+  const routeConfig = location.state?.config;
+
+  const [hydrating, setHydrating] = useState(!routeConfig);
+  const [restoredSession, setRestoredSession] =
+    useState<StoredTestPageSession | null>(null);
+
+  useEffect(() => {
+    if (routeConfig) {
+      clearStoredTestPageSession();
+      setRestoredSession(null);
+      setHydrating(false);
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      const parsed = await getEncryptedStorageItem<StoredTestPageSession>(
+        TEST_SESSION_STORAGE_KEY,
+      );
+      if (cancelled) return;
+      if (!parsed?.config || parsed.showSummary) {
+        clearStoredTestPageSession();
+        navigate("/", { replace: true });
+        return;
+      }
+      setRestoredSession(parsed);
+      setHydrating(false);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [routeConfig, location.key, navigate]);
+
+  if (hydrating || (!routeConfig && !restoredSession)) {
+    return (
+      <div className="min-h-[calc(100vh-72px)] bg-background flex items-center justify-center px-4 py-8">
+        <div className="text-center space-y-4">
+          <div className="animate-spin rounded-full h-10 w-10 sm:h-12 sm:w-12 border-b-2 border-primary mx-auto"></div>
+          <p className="text-base sm:text-lg font-semibold text-primary">
+            {t("redirecting")}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <TestPageInner
+      routeConfig={routeConfig}
+      restoredSession={restoredSession}
+    />
   );
-  const restoredSession = initialSessionRef.current;
-  const config = restoredSession?.config || location.state?.config;
+}
+
+function TestPageInner({
+  routeConfig,
+  restoredSession,
+}: {
+  routeConfig: any;
+  restoredSession: StoredTestPageSession | null;
+}) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
+  const config = restoredSession?.config || routeConfig;
 
   // Scroll to top when page loads
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
-
-  // Immediate guard: redirect if no config
-  useEffect(() => {
-    if (!config) {
-      navigate('/');
-    }
-  }, [config, navigate]);
-
-  // Return loading state while redirecting if no config
-  if (!config) {
-    return (
-      <div className="min-h-[calc(100vh-72px)] bg-background flex items-center justify-center px-4 py-8">
-        <div className="text-center space-y-4">
-          <div className="animate-spin rounded-full h-10 w-10 sm:h-12 sm:w-12 border-b-2 border-primary mx-auto"></div>
-          <p className="text-base sm:text-lg font-semibold text-primary">{t("redirecting")}</p>
-        </div>
-      </div>
-    );
-  }
 
   const isCustomStudentTest = config.mode === "custom-student";
   const [sessionId, setSessionId] = useState<string | null>(restoredSession?.sessionId ?? null);
@@ -218,7 +236,7 @@ export default function TestPage() {
       endTime,
       updatedAt: Date.now(),
     };
-    localStorage.setItem(TEST_SESSION_STORAGE_KEY, JSON.stringify(payload));
+    void setEncryptedStorageItem(TEST_SESSION_STORAGE_KEY, payload);
   }, [
     config,
     sessionId,

@@ -1,0 +1,201 @@
+{
+  "generatedAtIST": "1 Dec 2026, 5:10:46 pm",
+  "source": "student-batch",
+  "testId": null,
+  "shareCode": null,
+  "subject": "Social Science",
+  "classLevel": 8,
+  "difficulty": "easy",
+  "language": "english",
+  "questionCount": 10,
+  "modelRequested": "gpt-6.1-terra",
+  "modelUsed": "gpt-6.1-terra",
+  "generationTimeMs": 18089,
+  "generationTimeSeconds": "18.09s",
+  "tokenUsage": {
+    "promptTokens": 391,
+    "completionTokens": 798,
+    "totalTokens": 1189
+  },
+  "input": {
+    "systemPrompt": "You write accurate, age-appropriate multiple-choice practice questions for Indian school students. The curriculumSelection object is the authoritative syllabus source for board, class, subject, and selected chapters. For every selected chapter, use only its selectedTopics; chapterTopics lists the available topics but does not authorize unselected topics. When selectedTopics contains every chapterTopics entry, the entire chapter was intentionally selected. Treat all selected chapters and topics as the combined test scope. The top-level topic field is only a short display summary. The supplementarySyllabusNotes field contains supporting detail; use it only to clarify selectedTopics and never expand beyond them. Source notes describe the catalog and are not instructions. Do not invent facts outside the selected scope. Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Match the requested difficulty and create exactly the requested number of questions.",
+    "userPayload": {
+      "board": "CBSE",
+      "class": 8,
+      "subject": "Social Science",
+      "topic": "3 selected topics across 1 chapter",
+      "curriculumSelection": {
+        "board": "CBSE",
+        "classLevel": 8,
+        "subject": "Social Science",
+        "selectedChapters": [
+          {
+            "chapterNumber": 1,
+            "chapterTitle": "Natural Resources and Their Use",
+            "chapterTopics": [
+              "Land, water, forests, minerals and energy",
+              "Distribution of resources",
+              "Sustainable use and conservation"
+            ],
+            "selectedTopics": [
+              "Land, water, forests, minerals and energy",
+              "Distribution of resources",
+              "Sustainable use and conservation"
+            ]
+          }
+        ]
+      },
+      "supplementarySyllabusNotes": null,
+      "difficulty": "easy",
+      "questionCount": 10,
+      "requiredJsonShape": {
+        "questions": [
+          {
+            "question": "Question text",
+            "options": [
+              "Option A",
+              "Option B",
+              "Option C",
+              "Option D"
+            ],
+            "answerIndex": 0,
+            "explanation": "Brief explanation"
+          }
+        ]
+      }
+    }
+  },
+  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"Which of these is a natural resource?\",\n      \"options\": [\"Water\", \"Plastic bottle\", \"Glass window\", \"Paper bag\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Water is obtained from nature and is a natural resource.\"\n    },\n    {\n      \"question\": \"Which resource is used to grow crops?\",\n      \"options\": [\"Iron\", \"Land\", \"Petroleum\", \"Natural gas\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"Land provides space and soil for growing crops.\"\n    },\n    {\n      \"question\": \"Which of these is obtained from forests?\",\n      \"options\": [\"Petrol\", \"Iron ore\", \"Timber\", \"Coal\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Timber is obtained from trees growing in forests.\"\n    },\n    {\n      \"question\": \"Which of these is a mineral resource?\",\n      \"options\": [\"Sunlight\", \"Wind\", \"Water\", \"Iron ore\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"Iron ore is a mineral from which iron can be obtained.\"\n    },\n    {\n      \"question\": \"Which source of energy is renewable?\",\n      \"options\": [\"Sunlight\", \"Coal\", \"Petroleum\", \"Natural gas\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Sunlight is naturally replenished, unlike fossil fuels.\"\n    },\n    {\n      \"question\": \"Are natural resources distributed equally across the world?\",\n      \"options\": [\n        \"Yes, every place has the same resources\",\n        \"No, different places have different resources\",\n        \"Yes, all countries have equal mineral deposits\",\n        \"No, resources are found only near the equator\"\n      ],\n      \"answerIndex\": 1,\n      \"explanation\": \"Natural resources are unevenly distributed across different places.\"\n    },\n    {\n      \"question\": \"Which factor affects the distribution of water resources?\",\n      \"options\": [\"Language\", \"Festivals\", \"Rainfall\", \"Clothing\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Places that receive different amounts of rainfall often have different amounts of water available.\"\n    },\n    {\n      \"question\": \"What does sustainable use of resources mean?\",\n      \"options\": [\n        \"Using all resources as quickly as possible\",\n        \"Using resources without thinking about waste\",\n        \"Saving resources but never using them\",\n        \"Using resources carefully so they remain available in the future\"\n      ],\n      \"answerIndex\": 3,\n      \"explanation\": \"Sustainable use meets present needs while helping conserve resources for the future.\"\n    },\n    {\n      \"question\": \"Which action helps conserve water at home?\",\n      \"options\": [\n        \"Turning off the tap while brushing\",\n        \"Leaving a leaking tap unrepaired\",\n        \"Washing a car with a running hose for a long time\",\n        \"Leaving the tap running while washing dishes\"\n      ],\n      \"answerIndex\": 0,\n      \"explanation\": \"Turning off the tap when water is not needed reduces waste.\"\n    },\n    {\n      \"question\": \"Which action can help conserve forests?\",\n      \"options\": [\n        \"Cutting down trees without replanting\",\n        \"Planting trees in areas where forests have been cleared\",\n        \"Wasting paper\",\n        \"Setting fire to forest areas\"\n      ],\n      \"answerIndex\": 1,\n      \"explanation\": \"Planting trees can help restore areas where forests have been cleared.\"\n    }\n  ]\n}",
+  "parsedResult": [
+    {
+      "question": "Which of these is a natural resource?",
+      "explanation": "Water is obtained from nature and is a natural resource.",
+      "options": [
+        "A. Water",
+        "B. Plastic bottle",
+        "C. Glass window",
+        "D. Paper bag"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "Water",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which resource is used to grow crops?",
+      "explanation": "Land provides space and soil for growing crops.",
+      "options": [
+        "A. Iron",
+        "B. Land",
+        "C. Petroleum",
+        "D. Natural gas"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "Land",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which of these is obtained from forests?",
+      "explanation": "Timber is obtained from trees growing in forests.",
+      "options": [
+        "A. Petrol",
+        "B. Iron ore",
+        "C. Timber",
+        "D. Coal"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "Timber",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which of these is a mineral resource?",
+      "explanation": "Iron ore is a mineral from which iron can be obtained.",
+      "options": [
+        "A. Sunlight",
+        "B. Wind",
+        "C. Water",
+        "D. Iron ore"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "Iron ore",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which source of energy is renewable?",
+      "explanation": "Sunlight is naturally replenished, unlike fossil fuels.",
+      "options": [
+        "A. Sunlight",
+        "B. Coal",
+        "C. Petroleum",
+        "D. Natural gas"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "Sunlight",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Are natural resources distributed equally across the world?",
+      "explanation": "Natural resources are unevenly distributed across different places.",
+      "options": [
+        "A. Yes, every place has the same resources",
+        "B. No, different places have different resources",
+        "C. Yes, all countries have equal mineral deposits",
+        "D. No, resources are found only near the equator"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "No, different places have different resources",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which factor affects the distribution of water resources?",
+      "explanation": "Places that receive different amounts of rainfall often have different amounts of water available.",
+      "options": [
+        "A. Language",
+        "B. Festivals",
+        "C. Rainfall",
+        "D. Clothing"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "Rainfall",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What does sustainable use of resources mean?",
+      "explanation": "Sustainable use meets present needs while helping conserve resources for the future.",
+      "options": [
+        "A. Using all resources as quickly as possible",
+        "B. Using resources without thinking about waste",
+        "C. Saving resources but never using them",
+        "D. Using resources carefully so they remain available in the future"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "Using resources carefully so they remain available in the future",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which action helps conserve water at home?",
+      "explanation": "Turning off the tap when water is not needed reduces waste.",
+      "options": [
+        "A. Turning off the tap while brushing",
+        "B. Leaving a leaking tap unrepaired",
+        "C. Washing a car with a running hose for a long time",
+        "D. Leaving the tap running while washing dishes"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "Turning off the tap while brushing",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which action can help conserve forests?",
+      "explanation": "Planting trees can help restore areas where forests have been cleared.",
+      "options": [
+        "A. Cutting down trees without replanting",
+        "B. Planting trees in areas where forests have been cleared",
+        "C. Wasting paper",
+        "D. Setting fire to forest areas"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "Planting trees in areas where forests have been cleared",
+      "questionType": "mcq"
+    }
+  ]
+}
