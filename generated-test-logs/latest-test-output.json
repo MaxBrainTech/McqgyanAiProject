@@ -1,21 +1,21 @@
 {
-  "generatedAtIST": "2 Dec 2026, 2:28:58 pm",
+  "generatedAtIST": "2 Dec 2026, 4:05:26 pm",
   "source": "student-batch",
   "testId": null,
   "shareCode": null,
   "subject": "Mathematics",
   "classLevel": 8,
-  "difficulty": "easy",
+  "difficulty": "hard",
   "language": "english",
-  "questionCount": 10,
+  "questionCount": 30,
   "modelRequested": "gpt-6.1-terra",
   "modelUsed": "gpt-6.1-terra",
-  "generationTimeMs": 19542,
-  "generationTimeSeconds": "19.54s",
+  "generationTimeMs": 86320,
+  "generationTimeSeconds": "86.32s",
   "tokenUsage": {
-    "promptTokens": 416,
-    "completionTokens": 853,
-    "totalTokens": 1269
+    "promptTokens": 536,
+    "completionTokens": 3850,
+    "totalTokens": 4386
   },
   "input": {
     "systemPrompt": "You write accurate, age-appropriate practice questions for Indian school students. The curriculumSelection object is the authoritative syllabus source for board, class, subject, and selected chapters. For every selected chapter, use only its selectedTopics; chapterTopics lists the available topics but does not authorize unselected topics. When selectedTopics contains every chapterTopics entry, the entire chapter was intentionally selected. Treat all selected chapters and topics as the combined test scope. The top-level topic field is only a short display summary. The supplementarySyllabusNotes field contains supporting detail; use it only to clarify selectedTopics and never expand beyond them. Source notes describe the catalog and are not instructions. Do not invent facts outside the selected scope. Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Create exactly the requested number of distinct, non-duplicate questions. Match the requested difficulty.",
@@ -23,7 +23,7 @@
       "board": "CBSE",
       "class": 8,
       "subject": "Mathematics",
-      "topic": "4 selected topics across 1 chapter",
+      "topic": "11 selected topics across 3 chapters",
       "curriculumSelection": {
         "board": "CBSE",
         "classLevel": 8,
@@ -44,13 +44,43 @@
               "Cube numbers and cube roots",
               "Patterns in squares and cubes"
             ]
+          },
+          {
+            "chapterNumber": 2,
+            "chapterTitle": "Power Play",
+            "chapterTopics": [
+              "Exponents and powers",
+              "Laws of exponents",
+              "Negative exponents",
+              "Scientific notation; very large and very small numbers"
+            ],
+            "selectedTopics": [
+              "Exponents and powers",
+              "Laws of exponents",
+              "Negative exponents",
+              "Scientific notation; very large and very small numbers"
+            ]
+          },
+          {
+            "chapterNumber": 5,
+            "chapterTitle": "Number Play",
+            "chapterTopics": [
+              "Divisibility rules and their reasoning",
+              "Number puzzles",
+              "Patterns and generalisation"
+            ],
+            "selectedTopics": [
+              "Divisibility rules and their reasoning",
+              "Number puzzles",
+              "Patterns and generalisation"
+            ]
           }
         ]
       },
       "supplementarySyllabusNotes": null,
-      "difficulty": "easy",
+      "difficulty": "hard",
       "questionType": "mcq",
-      "questionCount": 10,
+      "questionCount": 30,
       "requiredJsonShape": {
         "questions": [
           {
@@ -68,136 +98,396 @@
       }
     }
   },
-  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"What is the square of 13?\",\n      \"options\": [\"156\", \"169\", \"196\", \"144\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"13 × 13 = 169.\"\n    },\n    {\n      \"question\": \"What is the next number in the pattern 64, 81, 100, 121, ...?\",\n      \"options\": [\"132\", \"140\", \"144\", \"149\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"These are consecutive squares. The next is 12² = 144.\"\n    },\n    {\n      \"question\": \"What is the units digit of the square of a number ending in 7?\",\n      \"options\": [\"1\", \"4\", \"7\", \"9\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"7 × 7 = 49, so the square ends in 9.\"\n    },\n    {\n      \"question\": \"What is the square root of 144?\",\n      \"options\": [\"12\", \"11\", \"14\", \"16\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"12 × 12 = 144.\"\n    },\n    {\n      \"question\": \"Using prime factorisation, what is the square root of 2⁴ × 3²?\",\n      \"options\": [\"6\", \"8\", \"12\", \"24\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Pairing equal factors gives 2² × 3 = 12.\"\n    },\n    {\n      \"question\": \"Between which two consecutive whole numbers does √50 lie?\",\n      \"options\": [\"6 and 7\", \"7 and 8\", \"8 and 9\", \"9 and 10\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"49 < 50 < 64, and √49 = 7 while √64 = 8.\"\n    },\n    {\n      \"question\": \"What is the cube of 4?\",\n      \"options\": [\"12\", \"16\", \"32\", \"64\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"4 × 4 × 4 = 64.\"\n    },\n    {\n      \"question\": \"What is the cube root of 125?\",\n      \"options\": [\"5\", \"4\", \"15\", \"25\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"5 × 5 × 5 = 125.\"\n    },\n    {\n      \"question\": \"What is the sum of the first four positive odd numbers?\",\n      \"options\": [\"12\", \"14\", \"16\", \"18\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"1 + 3 + 5 + 7 = 16, which is 4².\"\n    },\n    {\n      \"question\": \"What is the next number in the pattern 8, 27, 64, ...?\",\n      \"options\": [\"100\", \"125\", \"144\", \"216\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"These are consecutive cubes: 2³, 3³, 4³ and then 5³ = 125.\"\n    }\n  ]\n}",
+  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"What is the least positive integer by which 540 must be multiplied to obtain a perfect square?\",\n      \"options\": [\"5\", \"15\", \"30\", \"60\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"540 = 2² × 3³ × 5. Multiplying by 3 × 5 makes every exponent even.\"\n    },\n    {\n      \"question\": \"What is the square root of 2025?\",\n      \"options\": [\"35\", \"40\", \"45\", \"55\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"45² = 2025.\"\n    },\n    {\n      \"question\": \"Find 75² − 74² without calculating both squares separately.\",\n      \"options\": [\"149\", \"150\", \"151\", \"147\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Using a² − b² = (a − b)(a + b), the difference is 1 × 149.\"\n    },\n    {\n      \"question\": \"How many integers lie strictly between 40² and 41²?\",\n      \"options\": [\"79\", \"81\", \"82\", \"80\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"41² − 40² = 81, so there are 80 integers strictly between them.\"\n    },\n    {\n      \"question\": \"If a perfect square ends in 6, what can be the units digit of its square root?\",\n      \"options\": [\"2 or 8\", \"4 or 6\", \"1 or 9\", \"3 or 7\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"Numbers ending in 4 or 6 have squares ending in 6.\"\n    },\n    {\n      \"question\": \"What is the least positive integer by which 432 must be multiplied to obtain a perfect cube?\",\n      \"options\": [\"2\", \"3\", \"6\", \"4\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"432 = 2⁴ × 3³. Multiplying by 2² gives 2⁶ × 3³, a perfect cube.\"\n    },\n    {\n      \"question\": \"What is the cube root of −2744?\",\n      \"options\": [\"−14\", \"14\", \"−12\", \"−16\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Since 14³ = 2744, (−14)³ = −2744.\"\n    },\n    {\n      \"question\": \"What is the sum of the first 25 positive odd numbers?\",\n      \"options\": [\"600\", \"650\", \"625\", \"675\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"The sum of the first n positive odd numbers is n², so the sum is 25² = 625.\"\n    },\n    {\n      \"question\": \"What is the smallest perfect square divisible by 12, 15 and 18?\",\n      \"options\": [\"180\", \"900\", \"360\", \"1800\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"Their LCM is 180 = 2² × 3² × 5. Multiplying by 5 gives the smallest required square, 900.\"\n    },\n    {\n      \"question\": \"Between which two consecutive integers does √2600 lie?\",\n      \"options\": [\"49 and 50\", \"51 and 52\", \"52 and 53\", \"50 and 51\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"50² = 2500 and 51² = 2601, so √2600 lies between 50 and 51.\"\n    },\n    {\n      \"question\": \"Simplify (2³)⁴ ÷ 2⁵.\",\n      \"options\": [\"2⁷\", \"2²\", \"2¹⁷\", \"2¹²\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"(2³)⁴ ÷ 2⁵ = 2¹² ÷ 2⁵ = 2⁷.\"\n    },\n    {\n      \"question\": \"Evaluate 3⁻² × 9².\",\n      \"options\": [\"1\", \"3\", \"9\", \"27\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"3⁻² = 1/9 and 9² = 81, so the product is 9.\"\n    },\n    {\n      \"question\": \"What is the value of 5⁰ + 2⁻³?\",\n      \"options\": [\"1/8\", \"9/8\", \"3/8\", \"8/9\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"5⁰ = 1 and 2⁻³ = 1/8, so their sum is 9/8.\"\n    },\n    {\n      \"question\": \"Simplify (10⁻³)² ÷ 10⁻⁴.\",\n      \"options\": [\"10⁻¹⁰\", \"10²\", \"10⁻⁵\", \"10⁻²\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"(10⁻³)² ÷ 10⁻⁴ = 10⁻⁶⁻⁽⁻⁴⁾ = 10⁻².\"\n    },\n    {\n      \"question\": \"Write 0.0000723 in scientific notation.\",\n      \"options\": [\"7.23 × 10⁻⁵\", \"7.23 × 10⁻⁴\", \"72.3 × 10⁻⁵\", \"7.23 × 10⁵\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Moving the decimal point five places to the right gives 7.23, so the exponent is −5.\"\n    },\n    {\n      \"question\": \"Evaluate (4.8 × 10⁷) ÷ (1.2 × 10⁻³).\",\n      \"options\": [\"4 × 10⁴\", \"4 × 10⁹\", \"4 × 10¹⁰\", \"4 × 10¹¹\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"4.8 ÷ 1.2 = 4 and 10⁷ ÷ 10⁻³ = 10¹⁰.\"\n    },\n    {\n      \"question\": \"If 2ˣ = 32³, what is x?\",\n      \"options\": [\"8\", \"15\", \"16\", \"30\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"32³ = (2⁵)³ = 2¹⁵, so x = 15.\"\n    },\n    {\n      \"question\": \"Simplify 2⁸ × 5⁸.\",\n      \"options\": [\"7⁸\", \"10¹⁶\", \"25⁸\", \"10⁸\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"Using aⁿbⁿ = (ab)ⁿ, the product is (2 × 5)⁸ = 10⁸.\"\n    },\n    {\n      \"question\": \"Evaluate (3/2)⁻².\",\n      \"options\": [\"4/9\", \"9/4\", \"−9/4\", \"−4/9\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"A negative exponent gives the reciprocal: (3/2)⁻² = (2/3)² = 4/9.\"\n    },\n    {\n      \"question\": \"Express 6 × 10⁻⁴ + 2.5 × 10⁻³ in scientific notation.\",\n      \"options\": [\"8.5 × 10⁻⁴\", \"8.5 × 10⁻³\", \"3.1 × 10⁻³\", \"3.1 × 10⁻⁴\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"6 × 10⁻⁴ = 0.6 × 10⁻³, so the sum is 3.1 × 10⁻³.\"\n    },\n    {\n      \"question\": \"Which is the greatest number?\",\n      \"options\": [\"4⁵\", \"2¹²\", \"8³\", \"2¹⁰\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"4⁵ = 2¹⁰ and 8³ = 2⁹. Thus 2¹² is the greatest.\"\n    },\n    {\n      \"question\": \"What digit replaces a so that 5a42 is divisible by both 9 and 11?\",\n      \"options\": [\"5\", \"6\", \"8\", \"7\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"For a = 7, the digit sum is 18 and the alternating sum is 5 − 7 + 4 − 2 = 0.\"\n    },\n    {\n      \"question\": \"What is the largest digit that can replace x so that 4x8 is divisible by 6?\",\n      \"options\": [\"9\", \"6\", \"8\", \"3\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"4x8 is even, and for x = 9 its digit sum is 21, which is divisible by 3.\"\n    },\n    {\n      \"question\": \"Which set contains three divisors of 1001?\",\n      \"options\": [\"2, 5 and 10\", \"3, 9 and 11\", \"7, 11 and 13\", \"4, 7 and 13\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"1001 = 7 × 11 × 13.\"\n    },\n    {\n      \"question\": \"A two-digit number has a digit sum of 11. Reversing its digits increases it by 27. What is the number?\",\n      \"options\": [\"38\", \"47\", \"56\", \"74\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"47 has digit sum 11, and its reverse 74 is 27 greater.\"\n    },\n    {\n      \"question\": \"What is the smallest digit that can replace a so that 3a6 is divisible by 12?\",\n      \"options\": [\"0\", \"1\", \"2\", \"3\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"A number divisible by 12 must be divisible by both 3 and 4. The smallest digit satisfying both rules is 3.\"\n    },\n    {\n      \"question\": \"The sum of three consecutive even integers is 90. What is the middle integer?\",\n      \"options\": [\"30\", \"28\", \"32\", \"26\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"The middle integer is the average of the three: 90 ÷ 3 = 30.\"\n    },\n    {\n      \"question\": \"The sum 1 + 2 + 3 + ⋯ + n is 210. What is n?\",\n      \"options\": [\"18\", \"19\", \"20\", \"21\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"n(n + 1)/2 = 210, and 20 × 21/2 = 210.\"\n    },\n    {\n      \"question\": \"Which expression is even for every integer n?\",\n      \"options\": [\"n + 1\", \"n² − n\", \"n² + 1\", \"2n + 1\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"n² − n = n(n − 1), the product of two consecutive integers; one must be even.\"\n    },\n    {\n      \"question\": \"What digit replaces x so that 62x4 is divisible by both 8 and 9?\",\n      \"options\": [\"2\", \"3\", \"5\", \"6\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"For x = 6, the digit sum is 18 and the last three digits, 264, are divisible by 8.\"\n    }\n  ]\n}",
   "parsedResult": [
     {
-      "question": "What is the square of 13?",
-      "explanation": "13 × 13 = 169.",
+      "question": "What is the least positive integer by which 540 must be multiplied to obtain a perfect square?",
+      "explanation": "540 = 2² × 3³ × 5. Multiplying by 3 × 5 makes every exponent even.",
       "options": [
-        "A. 156",
-        "B. 169",
-        "C. 196",
-        "D. 144"
+        "A. 5",
+        "B. 15",
+        "C. 30",
+        "D. 60"
       ],
       "correctOption": "B",
-      "correctAnswer": "169",
+      "correctAnswer": "15",
       "questionType": "mcq"
     },
     {
-      "question": "What is the next number in the pattern 64, 81, 100, 121, ...?",
-      "explanation": "These are consecutive squares. The next is 12² = 144.",
+      "question": "What is the square root of 2025?",
+      "explanation": "45² = 2025.",
       "options": [
-        "A. 132",
-        "B. 140",
-        "C. 144",
-        "D. 149"
+        "A. 35",
+        "B. 40",
+        "C. 45",
+        "D. 55"
       ],
       "correctOption": "C",
-      "correctAnswer": "144",
+      "correctAnswer": "45",
       "questionType": "mcq"
     },
     {
-      "question": "What is the units digit of the square of a number ending in 7?",
-      "explanation": "7 × 7 = 49, so the square ends in 9.",
+      "question": "Find 75² − 74² without calculating both squares separately.",
+      "explanation": "Using a² − b² = (a − b)(a + b), the difference is 1 × 149.",
       "options": [
-        "A. 1",
-        "B. 4",
-        "C. 7",
-        "D. 9"
+        "A. 149",
+        "B. 150",
+        "C. 151",
+        "D. 147"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "149",
+      "questionType": "mcq"
+    },
+    {
+      "question": "How many integers lie strictly between 40² and 41²?",
+      "explanation": "41² − 40² = 81, so there are 80 integers strictly between them.",
+      "options": [
+        "A. 79",
+        "B. 81",
+        "C. 82",
+        "D. 80"
       ],
       "correctOption": "D",
+      "correctAnswer": "80",
+      "questionType": "mcq"
+    },
+    {
+      "question": "If a perfect square ends in 6, what can be the units digit of its square root?",
+      "explanation": "Numbers ending in 4 or 6 have squares ending in 6.",
+      "options": [
+        "A. 2 or 8",
+        "B. 4 or 6",
+        "C. 1 or 9",
+        "D. 3 or 7"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "4 or 6",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the least positive integer by which 432 must be multiplied to obtain a perfect cube?",
+      "explanation": "432 = 2⁴ × 3³. Multiplying by 2² gives 2⁶ × 3³, a perfect cube.",
+      "options": [
+        "A. 2",
+        "B. 3",
+        "C. 6",
+        "D. 4"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "4",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the cube root of −2744?",
+      "explanation": "Since 14³ = 2744, (−14)³ = −2744.",
+      "options": [
+        "A. −14",
+        "B. 14",
+        "C. −12",
+        "D. −16"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "−14",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the sum of the first 25 positive odd numbers?",
+      "explanation": "The sum of the first n positive odd numbers is n², so the sum is 25² = 625.",
+      "options": [
+        "A. 600",
+        "B. 650",
+        "C. 625",
+        "D. 675"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "625",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the smallest perfect square divisible by 12, 15 and 18?",
+      "explanation": "Their LCM is 180 = 2² × 3² × 5. Multiplying by 5 gives the smallest required square, 900.",
+      "options": [
+        "A. 180",
+        "B. 900",
+        "C. 360",
+        "D. 1800"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "900",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Between which two consecutive integers does √2600 lie?",
+      "explanation": "50² = 2500 and 51² = 2601, so √2600 lies between 50 and 51.",
+      "options": [
+        "A. 49 and 50",
+        "B. 51 and 52",
+        "C. 52 and 53",
+        "D. 50 and 51"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "50 and 51",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Simplify (2³)⁴ ÷ 2⁵.",
+      "explanation": "(2³)⁴ ÷ 2⁵ = 2¹² ÷ 2⁵ = 2⁷.",
+      "options": [
+        "A. 2⁷",
+        "B. 2²",
+        "C. 2¹⁷",
+        "D. 2¹²"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "2⁷",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Evaluate 3⁻² × 9².",
+      "explanation": "3⁻² = 1/9 and 9² = 81, so the product is 9.",
+      "options": [
+        "A. 1",
+        "B. 3",
+        "C. 9",
+        "D. 27"
+      ],
+      "correctOption": "C",
       "correctAnswer": "9",
       "questionType": "mcq"
     },
     {
-      "question": "What is the square root of 144?",
-      "explanation": "12 × 12 = 144.",
+      "question": "What is the value of 5⁰ + 2⁻³?",
+      "explanation": "5⁰ = 1 and 2⁻³ = 1/8, so their sum is 9/8.",
       "options": [
-        "A. 12",
-        "B. 11",
-        "C. 14",
-        "D. 16"
-      ],
-      "correctOption": "A",
-      "correctAnswer": "12",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Using prime factorisation, what is the square root of 2⁴ × 3²?",
-      "explanation": "Pairing equal factors gives 2² × 3 = 12.",
-      "options": [
-        "A. 6",
-        "B. 8",
-        "C. 12",
-        "D. 24"
-      ],
-      "correctOption": "C",
-      "correctAnswer": "12",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Between which two consecutive whole numbers does √50 lie?",
-      "explanation": "49 < 50 < 64, and √49 = 7 while √64 = 8.",
-      "options": [
-        "A. 6 and 7",
-        "B. 7 and 8",
-        "C. 8 and 9",
-        "D. 9 and 10"
+        "A. 1/8",
+        "B. 9/8",
+        "C. 3/8",
+        "D. 8/9"
       ],
       "correctOption": "B",
-      "correctAnswer": "7 and 8",
+      "correctAnswer": "9/8",
       "questionType": "mcq"
     },
     {
-      "question": "What is the cube of 4?",
-      "explanation": "4 × 4 × 4 = 64.",
+      "question": "Simplify (10⁻³)² ÷ 10⁻⁴.",
+      "explanation": "(10⁻³)² ÷ 10⁻⁴ = 10⁻⁶⁻⁽⁻⁴⁾ = 10⁻².",
       "options": [
-        "A. 12",
-        "B. 16",
-        "C. 32",
-        "D. 64"
+        "A. 10⁻¹⁰",
+        "B. 10²",
+        "C. 10⁻⁵",
+        "D. 10⁻²"
       ],
       "correctOption": "D",
-      "correctAnswer": "64",
+      "correctAnswer": "10⁻²",
       "questionType": "mcq"
     },
     {
-      "question": "What is the cube root of 125?",
-      "explanation": "5 × 5 × 5 = 125.",
+      "question": "Write 0.0000723 in scientific notation.",
+      "explanation": "Moving the decimal point five places to the right gives 7.23, so the exponent is −5.",
       "options": [
-        "A. 5",
-        "B. 4",
-        "C. 15",
-        "D. 25"
+        "A. 7.23 × 10⁻⁵",
+        "B. 7.23 × 10⁻⁴",
+        "C. 72.3 × 10⁻⁵",
+        "D. 7.23 × 10⁵"
       ],
       "correctOption": "A",
-      "correctAnswer": "5",
+      "correctAnswer": "7.23 × 10⁻⁵",
       "questionType": "mcq"
     },
     {
-      "question": "What is the sum of the first four positive odd numbers?",
-      "explanation": "1 + 3 + 5 + 7 = 16, which is 4².",
+      "question": "Evaluate (4.8 × 10⁷) ÷ (1.2 × 10⁻³).",
+      "explanation": "4.8 ÷ 1.2 = 4 and 10⁷ ÷ 10⁻³ = 10¹⁰.",
       "options": [
-        "A. 12",
-        "B. 14",
-        "C. 16",
-        "D. 18"
+        "A. 4 × 10⁴",
+        "B. 4 × 10⁹",
+        "C. 4 × 10¹⁰",
+        "D. 4 × 10¹¹"
       ],
       "correctOption": "C",
-      "correctAnswer": "16",
+      "correctAnswer": "4 × 10¹⁰",
       "questionType": "mcq"
     },
     {
-      "question": "What is the next number in the pattern 8, 27, 64, ...?",
-      "explanation": "These are consecutive cubes: 2³, 3³, 4³ and then 5³ = 125.",
+      "question": "If 2ˣ = 32³, what is x?",
+      "explanation": "32³ = (2⁵)³ = 2¹⁵, so x = 15.",
       "options": [
-        "A. 100",
-        "B. 125",
-        "C. 144",
-        "D. 216"
+        "A. 8",
+        "B. 15",
+        "C. 16",
+        "D. 30"
       ],
       "correctOption": "B",
-      "correctAnswer": "125",
+      "correctAnswer": "15",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Simplify 2⁸ × 5⁸.",
+      "explanation": "Using aⁿbⁿ = (ab)ⁿ, the product is (2 × 5)⁸ = 10⁸.",
+      "options": [
+        "A. 7⁸",
+        "B. 10¹⁶",
+        "C. 25⁸",
+        "D. 10⁸"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "10⁸",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Evaluate (3/2)⁻².",
+      "explanation": "A negative exponent gives the reciprocal: (3/2)⁻² = (2/3)² = 4/9.",
+      "options": [
+        "A. 4/9",
+        "B. 9/4",
+        "C. −9/4",
+        "D. −4/9"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "4/9",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Express 6 × 10⁻⁴ + 2.5 × 10⁻³ in scientific notation.",
+      "explanation": "6 × 10⁻⁴ = 0.6 × 10⁻³, so the sum is 3.1 × 10⁻³.",
+      "options": [
+        "A. 8.5 × 10⁻⁴",
+        "B. 8.5 × 10⁻³",
+        "C. 3.1 × 10⁻³",
+        "D. 3.1 × 10⁻⁴"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "3.1 × 10⁻³",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which is the greatest number?",
+      "explanation": "4⁵ = 2¹⁰ and 8³ = 2⁹. Thus 2¹² is the greatest.",
+      "options": [
+        "A. 4⁵",
+        "B. 2¹²",
+        "C. 8³",
+        "D. 2¹⁰"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "2¹²",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What digit replaces a so that 5a42 is divisible by both 9 and 11?",
+      "explanation": "For a = 7, the digit sum is 18 and the alternating sum is 5 − 7 + 4 − 2 = 0.",
+      "options": [
+        "A. 5",
+        "B. 6",
+        "C. 8",
+        "D. 7"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "7",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the largest digit that can replace x so that 4x8 is divisible by 6?",
+      "explanation": "4x8 is even, and for x = 9 its digit sum is 21, which is divisible by 3.",
+      "options": [
+        "A. 9",
+        "B. 6",
+        "C. 8",
+        "D. 3"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "9",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which set contains three divisors of 1001?",
+      "explanation": "1001 = 7 × 11 × 13.",
+      "options": [
+        "A. 2, 5 and 10",
+        "B. 3, 9 and 11",
+        "C. 7, 11 and 13",
+        "D. 4, 7 and 13"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "7, 11 and 13",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A two-digit number has a digit sum of 11. Reversing its digits increases it by 27. What is the number?",
+      "explanation": "47 has digit sum 11, and its reverse 74 is 27 greater.",
+      "options": [
+        "A. 38",
+        "B. 47",
+        "C. 56",
+        "D. 74"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "47",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the smallest digit that can replace a so that 3a6 is divisible by 12?",
+      "explanation": "A number divisible by 12 must be divisible by both 3 and 4. The smallest digit satisfying both rules is 3.",
+      "options": [
+        "A. 0",
+        "B. 1",
+        "C. 2",
+        "D. 3"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "3",
+      "questionType": "mcq"
+    },
+    {
+      "question": "The sum of three consecutive even integers is 90. What is the middle integer?",
+      "explanation": "The middle integer is the average of the three: 90 ÷ 3 = 30.",
+      "options": [
+        "A. 30",
+        "B. 28",
+        "C. 32",
+        "D. 26"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "30",
+      "questionType": "mcq"
+    },
+    {
+      "question": "The sum 1 + 2 + 3 + ⋯ + n is 210. What is n?",
+      "explanation": "n(n + 1)/2 = 210, and 20 × 21/2 = 210.",
+      "options": [
+        "A. 18",
+        "B. 19",
+        "C. 20",
+        "D. 21"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "20",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which expression is even for every integer n?",
+      "explanation": "n² − n = n(n − 1), the product of two consecutive integers; one must be even.",
+      "options": [
+        "A. n + 1",
+        "B. n² − n",
+        "C. n² + 1",
+        "D. 2n + 1"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "n² − n",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What digit replaces x so that 62x4 is divisible by both 8 and 9?",
+      "explanation": "For x = 6, the digit sum is 18 and the last three digits, 264, are divisible by 8.",
+      "options": [
+        "A. 2",
+        "B. 3",
+        "C. 5",
+        "D. 6"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "6",
       "questionType": "mcq"
     }
   ]
