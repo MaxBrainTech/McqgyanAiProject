@@ -54,6 +54,7 @@ import {
   registerAdminTopicRoutes,
 } from "./adminTopics";
 import { registerRazorpayRoutes } from "./razorpay";
+import { registerLanguageTutorRoutes } from "./routes/languageTutor";
 import {
   generateTeacherToken,
   generateStudentToken,
@@ -2630,6 +2631,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerAdminGeneratedTestRoutes(app);
   registerAdminTopicRoutes(app, CHAPTERS);
   registerRazorpayRoutes(app);
+  registerLanguageTutorRoutes(app);
 
   app.get("/api/test-email", async (req, res) => {
     try {

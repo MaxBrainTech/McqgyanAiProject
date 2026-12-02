@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/select";
 import LeaderboardCard from "@/components/LeaderboardCard";
 import SmartMockTestSetup from "@/components/SmartMockTestSetup";
+import LanguageTutor from "@/components/LanguageTutor";
 import { toast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { authFetch, ensureStudentToken } from "@/lib/authSession";
@@ -1337,9 +1338,14 @@ export default function Home() {
                     {t("language_learning_desc")}
                   </p>
 
-                  <Badge variant="secondary" className="mt-4 text-base">
-                    {t("six_languages")}
-                  </Badge>
+                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                    <Badge variant="secondary" className="text-base">
+                      {t("six_languages")}
+                    </Badge>
+                    <Badge variant="default" className="text-xs">
+                      Live Voice Tutor
+                    </Badge>
+                  </div>
                 </Card>
 
                 <Card
@@ -1671,6 +1677,10 @@ export default function Home() {
               </span>
               <span>{t("back")}</span>
             </Button>
+
+            {/* Live Voice Practice (AI Language Tutor) */}
+            <LanguageTutor />
+
             {/* Features Banner */}
             {/* <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
               <Card className="p-4 sm:p-5 text-center hover-elevate">
