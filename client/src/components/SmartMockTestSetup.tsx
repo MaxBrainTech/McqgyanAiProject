@@ -60,7 +60,7 @@ export default function SmartMockTestSetup({
   >({});
   const [expandedChapters, setExpandedChapters] = useState<number[]>([]);
   const [chapterSearch, setChapterSearch] = useState("");
-  const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">("medium");
+  const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard" | "mixed">("medium");
   const [questionCount, setQuestionCount] = useState<10 | 20 | 50>(10);
   const [localError, setLocalError] = useState("");
 
@@ -564,8 +564,8 @@ export default function SmartMockTestSetup({
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
                   Difficulty
                 </span>
-                <div className="grid grid-cols-3 gap-2" role="group" aria-label="Choose difficulty">
-                  {(["easy", "medium", "hard"] as const).map((level) => (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Choose difficulty">
+                  {(["easy", "medium", "hard", "mixed"] as const).map((level) => (
                     <button
                       type="button"
                       key={level}
