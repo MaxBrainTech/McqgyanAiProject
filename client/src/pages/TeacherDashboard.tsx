@@ -95,7 +95,7 @@ const testSchema = z.object({
   difficulty: z.enum(["easy", "medium", "hard", "custom"]),
   durationMinutes: z.coerce
     .number()
-    .refine((value) => [10, 15, 30, 60].includes(value), {
+    .refine((value) => [10, 15, 30, 60, 90].includes(value), {
       message: "Select a valid duration",
     }),
   topic1: z.string().optional(),
@@ -1413,7 +1413,7 @@ export default function TeacherDashboard() {
                                   </SelectTrigger>
                                 </FormControl>
                                 <SelectContent className="rounded-xl">
-                                  {[10, 15, 30, 60].map((minutes) => (
+                                  {[10, 15, 30, 60, 90].map((minutes) => (
                                     <SelectItem
                                       key={minutes}
                                       value={minutes.toString()}
@@ -1614,36 +1614,69 @@ export default function TeacherDashboard() {
                       )}
 
                       {/* Syllabus & Chapters/Subtopics (CBSE Class 6-10) */}
-                      <div className="space-y-3 p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="space-y-0.5">
-                            <FormLabel className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                              {t("teacherDashboard.syllabus")} — Chapters & Subtopics
-                            </FormLabel>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">
-                              {curriculumSubject
-                                ? `NCERT Textbook: ${getSubjectTextbook(curriculumSubject)} (${selectedCurriculumTopics.length} topics selected)`
-                                : "Select Class (6–10) and Subject above to choose chapters & subtopics."}
-                            </p>
+                      <div className="space-y-4 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-50 to-blue-50/40 dark:from-slate-900/70 dark:to-blue-950/20 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+                        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200/70 dark:border-slate-800 pb-3">
+                          <div className="flex items-start gap-2.5">
+                            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-600/10 text-blue-600 dark:text-blue-400">
+                              <BookOpen className="h-4 w-4" />
+                            </div>
+                            <div className="space-y-0.5">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <FormLabel className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                                  {t("teacherDashboard.syllabus")} — Chapters & Subtopics
+                                </FormLabel>
+                                {curriculumSubject && (
+                                  <Badge
+                                    variant="secondary"
+                                    className="bg-blue-100/80 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800 text-[11px] font-semibold"
+                                  >
+                                    {selectedCurriculumTopics.length} topics selected
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className="text-xs text-slate-500 dark:text-slate-400">
+                                {curriculumSubject
+                                  ? `NCERT Textbook: ${getSubjectTextbook(curriculumSubject)}`
+                                  : "Select Class (6–10) and Subject above to choose chapters & subtopics."}
+                              </p>
+                            </div>
                           </div>
+
                           {curriculumSubject && (
-                            <Input
-                              value={chapterSearch}
-                              onChange={(e) => setChapterSearch(e.target.value)}
-                              placeholder="Search chapters or subtopics..."
-                              className="w-full sm:w-56 h-8 text-xs rounded-xl bg-white dark:bg-slate-900"
-                            />
+                            <div className="flex items-center gap-2 w-full sm:w-auto">
+                              <div className="relative flex-1 sm:w-56">
+                                <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <Input
+                                  value={chapterSearch}
+                                  onChange={(e) => setChapterSearch(e.target.value)}
+                                  placeholder="Search chapters or subtopics..."
+                                  className="w-full h-9 pl-8 text-xs rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
+                                />
+                              </div>
+                              {selectedCurriculumTopics.length > 0 && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => setSelectedTopicsByChapter({})}
+                                  className="h-9 px-2.5 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl shrink-0"
+                                >
+                                  Clear All
+                                </Button>
+                              )}
+                            </div>
                           )}
                         </div>
 
                         {curriculumSubject ? (
-                          <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
+                          <div className="max-h-80 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-2.5 pr-1 items-start">
                             {curriculumSubject.chapters
                               .filter((ch) => {
                                 const q = chapterSearch.trim().toLowerCase();
                                 if (!q) return true;
                                 const chTopics = getChapterTopics(ch);
                                 return (
+                                  `ch ${ch.chapter_no}`.includes(q) ||
                                   ch.title.toLowerCase().includes(q) ||
                                   chTopics.some((tp) => tp.toLowerCase().includes(q))
                                 );
@@ -1655,6 +1688,7 @@ export default function TeacherDashboard() {
                                 const allSelected =
                                   chTopics.length > 0 &&
                                   selectedList.length === chTopics.length;
+                                const hasSelected = selectedList.length > 0;
                                 const isExpanded = expandedChapters.includes(
                                   chapter.chapter_no,
                                 );
@@ -1662,9 +1696,13 @@ export default function TeacherDashboard() {
                                 return (
                                   <div
                                     key={chapter.chapter_no}
-                                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3"
+                                    className={`rounded-xl border transition-all p-3 ${
+                                      hasSelected
+                                        ? "border-blue-400 dark:border-blue-700 bg-blue-50/50 dark:bg-blue-950/25 shadow-sm"
+                                        : "border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-600"
+                                    }`}
                                   >
-                                    <div className="flex items-center justify-between gap-2">
+                                    <div className="flex items-start justify-between gap-2">
                                       <button
                                         type="button"
                                         onClick={() =>
@@ -1674,27 +1712,43 @@ export default function TeacherDashboard() {
                                               : [...prev, chapter.chapter_no],
                                           )
                                         }
-                                        className="flex items-center gap-2 text-left flex-1 min-w-0"
+                                        className="flex items-start gap-2 text-left flex-1 min-w-0"
                                       >
-                                        {isExpanded ? (
-                                          <ChevronUp className="h-4 w-4 text-slate-500 shrink-0" />
-                                        ) : (
-                                          <ChevronDown className="h-4 w-4 text-slate-500 shrink-0" />
-                                        )}
-                                        <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                                          Ch {chapter.chapter_no}: {chapter.title}
+                                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500">
+                                          {isExpanded ? (
+                                            <ChevronUp className="h-3.5 w-3.5" />
+                                          ) : (
+                                            <ChevronDown className="h-3.5 w-3.5" />
+                                          )}
                                         </span>
-                                        {selectedList.length > 0 && (
-                                          <Badge variant="secondary" className="text-[10px]">
-                                            {selectedList.length}/{chTopics.length}
-                                          </Badge>
-                                        )}
+                                        <div className="min-w-0 flex-1">
+                                          <div className="flex items-center gap-1.5 flex-wrap">
+                                            <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                              Ch {chapter.chapter_no}
+                                            </span>
+                                            {hasSelected && (
+                                              <Badge
+                                                variant="secondary"
+                                                className="text-[10px] px-1.5 py-0 bg-blue-600 text-white hover:bg-blue-600"
+                                              >
+                                                {selectedList.length}/{chTopics.length}
+                                              </Badge>
+                                            )}
+                                          </div>
+                                          <p className="mt-1 text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug line-clamp-2">
+                                            {chapter.title}
+                                          </p>
+                                        </div>
                                       </button>
                                       <Button
                                         type="button"
                                         size="sm"
-                                        variant="outline"
-                                        className="h-7 text-[11px] px-2"
+                                        variant={allSelected ? "default" : "outline"}
+                                        className={`h-7 text-[11px] px-2.5 rounded-lg shrink-0 ${
+                                          allSelected
+                                            ? "bg-blue-600 hover:bg-blue-700 text-white"
+                                            : "bg-white dark:bg-slate-900"
+                                        }`}
                                         onClick={() =>
                                           setSelectedTopicsByChapter((prev) => ({
                                             ...prev,
@@ -1709,14 +1763,18 @@ export default function TeacherDashboard() {
                                     </div>
 
                                     {isExpanded && (
-                                      <div className="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                      <div className="mt-2.5 pt-2.5 border-t border-slate-200/70 dark:border-slate-800 grid grid-cols-1 gap-1.5">
                                         {chTopics.map((topicName) => {
                                           const isChecked =
                                             selectedList.includes(topicName);
                                           return (
                                             <label
                                               key={topicName}
-                                              className="flex items-start gap-2 rounded-lg p-1.5 text-xs cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800"
+                                              className={`flex items-start gap-2 rounded-lg border px-2.5 py-1.5 text-xs cursor-pointer transition-colors ${
+                                                isChecked
+                                                  ? "border-blue-300 bg-white dark:bg-slate-900 dark:border-blue-800"
+                                                  : "border-transparent hover:bg-slate-100/70 dark:hover:bg-slate-800/70"
+                                              }`}
                                             >
                                               <Checkbox
                                                 checked={isChecked}
