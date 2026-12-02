@@ -66,6 +66,7 @@ import {
   ChevronDown,
   ChevronUp,
   X,
+  Copy,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -463,7 +464,9 @@ export default function TeacherDashboard() {
 
   const getLatestActivityTime = (item: any) => {
     const createdTs = getCreatedTime(item);
-    const submissions = Array.isArray(item?.submissions) ? item.submissions : [];
+    const submissions = Array.isArray(item?.submissions)
+      ? item.submissions
+      : [];
     let latestSubTs = 0;
 
     for (const sub of submissions) {
@@ -1795,7 +1798,7 @@ export default function TeacherDashboard() {
                                 {copiedCodeId === testItem.id ? (
                                   <Check className="w-3.5 h-3.5 text-emerald-600" />
                                 ) : (
-                                  <Share2 className="w-3.5 h-3.5" />
+                                  <Copy className="w-3.5 h-3.5" />
                                 )}
                               </Button>
                             </div>
@@ -1851,7 +1854,7 @@ export default function TeacherDashboard() {
                               }
                               className="rounded-xl border-slate-200 dark:border-slate-800 text-xs font-semibold"
                             >
-                              <Share2 className="h-3.5 w-3.5 mr-1.5 text-indigo-600" />
+                              <Copy className="h-3.5 w-3.5 mr-1.5 text-indigo-600" />
                               {t("teacherDashboard.copyCode")}
                             </Button>
                           </div>
@@ -1942,18 +1945,25 @@ export default function TeacherDashboard() {
                                                   sub.created_at ||
                                                   sub.createdAt;
                                                 if (!rawDate) return "Recently";
-                                                const parsed = new Date(rawDate);
-                                                if (Number.isNaN(parsed.getTime())) {
+                                                const parsed = new Date(
+                                                  rawDate,
+                                                );
+                                                if (
+                                                  Number.isNaN(parsed.getTime())
+                                                ) {
                                                   return "Recently";
                                                 }
-                                                return parsed.toLocaleString("en-IN", {
-                                                  day: "2-digit",
-                                                  month: "short",
-                                                  year: "numeric",
-                                                  hour: "2-digit",
-                                                  minute: "2-digit",
-                                                  hour12: true,
-                                                });
+                                                return parsed.toLocaleString(
+                                                  "en-IN",
+                                                  {
+                                                    day: "2-digit",
+                                                    month: "short",
+                                                    year: "numeric",
+                                                    hour: "2-digit",
+                                                    minute: "2-digit",
+                                                    hour12: true,
+                                                  },
+                                                );
                                               })()}
                                             </p>
                                           </div>
@@ -2224,14 +2234,17 @@ export default function TeacherDashboard() {
                                 if (!rawDate) return null;
                                 const parsed = new Date(rawDate);
                                 if (Number.isNaN(parsed.getTime())) return null;
-                                return ` • Submitted: ${parsed.toLocaleString("en-IN", {
-                                  day: "2-digit",
-                                  month: "short",
-                                  year: "numeric",
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                  hour12: true,
-                                })}`;
+                                return ` • Submitted: ${parsed.toLocaleString(
+                                  "en-IN",
+                                  {
+                                    day: "2-digit",
+                                    month: "short",
+                                    year: "numeric",
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                    hour12: true,
+                                  },
+                                )}`;
                               })()}
                             </p>
                           </div>
