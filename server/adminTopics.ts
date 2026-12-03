@@ -38,12 +38,10 @@ export const SUBJECT_METADATA: SubjectMetadataItem[] = [
   { key: "general", label: "General Science", category: "Science & Secondary (Class 9–12)" },
 
   // Languages
+  { key: "english", label: "English", category: "Languages" },
   { key: "french", label: "French", category: "Languages" },
   { key: "german", label: "German", category: "Languages" },
-  { key: "spanish", label: "Spanish", category: "Languages" },
-  { key: "hindi", label: "Hindi (Language)", category: "Languages" },
-  { key: "marathi", label: "Marathi", category: "Languages" },
-  { key: "kannada", label: "Kannada", category: "Languages" },
+  { key: "italian", label: "Italian", category: "Languages" },
 ];
 
 /**
@@ -106,7 +104,30 @@ export async function initializePredefinedTopics(chaptersStore: ChapterStore) {
       }
 
       for (const key of Object.keys(chaptersStore)) {
-        chaptersStore[key] = grouped[key] ?? [];
+        if (grouped[key] && grouped[key].length > 0) {
+          chaptersStore[key] = grouped[key];
+        } else if (chaptersStore[key]?.length > 0) {
+          for (const item of chaptersStore[key]) {
+            await pool.query(
+              `INSERT INTO predefined_topics (subject_key, chapter_id, title_en, title_hi, description_en, description_hi)
+               VALUES ($1, $2, $3, $4, $5, $6)
+               ON CONFLICT (subject_key, chapter_id) DO NOTHING`,
+              [
+                key,
+                item.id,
+                item.title.english,
+                item.title.hindi,
+                item.description.english || "",
+                item.description.hindi || "",
+              ],
+            );
+          }
+          console.log(
+            `[predefined_topics] Seeded ${chaptersStore[key].length} missing topics for '${key}' into PostgreSQL.`,
+          );
+        } else {
+          chaptersStore[key] = [];
+        }
       }
       for (const key of Object.keys(grouped)) {
         if (!chaptersStore[key]) {

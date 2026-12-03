@@ -987,88 +987,50 @@ export default function TeacherDashboard() {
 
   return (
     <div className="min-h-screen bg-slate-50/70 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      {/* --- TOP NAVBAR --- */}
-      <header className="sticky top-0 z-30 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200/80 dark:border-slate-800/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-purple-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
-              <GraduationCap className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold text-lg tracking-tight bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent">
-                  MCQGyaan AI
-                </span>
+      {/* --- MAIN WORKSPACE --- */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+        {/* --- DASHBOARD HERO HEADER & STATS --- */}
+        <div className="space-y-6">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge
                   variant="outline"
-                  className="hidden sm:inline-flex bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800 text-[10px] uppercase font-bold tracking-wider rounded-full px-2 py-0.5"
+                  className="bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800 text-[10px] uppercase font-bold tracking-wider rounded-full px-2.5 py-0.5"
                 >
                   Educator Suite
                 </Badge>
+                {teacherData?.school && (
+                  <span className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                    <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                    {teacherData.school}
+                  </span>
+                )}
               </div>
-            </div>
-          </div>
-
-          {/* User Profile & Logout */}
-          <div className="flex items-center gap-3">
-            <ActivePlanBadge />
-            <div className="hidden md:flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 text-xs">
-              <div className="h-6 w-6 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs">
-                {(teacherData?.fullName || "T")[0].toUpperCase()}
-              </div>
-              <span className="font-semibold text-slate-700 dark:text-slate-200">
-                {teacherData?.fullName || "Teacher"}
-              </span>
-              {teacherData?.school && (
-                <span className="text-slate-400 dark:text-slate-500 flex items-center gap-1 border-l border-slate-200 dark:border-slate-700 pl-2">
-                  <Building2 className="w-3 h-3 text-slate-400" />
-                  {teacherData.school}
-                </span>
-              )}
-            </div>
-
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleLogout}
-              className="text-slate-600 dark:text-slate-300 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl"
-              data-testid="button-logout"
-            >
-              <LogOut className="h-4 w-4 sm:mr-2 text-slate-500 group-hover:text-red-600" />
-              <span className="hidden sm:inline">
-                {t("teacherDashboard.logout")}
-              </span>
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      {/* --- MAIN WORKSPACE --- */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* --- DASHBOARD HERO HEADER & STATS --- */}
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
                 {t("teacherDashboard.welcome")},{" "}
                 {teacherData?.fullName || "Educator"} 👋
               </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              <p className="text-sm text-slate-500 dark:text-slate-400">
                 {t("DesignText")}
               </p>
             </div>
 
-            {!showForm && (
-              <Button
-                onClick={() => setShowForm(true)}
-                size="lg"
-                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg shadow-blue-500/25 rounded-2xl px-6 font-semibold transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
-                data-testid="button-create-test"
-              >
-                <Sparkles className="h-5 w-5 mr-2 animate-pulse" />
-                {t("teacherDashboard.createTest")}
-              </Button>
-            )}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <ActivePlanBadge />
+
+              {!showForm && (
+                <Button
+                  onClick={() => setShowForm(true)}
+                  size="lg"
+                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg shadow-blue-500/25 rounded-2xl px-6 font-semibold transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
+                  data-testid="button-create-test"
+                >
+                  <Sparkles className="h-5 w-5 mr-2 animate-pulse" />
+                  {t("teacherDashboard.createTest")}
+                </Button>
+              )}
+            </div>
           </div>
 
           {/* Stat Cards Grid */}
