@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import * as XLSX from "xlsx";
 import {
   Building2,
   Users,
@@ -26,6 +27,10 @@ import {
   ChevronUp,
   Save,
   UserPlus,
+  Upload,
+  FileSpreadsheet,
+  Pencil,
+  Power,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -105,6 +110,46 @@ const testSchema = z.object({
 
 type TestForm = z.infer<typeof testSchema>;
 
+function normalizeSheetRow(raw: Record<string, any>): Record<string, any> {
+  const normalized: Record<string, any> = {};
+  for (const [key, val] of Object.entries(raw)) {
+    const cleanKey = String(key)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_]/g, "_");
+    normalized[cleanKey] =
+      val === null || val === undefined ? "" : String(val).trim();
+  }
+  return normalized;
+}
+
+async function parseExcelRows(file: File): Promise<Record<string, any>[]> {
+  const buffer = await file.arrayBuffer();
+  const workbook = XLSX.read(buffer, { type: "array" });
+  const firstSheetName = workbook.SheetNames[0];
+  if (!firstSheetName) return [];
+
+  const worksheet = workbook.Sheets[firstSheetName];
+  const jsonRows = XLSX.utils.sheet_to_json<Record<string, any>>(worksheet, {
+    defval: "",
+  });
+
+  return jsonRows
+    .map(normalizeSheetRow)
+    .filter((row) => Object.values(row).some((v) => String(v).trim() !== ""));
+}
+
+function downloadExcelTemplate(
+  filename: string,
+  sheetName: string,
+  rows: Record<string, string | number>[],
+) {
+  const worksheet = XLSX.utils.json_to_sheet(rows);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+  XLSX.writeFile(workbook, filename);
+}
+
 export default function SchoolDashboard() {
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
@@ -115,14 +160,26 @@ export default function SchoolDashboard() {
   >("tests");
 
   // --- SCHOOL PROFILE ---
-  const { data: profile, isLoading: isProfileLoading } = useQuery<any>({
+  const {
+    data: profile,
+    isLoading: isProfileLoading,
+    isError: isProfileError,
+  } = useQuery<any>({
     queryKey: ["/api/school/profile"],
+    retry: false,
     queryFn: async () => {
       const res = await authFetch("/api/school/profile");
       if (!res.ok) throw new Error("Failed to load school profile");
       return res.json();
     },
   });
+
+  useEffect(() => {
+    if (isProfileError) {
+      clearAuthSession();
+      navigate("/school-login", { replace: true });
+    }
+  }, [isProfileError, navigate]);
 
   const [profileForm, setProfileForm] = useState({
     schoolName: "",
@@ -179,7 +236,7 @@ export default function SchoolDashboard() {
     },
   });
 
-  // --- TEACHERS (LIST & ADD ONLY — NO DELETE) ---
+  // --- TEACHERS (ADD, BULK EXCEL, FILTER, EDIT & STATUS TOGGLE — NO DELETE) ---
   const { data: teachers = [], isLoading: isTeachersLoading } = useQuery<any[]>(
     {
       queryKey: ["/api/school/teachers"],
@@ -192,6 +249,11 @@ export default function SchoolDashboard() {
   );
 
   const [teacherSearch, setTeacherSearch] = useState("");
+  const [teacherSubjectFilter, setTeacherSubjectFilter] = useState("all");
+  const [teacherStatusFilter, setTeacherStatusFilter] = useState<
+    "all" | "active" | "inactive"
+  >("all");
+  const [editingTeacher, setEditingTeacher] = useState<any | null>(null);
   const [newTeacher, setNewTeacher] = useState({
     fullName: "",
     email: "",
@@ -236,7 +298,70 @@ export default function SchoolDashboard() {
     },
   });
 
-  // --- STUDENTS (LIST & ADD ONLY — NO DELETE) ---
+  const updateTeacherMutation = useMutation({
+    mutationFn: async (payload: {
+      id: string;
+      fullName: string;
+      email: string;
+      subject?: string;
+      classRange?: string;
+      phone?: string;
+      status: "active" | "inactive";
+    }) => {
+      const res = await authFetch(`/api/school/teachers/${payload.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Failed to update teacher");
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/school/teachers"] });
+      setEditingTeacher(null);
+      toast({
+        title: "Teacher Updated",
+        description: "Teacher details have been updated.",
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        variant: "destructive",
+        title: "Update Failed",
+        description: err?.message || "Could not update teacher",
+      });
+    },
+  });
+
+  const bulkTeachersMutation = useMutation({
+    mutationFn: async (rows: Record<string, any>[]) => {
+      const res = await authFetch("/api/school/teachers/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ teachers: rows }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Bulk import failed");
+      return data;
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/school/teachers"] });
+      toast({
+        title: "Teacher Excel Import Complete",
+        description: `Imported ${data.imported} teacher(s)${data.skipped ? `, skipped ${data.skipped}` : ""}.`,
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        variant: "destructive",
+        title: "Bulk Import Failed",
+        description: err?.message || "Could not import teacher Excel file",
+      });
+    },
+  });
+
+  // --- STUDENTS (ADD, BULK EXCEL, CLASS/SECTION/STATUS FILTERS, EDIT — NO DELETE) ---
   const { data: students = [], isLoading: isStudentsLoading } = useQuery<any[]>(
     {
       queryKey: ["/api/school/students"],
@@ -249,6 +374,12 @@ export default function SchoolDashboard() {
   );
 
   const [studentSearch, setStudentSearch] = useState("");
+  const [studentClassFilter, setStudentClassFilter] = useState("all");
+  const [studentSectionFilter, setStudentSectionFilter] = useState("all");
+  const [studentStatusFilter, setStudentStatusFilter] = useState<
+    "all" | "active" | "inactive"
+  >("all");
+  const [editingStudent, setEditingStudent] = useState<any | null>(null);
   const [newStudent, setNewStudent] = useState({
     fullName: "",
     email: "",
@@ -296,7 +427,71 @@ export default function SchoolDashboard() {
     },
   });
 
-  // --- TESTS (MIRRORS TEACHER DASHBOARD) ---
+  const updateStudentMutation = useMutation({
+    mutationFn: async (payload: {
+      id: string;
+      fullName: string;
+      email?: string;
+      rollNumber?: string;
+      classLevel: number;
+      section?: string;
+      medium: string;
+      status: "active" | "inactive";
+    }) => {
+      const res = await authFetch(`/api/school/students/${payload.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Failed to update student");
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/school/students"] });
+      setEditingStudent(null);
+      toast({
+        title: "Student Updated",
+        description: "Student record has been updated.",
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        variant: "destructive",
+        title: "Update Failed",
+        description: err?.message || "Could not update student",
+      });
+    },
+  });
+
+  const bulkStudentsMutation = useMutation({
+    mutationFn: async (rows: Record<string, any>[]) => {
+      const res = await authFetch("/api/school/students/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ students: rows }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Bulk import failed");
+      return data;
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/school/students"] });
+      toast({
+        title: "Student Excel Import Complete",
+        description: `Imported ${data.imported} student(s)${data.skipped ? `, skipped ${data.skipped}` : ""}.`,
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        variant: "destructive",
+        title: "Bulk Import Failed",
+        description: err?.message || "Could not import student Excel file",
+      });
+    },
+  });
+
+  // --- TESTS ---
   const [showTestForm, setShowTestForm] = useState(false);
   const [selectedTestId, setSelectedTestId] = useState<string | null>(null);
   const [showQuestionsDialog, setShowQuestionsDialog] = useState(false);
@@ -555,25 +750,59 @@ export default function SchoolDashboard() {
     navigate("/school-login", { replace: true });
   }
 
-  const filteredTeachers = teachers.filter(
-    (tch) =>
+  const teacherSubjects = useMemo(() => {
+    const set = new Set<string>();
+    teachers.forEach((t) => {
+      if (t.subject?.trim()) set.add(t.subject.trim());
+    });
+    return Array.from(set).sort();
+  }, [teachers]);
+
+  const studentSections = useMemo(() => {
+    const set = new Set<string>();
+    students.forEach((s) => {
+      if (s.section?.trim()) set.add(s.section.trim().toUpperCase());
+    });
+    return Array.from(set).sort();
+  }, [students]);
+
+  const filteredTeachers = teachers.filter((tch) => {
+    const matchesText =
       (tch.full_name || "")
         .toLowerCase()
         .includes(teacherSearch.toLowerCase()) ||
       (tch.email || "").toLowerCase().includes(teacherSearch.toLowerCase()) ||
-      (tch.subject || "").toLowerCase().includes(teacherSearch.toLowerCase()),
-  );
+      (tch.subject || "").toLowerCase().includes(teacherSearch.toLowerCase());
+    const matchesSubject =
+      teacherSubjectFilter === "all" ||
+      (tch.subject || "").trim().toLowerCase() ===
+        teacherSubjectFilter.toLowerCase();
+    const statusVal = tch.status === "inactive" ? "inactive" : "active";
+    const matchesStatus =
+      teacherStatusFilter === "all" || statusVal === teacherStatusFilter;
+    return matchesText && matchesSubject && matchesStatus;
+  });
 
-  const filteredStudents = students.filter(
-    (stu) =>
+  const filteredStudents = students.filter((stu) => {
+    const matchesText =
       (stu.full_name || "")
         .toLowerCase()
         .includes(studentSearch.toLowerCase()) ||
       (stu.roll_number || "")
         .toLowerCase()
         .includes(studentSearch.toLowerCase()) ||
-      String(stu.class_level || "").includes(studentSearch),
-  );
+      (stu.email || "").toLowerCase().includes(studentSearch.toLowerCase());
+    const matchesClass =
+      studentClassFilter === "all" ||
+      String(stu.class_level) === studentClassFilter;
+    const matchesSection =
+      studentSectionFilter === "all" ||
+      (stu.section || "").trim().toUpperCase() === studentSectionFilter;
+    const statusVal = stu.status === "inactive" ? "inactive" : "active";
+    const matchesStatus =
+      studentStatusFilter === "all" || statusVal === studentStatusFilter;
+    return matchesText && matchesClass && matchesSection && matchesStatus;
+  });
 
   const filteredTests = tests.filter(
     (tst) =>
@@ -720,7 +949,7 @@ export default function SchoolDashboard() {
                 <h2 className="text-xl font-extrabold">School Custom Tests</h2>
                 <p className="text-xs text-slate-500">
                   Generate CBSE curriculum assessments saved exclusively to your
-                  school's database tables.
+                  school&apos;s database tables.
                 </p>
               </div>
               {!showTestForm && (
@@ -1298,8 +1527,8 @@ export default function SchoolDashboard() {
               </div>
             ) : filteredTests.length === 0 ? (
               <Card className="rounded-2xl p-8 text-center text-xs text-slate-500">
-                No school tests generated yet. Click "Create School Test" to
-                begin.
+                No school tests generated yet. Click &quot;Create School
+                Test&quot; to begin.
               </Card>
             ) : (
               <div className="grid gap-4">
@@ -1409,325 +1638,733 @@ export default function SchoolDashboard() {
           </div>
         )}
 
-        {/* --- TAB 2: TEACHERS (ADD & LIST ONLY — NO DELETE) --- */}
+        {/* --- TAB 2: TEACHERS (ADD, BULK EXCEL, FILTER, EDIT & STATUS TOGGLE — NO DELETE) --- */}
         {activeTab === "teachers" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <Card className="rounded-3xl border-slate-200 dark:border-slate-800 h-fit">
-              <CardHeader>
-                <CardTitle className="text-base font-extrabold flex items-center gap-2">
-                  <UserPlus className="h-4 w-4 text-blue-600" />
-                  Add Teacher
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  Add faculty members to this school's roster.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    addTeacherMutation.mutate();
-                  }}
-                  className="space-y-3"
-                >
-                  <div className="space-y-1">
-                    <Label className="text-xs font-bold">Full Name *</Label>
-                    <Input
-                      required
-                      value={newTeacher.fullName}
-                      onChange={(e) =>
-                        setNewTeacher({
-                          ...newTeacher,
-                          fullName: e.target.value,
-                        })
-                      }
-                      placeholder="Teacher full name"
-                      className="rounded-xl"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs font-bold">Email *</Label>
-                    <Input
-                      required
-                      type="email"
-                      value={newTeacher.email}
-                      onChange={(e) =>
-                        setNewTeacher({ ...newTeacher, email: e.target.value })
-                      }
-                      placeholder="teacher@school.edu.in"
-                      className="rounded-xl"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs font-bold">Subject</Label>
-                    <Input
-                      value={newTeacher.subject}
-                      onChange={(e) =>
-                        setNewTeacher({
-                          ...newTeacher,
-                          subject: e.target.value,
-                        })
-                      }
-                      placeholder="e.g., Mathematics, Science"
-                      className="rounded-xl"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="space-y-1">
-                      <Label className="text-xs font-bold">Classes</Label>
-                      <Input
-                        value={newTeacher.classRange}
-                        onChange={(e) =>
-                          setNewTeacher({
-                            ...newTeacher,
-                            classRange: e.target.value,
-                          })
-                        }
-                        placeholder="e.g., 6-10"
-                        className="rounded-xl"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs font-bold">Phone</Label>
-                      <Input
-                        value={newTeacher.phone}
-                        onChange={(e) =>
-                          setNewTeacher({
-                            ...newTeacher,
-                            phone: e.target.value,
-                          })
-                        }
-                        placeholder="Phone"
-                        className="rounded-xl"
-                      />
-                    </div>
-                  </div>
-                  <Button
-                    type="submit"
-                    disabled={addTeacherMutation.isPending}
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold"
+            <div className="space-y-4">
+              <Card className="rounded-3xl border-slate-200 dark:border-slate-800">
+                <CardHeader>
+                  <CardTitle className="text-base font-extrabold flex items-center gap-2">
+                    <UserPlus className="h-4 w-4 text-blue-600" />
+                    Add Teacher
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    Add a faculty member to this school&apos;s isolated roster.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      addTeacherMutation.mutate();
+                    }}
+                    className="space-y-3"
                   >
-                    {addTeacherMutation.isPending ? "Adding..." : "Add Teacher"}
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold">Full Name *</Label>
+                      <Input
+                        required
+                        value={newTeacher.fullName}
+                        onChange={(e) =>
+                          setNewTeacher({
+                            ...newTeacher,
+                            fullName: e.target.value,
+                          })
+                        }
+                        placeholder="Teacher full name"
+                        className="rounded-xl"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold">Email *</Label>
+                      <Input
+                        required
+                        type="email"
+                        value={newTeacher.email}
+                        onChange={(e) =>
+                          setNewTeacher({
+                            ...newTeacher,
+                            email: e.target.value,
+                          })
+                        }
+                        placeholder="teacher@school.edu.in"
+                        className="rounded-xl"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold">Subject</Label>
+                      <Input
+                        value={newTeacher.subject}
+                        onChange={(e) =>
+                          setNewTeacher({
+                            ...newTeacher,
+                            subject: e.target.value,
+                          })
+                        }
+                        placeholder="e.g., Mathematics, Science"
+                        className="rounded-xl"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <Label className="text-xs font-bold">Classes</Label>
+                        <Input
+                          value={newTeacher.classRange}
+                          onChange={(e) =>
+                            setNewTeacher({
+                              ...newTeacher,
+                              classRange: e.target.value,
+                            })
+                          }
+                          placeholder="e.g., 6-10"
+                          className="rounded-xl"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs font-bold">Phone</Label>
+                        <Input
+                          value={newTeacher.phone}
+                          onChange={(e) =>
+                            setNewTeacher({
+                              ...newTeacher,
+                              phone: e.target.value,
+                            })
+                          }
+                          placeholder="Phone"
+                          className="rounded-xl"
+                        />
+                      </div>
+                    </div>
+                    <Button
+                      type="submit"
+                      disabled={addTeacherMutation.isPending}
+                      className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold"
+                    >
+                      {addTeacherMutation.isPending
+                        ? "Adding..."
+                        : "Add Teacher"}
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+
+              {/* Bulk Excel Import for Teachers */}
+              <Card className="rounded-3xl border-slate-200 dark:border-slate-800">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm font-extrabold flex items-center gap-2">
+                    <FileSpreadsheet className="h-4 w-4 text-indigo-600" />
+                    Bulk Import Teachers (Excel)
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    Upload .xlsx or .xls with columns: full_name, email,
+                    subject, class_range, phone
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      downloadExcelTemplate(
+                        "school-teachers-template.xlsx",
+                        "Teachers",
+                        [
+                          {
+                            full_name: "Anita Sharma",
+                            email: "anita@school.edu.in",
+                            subject: "Mathematics",
+                            class_range: "6-10",
+                            phone: "9876543210",
+                          },
+                          {
+                            full_name: "Rajesh Verma",
+                            email: "rajesh@school.edu.in",
+                            subject: "Science",
+                            class_range: "8-10",
+                            phone: "9876543211",
+                          },
+                        ],
+                      )
+                    }
+                    className="w-full rounded-xl text-xs"
+                  >
+                    <Download className="h-3.5 w-3.5 mr-1.5" />
+                    Download Sample Excel (.xlsx)
                   </Button>
-                </form>
-              </CardContent>
-            </Card>
+
+                  <label className="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 cursor-pointer text-xs font-bold text-blue-600">
+                    <Upload className="h-3.5 w-3.5" />
+                    {bulkTeachersMutation.isPending
+                      ? "Importing..."
+                      : "Upload Teachers Excel"}
+                    <input
+                      type="file"
+                      accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                      disabled={bulkTeachersMutation.isPending}
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        try {
+                          const parsed = await parseExcelRows(file);
+                          if (parsed.length === 0) {
+                            toast({
+                              variant: "destructive",
+                              title: "Empty or Invalid Excel File",
+                              description:
+                                "Ensure the first sheet has headers and at least one teacher row.",
+                            });
+                            return;
+                          }
+                          bulkTeachersMutation.mutate(parsed);
+                        } catch {
+                          toast({
+                            variant: "destructive",
+                            title: "Excel Read Error",
+                            description:
+                              "Could not read the selected Excel file.",
+                          });
+                        } finally {
+                          e.target.value = "";
+                        }
+                      }}
+                    />
+                  </label>
+                </CardContent>
+              </Card>
+            </div>
 
             <div className="lg:col-span-2 space-y-4">
-              <div className="relative">
-                <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <Input
-                  value={teacherSearch}
-                  onChange={(e) => setTeacherSearch(e.target.value)}
-                  placeholder="Search school teachers..."
-                  className="pl-9 rounded-xl bg-white dark:bg-slate-900"
-                />
+              {/* Search & Filter Bar */}
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                <div className="relative sm:col-span-2">
+                  <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Input
+                    value={teacherSearch}
+                    onChange={(e) => setTeacherSearch(e.target.value)}
+                    placeholder="Search teacher name, email, subject..."
+                    className="pl-9 rounded-xl bg-white dark:bg-slate-900"
+                  />
+                </div>
+
+                <Select
+                  value={teacherSubjectFilter}
+                  onValueChange={setTeacherSubjectFilter}
+                >
+                  <SelectTrigger className="rounded-xl bg-white dark:bg-slate-900 text-xs">
+                    <SelectValue placeholder="All Subjects" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Subjects</SelectItem>
+                    {teacherSubjects.map((subj) => (
+                      <SelectItem key={subj} value={subj}>
+                        {subj}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={teacherStatusFilter}
+                  onValueChange={(v: "all" | "active" | "inactive") =>
+                    setTeacherStatusFilter(v)
+                  }
+                >
+                  <SelectTrigger className="rounded-xl bg-white dark:bg-slate-900 text-xs">
+                    <SelectValue placeholder="All Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Status</SelectItem>
+                    <SelectItem value="active">Active Only</SelectItem>
+                    <SelectItem value="inactive">Inactive Only</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               {isTeachersLoading ? (
                 <Loader2 className="h-6 w-6 animate-spin mx-auto text-blue-600" />
               ) : filteredTeachers.length === 0 ? (
                 <Card className="rounded-2xl p-8 text-center text-xs text-slate-500">
-                  No teachers added yet.
+                  No teachers match the current filters.
                 </Card>
               ) : (
                 <div className="grid gap-3">
-                  {filteredTeachers.map((tch) => (
-                    <Card key={tch.id} className="rounded-2xl">
-                      <CardContent className="p-4 flex items-center justify-between gap-3">
-                        <div>
-                          <p className="font-bold text-sm">{tch.full_name}</p>
-                          <p className="text-xs text-slate-500">
-                            {tch.email} {tch.subject ? `• ${tch.subject}` : ""}{" "}
-                            {tch.class_range
-                              ? `• Classes ${tch.class_range}`
-                              : ""}
-                          </p>
-                        </div>
-                        <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px]">
-                          {tch.status || "active"}
-                        </Badge>
-                      </CardContent>
-                    </Card>
-                  ))}
+                  {filteredTeachers.map((tch) => {
+                    const isInactive = tch.status === "inactive";
+                    return (
+                      <Card
+                        key={tch.id}
+                        className={`rounded-2xl ${isInactive ? "opacity-70" : ""}`}
+                      >
+                        <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="font-bold text-sm">
+                                {tch.full_name}
+                              </p>
+                              <Badge
+                                className={
+                                  isInactive
+                                    ? "bg-slate-100 text-slate-600 border-slate-200 text-[10px]"
+                                    : "bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px]"
+                                }
+                              >
+                                {isInactive ? "inactive" : "active"}
+                              </Badge>
+                            </div>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              {tch.email}
+                              {tch.subject ? ` • ${tch.subject}` : ""}
+                              {tch.class_range
+                                ? ` • Classes ${tch.class_range}`
+                                : ""}
+                              {tch.phone ? ` • ${tch.phone}` : ""}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setEditingTeacher({
+                                  id: tch.id,
+                                  fullName: tch.full_name || "",
+                                  email: tch.email || "",
+                                  subject: tch.subject || "",
+                                  classRange: tch.class_range || "",
+                                  phone: tch.phone || "",
+                                  status: isInactive ? "inactive" : "active",
+                                })
+                              }
+                              className="h-8 rounded-xl text-xs"
+                            >
+                              <Pencil className="h-3.5 w-3.5 mr-1" />
+                              Edit
+                            </Button>
+
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={updateTeacherMutation.isPending}
+                              onClick={() =>
+                                updateTeacherMutation.mutate({
+                                  id: tch.id,
+                                  fullName: tch.full_name,
+                                  email: tch.email,
+                                  subject: tch.subject || "",
+                                  classRange: tch.class_range || "",
+                                  phone: tch.phone || "",
+                                  status: isInactive ? "active" : "inactive",
+                                })
+                              }
+                              className="h-8 rounded-xl text-xs"
+                            >
+                              <Power className="h-3.5 w-3.5 mr-1" />
+                              {isInactive ? "Activate" : "Deactivate"}
+                            </Button>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
                 </div>
               )}
             </div>
           </div>
         )}
 
-        {/* --- TAB 3: STUDENTS (ADD & LIST ONLY — NO DELETE) --- */}
+        {/* --- TAB 3: STUDENTS (ADD, BULK EXCEL, CLASS/SECTION/STATUS FILTERS, EDIT — NO DELETE) --- */}
         {activeTab === "students" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <Card className="rounded-3xl border-slate-200 dark:border-slate-800 h-fit">
-              <CardHeader>
-                <CardTitle className="text-base font-extrabold flex items-center gap-2">
-                  <UserPlus className="h-4 w-4 text-emerald-600" />
-                  Add Student
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  Enroll students into this school's isolated student table.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    addStudentMutation.mutate();
-                  }}
-                  className="space-y-3"
-                >
-                  <div className="space-y-1">
-                    <Label className="text-xs font-bold">
-                      Student Full Name *
-                    </Label>
-                    <Input
-                      required
-                      value={newStudent.fullName}
-                      onChange={(e) =>
-                        setNewStudent({
-                          ...newStudent,
-                          fullName: e.target.value,
-                        })
-                      }
-                      placeholder="Student full name"
-                      className="rounded-xl"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="space-y-1">
-                      <Label className="text-xs font-bold">Roll Number</Label>
-                      <Input
-                        value={newStudent.rollNumber}
-                        onChange={(e) =>
-                          setNewStudent({
-                            ...newStudent,
-                            rollNumber: e.target.value,
-                          })
-                        }
-                        placeholder="e.g., 104"
-                        className="rounded-xl"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs font-bold">Class</Label>
-                      <Select
-                        value={newStudent.classLevel}
-                        onValueChange={(v) =>
-                          setNewStudent({ ...newStudent, classLevel: v })
-                        }
-                      >
-                        <SelectTrigger className="rounded-xl">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {[6, 7, 8, 9, 10].map((c) => (
-                            <SelectItem key={c} value={String(c)}>
-                              Class {c}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="space-y-1">
-                      <Label className="text-xs font-bold">Section</Label>
-                      <Input
-                        value={newStudent.section}
-                        onChange={(e) =>
-                          setNewStudent({
-                            ...newStudent,
-                            section: e.target.value,
-                          })
-                        }
-                        placeholder="e.g., A"
-                        className="rounded-xl"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs font-bold">Medium</Label>
-                      <Select
-                        value={newStudent.medium}
-                        onValueChange={(v) =>
-                          setNewStudent({ ...newStudent, medium: v })
-                        }
-                      >
-                        <SelectTrigger className="rounded-xl">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="english">English</SelectItem>
-                          <SelectItem value="hindi">Hindi</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs font-bold">
-                      Email (Optional)
-                    </Label>
-                    <Input
-                      type="email"
-                      value={newStudent.email}
-                      onChange={(e) =>
-                        setNewStudent({ ...newStudent, email: e.target.value })
-                      }
-                      placeholder="student@email.com"
-                      className="rounded-xl"
-                    />
-                  </div>
-                  <Button
-                    type="submit"
-                    disabled={addStudentMutation.isPending}
-                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold"
+            <div className="space-y-4">
+              <Card className="rounded-3xl border-slate-200 dark:border-slate-800">
+                <CardHeader>
+                  <CardTitle className="text-base font-extrabold flex items-center gap-2">
+                    <UserPlus className="h-4 w-4 text-emerald-600" />
+                    Add Student
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    Enroll a student into this school&apos;s isolated student
+                    table.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      addStudentMutation.mutate();
+                    }}
+                    className="space-y-3"
                   >
-                    {addStudentMutation.isPending ? "Adding..." : "Add Student"}
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold">
+                        Student Full Name *
+                      </Label>
+                      <Input
+                        required
+                        value={newStudent.fullName}
+                        onChange={(e) =>
+                          setNewStudent({
+                            ...newStudent,
+                            fullName: e.target.value,
+                          })
+                        }
+                        placeholder="Student full name"
+                        className="rounded-xl"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <Label className="text-xs font-bold">Roll Number</Label>
+                        <Input
+                          value={newStudent.rollNumber}
+                          onChange={(e) =>
+                            setNewStudent({
+                              ...newStudent,
+                              rollNumber: e.target.value,
+                            })
+                          }
+                          placeholder="e.g., 104"
+                          className="rounded-xl"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs font-bold">Class</Label>
+                        <Select
+                          value={newStudent.classLevel}
+                          onValueChange={(v) =>
+                            setNewStudent({ ...newStudent, classLevel: v })
+                          }
+                        >
+                          <SelectTrigger className="rounded-xl">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {[6, 7, 8, 9, 10].map((c) => (
+                              <SelectItem key={c} value={String(c)}>
+                                Class {c}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-1">
+                        <Label className="text-xs font-bold">Section</Label>
+                        <Input
+                          value={newStudent.section}
+                          onChange={(e) =>
+                            setNewStudent({
+                              ...newStudent,
+                              section: e.target.value,
+                            })
+                          }
+                          placeholder="e.g., A"
+                          className="rounded-xl"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs font-bold">Medium</Label>
+                        <Select
+                          value={newStudent.medium}
+                          onValueChange={(v) =>
+                            setNewStudent({ ...newStudent, medium: v })
+                          }
+                        >
+                          <SelectTrigger className="rounded-xl">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="english">English</SelectItem>
+                            <SelectItem value="hindi">Hindi</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold">
+                        Email (Optional)
+                      </Label>
+                      <Input
+                        type="email"
+                        value={newStudent.email}
+                        onChange={(e) =>
+                          setNewStudent({
+                            ...newStudent,
+                            email: e.target.value,
+                          })
+                        }
+                        placeholder="student@email.com"
+                        className="rounded-xl"
+                      />
+                    </div>
+                    <Button
+                      type="submit"
+                      disabled={addStudentMutation.isPending}
+                      className="w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold"
+                    >
+                      {addStudentMutation.isPending
+                        ? "Adding..."
+                        : "Add Student"}
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+
+              {/* Bulk Excel Import for Students */}
+              <Card className="rounded-3xl border-slate-200 dark:border-slate-800">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm font-extrabold flex items-center gap-2">
+                    <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+                    Bulk Import Students (Excel)
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    Upload .xlsx or .xls with columns: full_name, roll_number,
+                    class_level, section, medium, email
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      downloadExcelTemplate(
+                        "school-students-template.xlsx",
+                        "Students",
+                        [
+                          {
+                            full_name: "Aarav Singh",
+                            roll_number: "101",
+                            class_level: 9,
+                            section: "A",
+                            medium: "english",
+                            email: "aarav@student.in",
+                          },
+                          {
+                            full_name: "Diya Patel",
+                            roll_number: "102",
+                            class_level: 9,
+                            section: "B",
+                            medium: "hindi",
+                            email: "diya@student.in",
+                          },
+                        ],
+                      )
+                    }
+                    className="w-full rounded-xl text-xs"
+                  >
+                    <Download className="h-3.5 w-3.5 mr-1.5" />
+                    Download Sample Excel (.xlsx)
                   </Button>
-                </form>
-              </CardContent>
-            </Card>
+
+                  <label className="flex items-center justify-center gap-2 w-full py-2.5 px-3 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 cursor-pointer text-xs font-bold text-emerald-600">
+                    <Upload className="h-3.5 w-3.5" />
+                    {bulkStudentsMutation.isPending
+                      ? "Importing..."
+                      : "Upload Students Excel"}
+                    <input
+                      type="file"
+                      accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                      disabled={bulkStudentsMutation.isPending}
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        try {
+                          const parsed = await parseExcelRows(file);
+                          if (parsed.length === 0) {
+                            toast({
+                              variant: "destructive",
+                              title: "Empty or Invalid Excel File",
+                              description:
+                                "Ensure the first sheet has headers and at least one student row.",
+                            });
+                            return;
+                          }
+                          bulkStudentsMutation.mutate(parsed);
+                        } catch {
+                          toast({
+                            variant: "destructive",
+                            title: "Excel Read Error",
+                            description:
+                              "Could not read the selected Excel file.",
+                          });
+                        } finally {
+                          e.target.value = "";
+                        }
+                      }}
+                    />
+                  </label>
+                </CardContent>
+              </Card>
+            </div>
 
             <div className="lg:col-span-2 space-y-4">
-              <div className="relative">
-                <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <Input
-                  value={studentSearch}
-                  onChange={(e) => setStudentSearch(e.target.value)}
-                  placeholder="Search school students by name, roll no, or class..."
-                  className="pl-9 rounded-xl bg-white dark:bg-slate-900"
-                />
+              {/* Search + Class, Section & Status Filters */}
+              <div className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+                <div className="relative sm:col-span-2">
+                  <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Input
+                    value={studentSearch}
+                    onChange={(e) => setStudentSearch(e.target.value)}
+                    placeholder="Search name, roll no, email..."
+                    className="pl-9 rounded-xl bg-white dark:bg-slate-900"
+                  />
+                </div>
+
+                <Select
+                  value={studentClassFilter}
+                  onValueChange={setStudentClassFilter}
+                >
+                  <SelectTrigger className="rounded-xl bg-white dark:bg-slate-900 text-xs">
+                    <SelectValue placeholder="All Classes" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Classes</SelectItem>
+                    {[6, 7, 8, 9, 10].map((c) => (
+                      <SelectItem key={c} value={String(c)}>
+                        Class {c}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={studentSectionFilter}
+                  onValueChange={setStudentSectionFilter}
+                >
+                  <SelectTrigger className="rounded-xl bg-white dark:bg-slate-900 text-xs">
+                    <SelectValue placeholder="All Sections" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Sections</SelectItem>
+                    {studentSections.map((sec) => (
+                      <SelectItem key={sec} value={sec}>
+                        Section {sec}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={studentStatusFilter}
+                  onValueChange={(v: "all" | "active" | "inactive") =>
+                    setStudentStatusFilter(v)
+                  }
+                >
+                  <SelectTrigger className="rounded-xl bg-white dark:bg-slate-900 text-xs">
+                    <SelectValue placeholder="All Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Status</SelectItem>
+                    <SelectItem value="active">Active Only</SelectItem>
+                    <SelectItem value="inactive">Inactive Only</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               {isStudentsLoading ? (
                 <Loader2 className="h-6 w-6 animate-spin mx-auto text-emerald-600" />
               ) : filteredStudents.length === 0 ? (
                 <Card className="rounded-2xl p-8 text-center text-xs text-slate-500">
-                  No students added yet.
+                  No students match the current filters.
                 </Card>
               ) : (
                 <div className="grid gap-3">
-                  {filteredStudents.map((stu) => (
-                    <Card key={stu.id} className="rounded-2xl">
-                      <CardContent className="p-4 flex items-center justify-between gap-3">
-                        <div>
-                          <p className="font-bold text-sm">{stu.full_name}</p>
-                          <p className="text-xs text-slate-500">
-                            Class {stu.class_level}
-                            {stu.section ? `-${stu.section}` : ""}{" "}
-                            {stu.roll_number
-                              ? `• Roll #${stu.roll_number}`
-                              : ""}{" "}
-                            • {stu.medium === "hindi" ? "Hindi" : "English"}{" "}
-                            Medium
-                          </p>
-                        </div>
-                        <Badge variant="secondary" className="text-[10px]">
-                          {stu.status || "active"}
-                        </Badge>
-                      </CardContent>
-                    </Card>
-                  ))}
+                  {filteredStudents.map((stu) => {
+                    const isInactive = stu.status === "inactive";
+                    return (
+                      <Card
+                        key={stu.id}
+                        className={`rounded-2xl ${isInactive ? "opacity-70" : ""}`}
+                      >
+                        <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="font-bold text-sm">
+                                {stu.full_name}
+                              </p>
+                              <Badge
+                                variant="secondary"
+                                className="text-[10px]"
+                              >
+                                {isInactive ? "inactive" : "active"}
+                              </Badge>
+                            </div>
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              Class {stu.class_level}
+                              {stu.section ? `-${stu.section}` : ""}{" "}
+                              {stu.roll_number
+                                ? `• Roll #${stu.roll_number}`
+                                : ""}{" "}
+                              • {stu.medium === "hindi" ? "Hindi" : "English"}{" "}
+                              Medium
+                              {stu.email ? ` • ${stu.email}` : ""}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() =>
+                                setEditingStudent({
+                                  id: stu.id,
+                                  fullName: stu.full_name || "",
+                                  email: stu.email || "",
+                                  rollNumber: stu.roll_number || "",
+                                  classLevel: String(stu.class_level || 9),
+                                  section: stu.section || "",
+                                  medium:
+                                    stu.medium === "hindi"
+                                      ? "hindi"
+                                      : "english",
+                                  status: isInactive ? "inactive" : "active",
+                                })
+                              }
+                              className="h-8 rounded-xl text-xs"
+                            >
+                              <Pencil className="h-3.5 w-3.5 mr-1" />
+                              Edit
+                            </Button>
+
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={updateStudentMutation.isPending}
+                              onClick={() =>
+                                updateStudentMutation.mutate({
+                                  id: stu.id,
+                                  fullName: stu.full_name,
+                                  email: stu.email || "",
+                                  rollNumber: stu.roll_number || "",
+                                  classLevel: Number(stu.class_level) || 9,
+                                  section: stu.section || "",
+                                  medium:
+                                    stu.medium === "hindi"
+                                      ? "hindi"
+                                      : "english",
+                                  status: isInactive ? "active" : "inactive",
+                                })
+                              }
+                              className="h-8 rounded-xl text-xs"
+                            >
+                              <Power className="h-3.5 w-3.5 mr-1" />
+                              {isInactive ? "Activate" : "Deactivate"}
+                            </Button>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1742,7 +2379,7 @@ export default function SchoolDashboard() {
                 School Profile & Settings
               </CardTitle>
               <CardDescription className="text-xs">
-                Manage your institution's profile stored in your dedicated
+                Manage your institution&apos;s profile stored in your dedicated
                 school profile table.
               </CardDescription>
             </CardHeader>
@@ -1895,6 +2532,309 @@ export default function SchoolDashboard() {
           </Card>
         )}
       </main>
+
+      {/* Edit Teacher Dialog */}
+      <Dialog
+        open={Boolean(editingTeacher)}
+        onOpenChange={(open) => {
+          if (!open) setEditingTeacher(null);
+        }}
+      >
+        <DialogContent className="max-w-md rounded-3xl p-6">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-extrabold">
+              Edit Teacher
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Update faculty details or status (records cannot be deleted).
+            </DialogDescription>
+          </DialogHeader>
+          {editingTeacher && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                updateTeacherMutation.mutate(editingTeacher);
+              }}
+              className="space-y-3 pt-2"
+            >
+              <div className="space-y-1">
+                <Label className="text-xs font-bold">Full Name *</Label>
+                <Input
+                  required
+                  value={editingTeacher.fullName}
+                  onChange={(e) =>
+                    setEditingTeacher({
+                      ...editingTeacher,
+                      fullName: e.target.value,
+                    })
+                  }
+                  className="rounded-xl"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs font-bold">Email *</Label>
+                <Input
+                  required
+                  type="email"
+                  value={editingTeacher.email}
+                  onChange={(e) =>
+                    setEditingTeacher({
+                      ...editingTeacher,
+                      email: e.target.value,
+                    })
+                  }
+                  className="rounded-xl"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <Label className="text-xs font-bold">Subject</Label>
+                  <Input
+                    value={editingTeacher.subject}
+                    onChange={(e) =>
+                      setEditingTeacher({
+                        ...editingTeacher,
+                        subject: e.target.value,
+                      })
+                    }
+                    className="rounded-xl"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs font-bold">Classes</Label>
+                  <Input
+                    value={editingTeacher.classRange}
+                    onChange={(e) =>
+                      setEditingTeacher({
+                        ...editingTeacher,
+                        classRange: e.target.value,
+                      })
+                    }
+                    className="rounded-xl"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <Label className="text-xs font-bold">Phone</Label>
+                  <Input
+                    value={editingTeacher.phone}
+                    onChange={(e) =>
+                      setEditingTeacher({
+                        ...editingTeacher,
+                        phone: e.target.value,
+                      })
+                    }
+                    className="rounded-xl"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs font-bold">Status</Label>
+                  <Select
+                    value={editingTeacher.status}
+                    onValueChange={(v: "active" | "inactive") =>
+                      setEditingTeacher({ ...editingTeacher, status: v })
+                    }
+                  >
+                    <SelectTrigger className="rounded-xl">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="inactive">Inactive</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setEditingTeacher(null)}
+                  className="rounded-xl"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={updateTeacherMutation.isPending}
+                  className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold"
+                >
+                  {updateTeacherMutation.isPending
+                    ? "Saving..."
+                    : "Save Changes"}
+                </Button>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Student Dialog */}
+      <Dialog
+        open={Boolean(editingStudent)}
+        onOpenChange={(open) => {
+          if (!open) setEditingStudent(null);
+        }}
+      >
+        <DialogContent className="max-w-md rounded-3xl p-6">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-extrabold">
+              Edit Student
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Update student class, section, roll number, or status (records
+              cannot be deleted).
+            </DialogDescription>
+          </DialogHeader>
+          {editingStudent && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                updateStudentMutation.mutate({
+                  ...editingStudent,
+                  classLevel: Number(editingStudent.classLevel) || 9,
+                });
+              }}
+              className="space-y-3 pt-2"
+            >
+              <div className="space-y-1">
+                <Label className="text-xs font-bold">Full Name *</Label>
+                <Input
+                  required
+                  value={editingStudent.fullName}
+                  onChange={(e) =>
+                    setEditingStudent({
+                      ...editingStudent,
+                      fullName: e.target.value,
+                    })
+                  }
+                  className="rounded-xl"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <Label className="text-xs font-bold">Roll Number</Label>
+                  <Input
+                    value={editingStudent.rollNumber}
+                    onChange={(e) =>
+                      setEditingStudent({
+                        ...editingStudent,
+                        rollNumber: e.target.value,
+                      })
+                    }
+                    className="rounded-xl"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs font-bold">Class</Label>
+                  <Select
+                    value={String(editingStudent.classLevel)}
+                    onValueChange={(v) =>
+                      setEditingStudent({ ...editingStudent, classLevel: v })
+                    }
+                  >
+                    <SelectTrigger className="rounded-xl">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[6, 7, 8, 9, 10].map((c) => (
+                        <SelectItem key={c} value={String(c)}>
+                          Class {c}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <Label className="text-xs font-bold">Section</Label>
+                  <Input
+                    value={editingStudent.section}
+                    onChange={(e) =>
+                      setEditingStudent({
+                        ...editingStudent,
+                        section: e.target.value,
+                      })
+                    }
+                    className="rounded-xl"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs font-bold">Medium</Label>
+                  <Select
+                    value={editingStudent.medium}
+                    onValueChange={(v) =>
+                      setEditingStudent({ ...editingStudent, medium: v })
+                    }
+                  >
+                    <SelectTrigger className="rounded-xl">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="english">English</SelectItem>
+                      <SelectItem value="hindi">Hindi</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <Label className="text-xs font-bold">Email</Label>
+                  <Input
+                    type="email"
+                    value={editingStudent.email}
+                    onChange={(e) =>
+                      setEditingStudent({
+                        ...editingStudent,
+                        email: e.target.value,
+                      })
+                    }
+                    className="rounded-xl"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs font-bold">Status</Label>
+                  <Select
+                    value={editingStudent.status}
+                    onValueChange={(v: "active" | "inactive") =>
+                      setEditingStudent({ ...editingStudent, status: v })
+                    }
+                  >
+                    <SelectTrigger className="rounded-xl">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="inactive">Inactive</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setEditingStudent(null)}
+                  className="rounded-xl"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={updateStudentMutation.isPending}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold"
+                >
+                  {updateStudentMutation.isPending
+                    ? "Saving..."
+                    : "Save Changes"}
+                </Button>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Questions Preview Dialog */}
       <Dialog open={showQuestionsDialog} onOpenChange={setShowQuestionsDialog}>

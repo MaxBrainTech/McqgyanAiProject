@@ -327,7 +327,7 @@ export function registerSchoolRoutes(app: Express) {
     },
   );
 
-  // 6. Teacher Management (List & Add ONLY — no delete)
+  // 6. Teacher Management (List, Add, Bulk Excel Import, Edit & Status Toggle ONLY — no delete)
   app.get(
     "/api/school/teachers",
     requireSchoolAuth,
@@ -390,7 +390,138 @@ export function registerSchoolRoutes(app: Express) {
     },
   );
 
-  // 7. Student Management (List & Add ONLY — no delete)
+  app.post(
+    "/api/school/teachers/bulk",
+    requireSchoolAuth,
+    async (req: Request, res: Response) => {
+      try {
+        const schoolAuth = (req as any).school as SchoolTokenPayload;
+        const tables = getSchoolTableNames(schoolAuth.tablePrefix);
+        const rows = Array.isArray(req.body?.teachers) ? req.body.teachers : [];
+
+        if (rows.length === 0) {
+          return res.status(400).json({ error: "No teacher rows provided." });
+        }
+
+        let imported = 0;
+        let skipped = 0;
+        const errors: string[] = [];
+
+        for (let i = 0; i < rows.length; i++) {
+          const item = rows[i] || {};
+          const fullName = String(item.fullName ?? item.full_name ?? "").trim();
+          const email = String(item.email ?? "")
+            .trim()
+            .toLowerCase();
+
+          if (!fullName || !email || !email.includes("@")) {
+            skipped++;
+            errors.push(`Row ${i + 1}: Missing valid full name or email`);
+            continue;
+          }
+
+          try {
+            const result = await pool.query(
+              `INSERT INTO ${tables.teachers}
+                (full_name, email, username, subject, class_range, phone, status)
+               VALUES ($1, $2, $3, $4, $5, $6, 'active')
+               ON CONFLICT (email) DO NOTHING
+               RETURNING id`,
+              [
+                fullName,
+                email,
+                String(item.username ?? "").trim() || null,
+                String(item.subject ?? "").trim() || null,
+                String(item.classRange ?? item.class_range ?? "").trim() ||
+                  null,
+                String(item.phone ?? "").trim() || null,
+              ],
+            );
+
+            if (result.rows.length > 0) {
+              imported++;
+            } else {
+              skipped++;
+              errors.push(`Row ${i + 1}: Duplicate email (${email})`);
+            }
+          } catch (rowErr: any) {
+            skipped++;
+            errors.push(`Row ${i + 1}: ${rowErr?.message || "Insert error"}`);
+          }
+        }
+
+        return res.json({
+          imported,
+          skipped,
+          errors: errors.slice(0, 10),
+        });
+      } catch (error) {
+        console.error("[SCHOOL BULK TEACHERS ERROR]", error);
+        return res
+          .status(500)
+          .json({ error: "Failed to bulk import teachers" });
+      }
+    },
+  );
+
+  app.patch(
+    "/api/school/teachers/:teacherId",
+    requireSchoolAuth,
+    async (req: Request, res: Response) => {
+      try {
+        const schoolAuth = (req as any).school as SchoolTokenPayload;
+        const tables = getSchoolTableNames(schoolAuth.tablePrefix);
+        const { teacherId } = req.params;
+        const { fullName, email, subject, classRange, phone, status } =
+          req.body || {};
+
+        if (!fullName?.trim() || !email?.trim()) {
+          return res
+            .status(400)
+            .json({ error: "Teacher full name and email are required." });
+        }
+
+        const normalizedStatus = status === "inactive" ? "inactive" : "active";
+
+        const updated = await pool.query(
+          `UPDATE ${tables.teachers}
+           SET full_name = $1,
+               email = $2,
+               subject = $3,
+               class_range = $4,
+               phone = $5,
+               status = $6
+           WHERE id = $7
+           RETURNING *`,
+          [
+            String(fullName).trim(),
+            String(email).trim().toLowerCase(),
+            subject ? String(subject).trim() : null,
+            classRange ? String(classRange).trim() : null,
+            phone ? String(phone).trim() : null,
+            normalizedStatus,
+            teacherId,
+          ],
+        );
+
+        if (updated.rows.length === 0) {
+          return res.status(404).json({ error: "Teacher not found" });
+        }
+
+        return res.json(updated.rows[0]);
+      } catch (error: any) {
+        if (error?.code === "23505") {
+          return res.status(409).json({
+            error: "Another teacher already uses this email.",
+          });
+        }
+        console.error("[SCHOOL UPDATE TEACHER ERROR]", error);
+        return res.status(500).json({ error: "Failed to update teacher" });
+      }
+    },
+  );
+
+  // 7. Student Management (List, Add, Bulk Excel Import, Edit & Status Toggle ONLY — no delete)
   app.get(
     "/api/school/students",
     requireSchoolAuth,
@@ -446,6 +577,145 @@ export function registerSchoolRoutes(app: Express) {
       } catch (error) {
         console.error("[SCHOOL ADD STUDENT ERROR]", error);
         return res.status(500).json({ error: "Failed to add student" });
+      }
+    },
+  );
+
+  app.post(
+    "/api/school/students/bulk",
+    requireSchoolAuth,
+    async (req: Request, res: Response) => {
+      try {
+        const schoolAuth = (req as any).school as SchoolTokenPayload;
+        const tables = getSchoolTableNames(schoolAuth.tablePrefix);
+        const rows = Array.isArray(req.body?.students) ? req.body.students : [];
+
+        if (rows.length === 0) {
+          return res.status(400).json({ error: "No student rows provided." });
+        }
+
+        let imported = 0;
+        let skipped = 0;
+        const errors: string[] = [];
+
+        for (let i = 0; i < rows.length; i++) {
+          const item = rows[i] || {};
+          const fullName = String(item.fullName ?? item.full_name ?? "").trim();
+          const rawClass = Number(
+            item.classLevel ?? item.class_level ?? item.class ?? 9,
+          );
+          const classLevel =
+            Number.isFinite(rawClass) && rawClass >= 1 && rawClass <= 12
+              ? Math.floor(rawClass)
+              : 9;
+          const rawMedium = String(item.medium ?? "english")
+            .trim()
+            .toLowerCase();
+          const medium = rawMedium === "hindi" ? "hindi" : "english";
+
+          if (!fullName) {
+            skipped++;
+            errors.push(`Row ${i + 1}: Missing student full name`);
+            continue;
+          }
+
+          try {
+            await pool.query(
+              `INSERT INTO ${tables.students}
+                (full_name, email, roll_number, class_level, section, medium, status)
+               VALUES ($1, $2, $3, $4, $5, $6, 'active')`,
+              [
+                fullName,
+                String(item.email ?? "")
+                  .trim()
+                  .toLowerCase() || null,
+                String(item.rollNumber ?? item.roll_number ?? "").trim() ||
+                  null,
+                classLevel,
+                String(item.section ?? "").trim() || null,
+                medium,
+              ],
+            );
+            imported++;
+          } catch (rowErr: any) {
+            skipped++;
+            errors.push(`Row ${i + 1}: ${rowErr?.message || "Insert error"}`);
+          }
+        }
+
+        return res.json({
+          imported,
+          skipped,
+          errors: errors.slice(0, 10),
+        });
+      } catch (error) {
+        console.error("[SCHOOL BULK STUDENTS ERROR]", error);
+        return res
+          .status(500)
+          .json({ error: "Failed to bulk import students" });
+      }
+    },
+  );
+
+  app.patch(
+    "/api/school/students/:studentId",
+    requireSchoolAuth,
+    async (req: Request, res: Response) => {
+      try {
+        const schoolAuth = (req as any).school as SchoolTokenPayload;
+        const tables = getSchoolTableNames(schoolAuth.tablePrefix);
+        const { studentId } = req.params;
+        const {
+          fullName,
+          email,
+          rollNumber,
+          classLevel,
+          section,
+          medium,
+          status,
+        } = req.body || {};
+
+        if (!fullName?.trim()) {
+          return res
+            .status(400)
+            .json({ error: "Student full name is required." });
+        }
+
+        const parsedClass = Number(classLevel) || 9;
+        const normalizedMedium = medium === "hindi" ? "hindi" : "english";
+        const normalizedStatus = status === "inactive" ? "inactive" : "active";
+
+        const updated = await pool.query(
+          `UPDATE ${tables.students}
+           SET full_name = $1,
+               email = $2,
+               roll_number = $3,
+               class_level = $4,
+               section = $5,
+               medium = $6,
+               status = $7
+           WHERE id = $8
+           RETURNING *`,
+          [
+            String(fullName).trim(),
+            email ? String(email).trim().toLowerCase() : null,
+            rollNumber ? String(rollNumber).trim() : null,
+            parsedClass,
+            section ? String(section).trim() : null,
+            normalizedMedium,
+            normalizedStatus,
+            studentId,
+          ],
+        );
+
+        if (updated.rows.length === 0) {
+          return res.status(404).json({ error: "Student not found" });
+        }
+
+        return res.json(updated.rows[0]);
+      } catch (error) {
+        console.error("[SCHOOL UPDATE STUDENT ERROR]", error);
+        return res.status(500).json({ error: "Failed to update student" });
       }
     },
   );
