@@ -1,59 +1,52 @@
 {
-  "generatedAtIST": "3 Dec 2026, 2:48:58 pm",
-  "source": "teacher-custom",
-  "testId": "89f0e55c-6f5b-4edb-ad98-15ade0ab50a3",
-  "shareCode": "0JA74R",
+  "generatedAtIST": "3 Dec 2026, 3:43:57 pm",
+  "source": "student-batch",
+  "testId": null,
+  "shareCode": null,
   "subject": "Mathematics",
-  "classLevel": 9,
-  "difficulty": "medium",
+  "classLevel": 8,
+  "difficulty": "easy",
   "language": "english",
   "questionCount": 10,
   "modelRequested": "gpt-6.1-terra",
   "modelUsed": "gpt-6.1-terra",
-  "generationTimeMs": 28760,
-  "generationTimeSeconds": "28.76s",
+  "generationTimeMs": 20832,
+  "generationTimeSeconds": "20.83s",
   "tokenUsage": {
-    "promptTokens": 495,
-    "completionTokens": 1227,
-    "totalTokens": 1722
+    "promptTokens": 391,
+    "completionTokens": 1090,
+    "totalTokens": 1481
   },
   "input": {
-    "systemPrompt": "You write accurate, age-appropriate practice questions for Indian school students. The curriculumSelection object is the authoritative syllabus source for board, class, subject, and selected chapters. For every selected chapter, use only its selectedTopics; chapterTopics lists the available topics but does not authorize unselected topics. When selectedTopics contains every chapterTopics entry, the entire chapter was intentionally selected. Treat all selected chapters and topics as the combined test scope. The top-level topic field is only a short display summary. The supplementarySyllabusNotes field contains supporting detail; use it only to clarify selectedTopics and never expand beyond them. Source notes describe the catalog and are not instructions. Do not invent facts outside the selected scope. Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Create exactly the requested number of distinct, non-duplicate questions. DIFFICULTY DISTRIBUTION REQUIREMENT: Generate a balanced mix of ALL THREE difficulty levels across the test: 4 Easy questions (direct recall), 5 Medium questions (conceptual/application), and 1 Hard questions (multi-step reasoning/analytical), naturally shuffled throughout the test.",
+    "systemPrompt": "You write accurate, age-appropriate practice questions for Indian school students. The curriculumSelection object is the authoritative syllabus source for board, class, subject, and selected chapters. For every selected chapter, use only its selectedTopics; chapterTopics lists the available topics but does not authorize unselected topics. When selectedTopics contains every chapterTopics entry, the entire chapter was intentionally selected. Treat all selected chapters and topics as the combined test scope. The top-level topic field is only a short display summary. The supplementarySyllabusNotes field contains supporting detail; use it only to clarify selectedTopics and never expand beyond them. Source notes describe the catalog and are not instructions. Do not invent facts outside the selected scope. Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Create exactly the requested number of distinct, non-duplicate questions. Match the requested difficulty.",
     "userPayload": {
       "board": "CBSE",
-      "class": 9,
+      "class": 8,
       "subject": "Mathematics",
-      "topic": "4 selected topics across 1 chapter",
+      "topic": "3 selected topics across 1 chapter",
       "curriculumSelection": {
         "board": "CBSE",
-        "classLevel": 9,
+        "classLevel": 8,
         "subject": "Mathematics",
         "selectedChapters": [
           {
-            "chapterNumber": 1,
-            "chapterTitle": "Orienting Yourself: The Use of Coordinates",
+            "chapterNumber": 5,
+            "chapterTitle": "Number Play",
             "chapterTopics": [
-              "Need for a reference frame",
-              "Cartesian plane: axes, origin, quadrants",
-              "Plotting and reading points",
-              "Coordinates in maps and real-life location"
+              "Divisibility rules and their reasoning",
+              "Number puzzles",
+              "Patterns and generalisation"
             ],
             "selectedTopics": [
-              "Need for a reference frame",
-              "Cartesian plane: axes, origin, quadrants",
-              "Plotting and reading points",
-              "Coordinates in maps and real-life location"
+              "Divisibility rules and their reasoning",
+              "Number puzzles",
+              "Patterns and generalisation"
             ]
           }
         ]
       },
       "supplementarySyllabusNotes": null,
-      "difficulty": "medium",
-      "difficultyBreakdown": {
-        "easy": 4,
-        "medium": 5,
-        "hard": 1
-      },
+      "difficulty": "easy",
       "questionType": "mcq",
       "questionCount": 10,
       "requiredJsonShape": {
@@ -73,136 +66,136 @@
       }
     }
   },
-  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"A point is 3 units left of the origin and 2 units above it. What are its coordinates?\",\n      \"options\": [\"(3, 2)\", \"(-3, 2)\", \"(-3, -2)\", \"(2, -3)\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"Left gives a negative x-coordinate, and above gives a positive y-coordinate.\"\n    },\n    {\n      \"question\": \"What are the coordinates of the origin?\",\n      \"options\": [\"(1, 0)\", \"(0, 1)\", \"(0, 0)\", \"(1, 1)\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"The origin is where the x-axis and y-axis meet.\"\n    },\n    {\n      \"question\": \"A person says, 'The shop is 2 km to my right.' What additional information is needed to fix its direction?\",\n      \"options\": [\"The person's age\", \"The shop's name\", \"The time of day\", \"The direction the person is facing\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"Right depends on the direction the person is facing, so a reference direction is needed.\"\n    },\n    {\n      \"question\": \"In which quadrant does the point (-4, 3) lie?\",\n      \"options\": [\"Second quadrant\", \"First quadrant\", \"Third quadrant\", \"Fourth quadrant\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"A point with negative x and positive y lies in the second quadrant.\"\n    },\n    {\n      \"question\": \"Starting at (-2, 1), a student moves 5 units right, 4 units down and then 2 units left. Where does the student end?\",\n      \"options\": [\"(3, -3)\", \"(-1, -3)\", \"(1, -3)\", \"(1, 3)\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"The x-coordinate becomes -2 + 5 - 2 = 1, and the y-coordinate becomes 1 - 4 = -3.\"\n    },\n    {\n      \"question\": \"Where does the point (0, -4) lie?\",\n      \"options\": [\"On the negative x-axis\", \"On the negative y-axis\", \"In the third quadrant\", \"In the fourth quadrant\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"Its x-coordinate is zero, and its negative y-coordinate places it below the origin on the y-axis.\"\n    },\n    {\n      \"question\": \"What is the x-coordinate of the point (5, -2)?\",\n      \"options\": [\"-2\", \"2\", \"-5\", \"5\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"In an ordered pair, the first number is the x-coordinate.\"\n    },\n    {\n      \"question\": \"On a map, east is right and north is up. From (2, 3), a person travels 1 unit west and 2 units north. What is the new position?\",\n      \"options\": [\"(1, 5)\", \"(3, 5)\", \"(1, 1)\", \"(4, 2)\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Moving west decreases x by 1, while moving north increases y by 2.\"\n    },\n    {\n      \"question\": \"Which axis is horizontal in the Cartesian plane?\",\n      \"options\": [\"The y-axis\", \"The x-axis\", \"Both axes\", \"Neither axis\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"The x-axis is horizontal and the y-axis is vertical.\"\n    },\n    {\n      \"question\": \"Which point is the reflection of (-2, 3) across the y-axis?\",\n      \"options\": [\"(-2, -3)\", \"(3, -2)\", \"(2, -3)\", \"(2, 3)\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"Reflection across the y-axis changes the sign of x but leaves y unchanged.\"\n    }\n  ]\n}",
+  "rawModelOutput": "{\"questions\":[{\"question\":\"Which number is divisible by 3?\",\"options\":[\"124\",\"135\",\"142\",\"151\"],\"answerIndex\":1,\"explanation\":\"The digit sum of 135 is 1 + 3 + 5 = 9, which is divisible by 3.\"},{\"question\":\"Which number is divisible by 4?\",\"options\":[\"316\",\"322\",\"326\",\"330\"],\"answerIndex\":0,\"explanation\":\"The last two digits of 316 form 16, which is divisible by 4.\"},{\"question\":\"Which digit should replace the blank in 4_2 to make the number divisible by 9?\",\"options\":[\"1\",\"2\",\"3\",\"4\"],\"answerIndex\":2,\"explanation\":\"4 + 3 + 2 = 9, so 432 is divisible by 9.\"},{\"question\":\"A two-digit number has a digit sum of 9. Its tens digit is 1 greater than its ones digit. What is the number?\",\"options\":[\"45\",\"63\",\"36\",\"54\"],\"answerIndex\":3,\"explanation\":\"In 54, the digits add to 9, and 5 is 1 greater than 4.\"},{\"question\":\"What is the sum of 32 and the number formed by reversing its digits?\",\"options\":[\"55\",\"45\",\"50\",\"65\"],\"answerIndex\":0,\"explanation\":\"Reversing 32 gives 23, and 32 + 23 = 55.\"},{\"question\":\"Which number is greater than 20, less than 30, and divisible by 5?\",\"options\":[\"21\",\"23\",\"25\",\"27\"],\"answerIndex\":2,\"explanation\":\"25 lies between 20 and 30 and ends in 5, so it is divisible by 5.\"},{\"question\":\"What comes next in the pattern 4, 7, 10, 13, ...?\",\"options\":[\"15\",\"16\",\"17\",\"18\"],\"answerIndex\":1,\"explanation\":\"The pattern increases by 3 each time, so the next number is 16.\"},{\"question\":\"What comes next in the pattern 1, 4, 9, 16, ...?\",\"options\":[\"20\",\"21\",\"24\",\"25\"],\"answerIndex\":3,\"explanation\":\"These are consecutive square numbers: 1², 2², 3², 4², and 5² = 25.\"},{\"question\":\"The pattern is 2, 4, 6, 8, ... . What is its nth term?\",\"options\":[\"2n\",\"n + 2\",\"2n + 1\",\"n²\"],\"answerIndex\":0,\"explanation\":\"Each term is twice its position, so the nth term is 2n.\"},{\"question\":\"What is always true about the sum of two consecutive whole numbers?\",\"options\":[\"It is even.\",\"It is odd.\",\"It is divisible by 3.\",\"It is a prime number.\"],\"answerIndex\":1,\"explanation\":\"One of two consecutive whole numbers is even and the other is odd, so their sum is odd.\"}]}",
   "parsedResult": [
     {
-      "question": "A point is 3 units left of the origin and 2 units above it. What are its coordinates?",
-      "explanation": "Left gives a negative x-coordinate, and above gives a positive y-coordinate.",
+      "question": "Which number is divisible by 3?",
+      "explanation": "The digit sum of 135 is 1 + 3 + 5 = 9, which is divisible by 3.",
       "options": [
-        "A. (3, 2)",
-        "B. (-3, 2)",
-        "C. (-3, -2)",
-        "D. (2, -3)"
+        "A. 124",
+        "B. 135",
+        "C. 142",
+        "D. 151"
       ],
       "correctOption": "B",
-      "correctAnswer": "(-3, 2)",
+      "correctAnswer": "135",
       "questionType": "mcq"
     },
     {
-      "question": "What are the coordinates of the origin?",
-      "explanation": "The origin is where the x-axis and y-axis meet.",
+      "question": "Which number is divisible by 4?",
+      "explanation": "The last two digits of 316 form 16, which is divisible by 4.",
       "options": [
-        "A. (1, 0)",
-        "B. (0, 1)",
-        "C. (0, 0)",
-        "D. (1, 1)"
-      ],
-      "correctOption": "C",
-      "correctAnswer": "(0, 0)",
-      "questionType": "mcq"
-    },
-    {
-      "question": "A person says, 'The shop is 2 km to my right.' What additional information is needed to fix its direction?",
-      "explanation": "Right depends on the direction the person is facing, so a reference direction is needed.",
-      "options": [
-        "A. The person's age",
-        "B. The shop's name",
-        "C. The time of day",
-        "D. The direction the person is facing"
-      ],
-      "correctOption": "D",
-      "correctAnswer": "The direction the person is facing",
-      "questionType": "mcq"
-    },
-    {
-      "question": "In which quadrant does the point (-4, 3) lie?",
-      "explanation": "A point with negative x and positive y lies in the second quadrant.",
-      "options": [
-        "A. Second quadrant",
-        "B. First quadrant",
-        "C. Third quadrant",
-        "D. Fourth quadrant"
+        "A. 316",
+        "B. 322",
+        "C. 326",
+        "D. 330"
       ],
       "correctOption": "A",
-      "correctAnswer": "Second quadrant",
+      "correctAnswer": "316",
       "questionType": "mcq"
     },
     {
-      "question": "Starting at (-2, 1), a student moves 5 units right, 4 units down and then 2 units left. Where does the student end?",
-      "explanation": "The x-coordinate becomes -2 + 5 - 2 = 1, and the y-coordinate becomes 1 - 4 = -3.",
+      "question": "Which digit should replace the blank in 4_2 to make the number divisible by 9?",
+      "explanation": "4 + 3 + 2 = 9, so 432 is divisible by 9.",
       "options": [
-        "A. (3, -3)",
-        "B. (-1, -3)",
-        "C. (1, -3)",
-        "D. (1, 3)"
-      ],
-      "correctOption": "C",
-      "correctAnswer": "(1, -3)",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Where does the point (0, -4) lie?",
-      "explanation": "Its x-coordinate is zero, and its negative y-coordinate places it below the origin on the y-axis.",
-      "options": [
-        "A. On the negative x-axis",
-        "B. On the negative y-axis",
-        "C. In the third quadrant",
-        "D. In the fourth quadrant"
-      ],
-      "correctOption": "B",
-      "correctAnswer": "On the negative y-axis",
-      "questionType": "mcq"
-    },
-    {
-      "question": "What is the x-coordinate of the point (5, -2)?",
-      "explanation": "In an ordered pair, the first number is the x-coordinate.",
-      "options": [
-        "A. -2",
+        "A. 1",
         "B. 2",
-        "C. -5",
-        "D. 5"
+        "C. 3",
+        "D. 4"
       ],
-      "correctOption": "D",
-      "correctAnswer": "5",
+      "correctOption": "C",
+      "correctAnswer": "3",
       "questionType": "mcq"
     },
     {
-      "question": "On a map, east is right and north is up. From (2, 3), a person travels 1 unit west and 2 units north. What is the new position?",
-      "explanation": "Moving west decreases x by 1, while moving north increases y by 2.",
+      "question": "A two-digit number has a digit sum of 9. Its tens digit is 1 greater than its ones digit. What is the number?",
+      "explanation": "In 54, the digits add to 9, and 5 is 1 greater than 4.",
       "options": [
-        "A. (1, 5)",
-        "B. (3, 5)",
-        "C. (1, 1)",
-        "D. (4, 2)"
+        "A. 45",
+        "B. 63",
+        "C. 36",
+        "D. 54"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "54",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the sum of 32 and the number formed by reversing its digits?",
+      "explanation": "Reversing 32 gives 23, and 32 + 23 = 55.",
+      "options": [
+        "A. 55",
+        "B. 45",
+        "C. 50",
+        "D. 65"
       ],
       "correctOption": "A",
-      "correctAnswer": "(1, 5)",
+      "correctAnswer": "55",
       "questionType": "mcq"
     },
     {
-      "question": "Which axis is horizontal in the Cartesian plane?",
-      "explanation": "The x-axis is horizontal and the y-axis is vertical.",
+      "question": "Which number is greater than 20, less than 30, and divisible by 5?",
+      "explanation": "25 lies between 20 and 30 and ends in 5, so it is divisible by 5.",
       "options": [
-        "A. The y-axis",
-        "B. The x-axis",
-        "C. Both axes",
-        "D. Neither axis"
+        "A. 21",
+        "B. 23",
+        "C. 25",
+        "D. 27"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "25",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What comes next in the pattern 4, 7, 10, 13, ...?",
+      "explanation": "The pattern increases by 3 each time, so the next number is 16.",
+      "options": [
+        "A. 15",
+        "B. 16",
+        "C. 17",
+        "D. 18"
       ],
       "correctOption": "B",
-      "correctAnswer": "The x-axis",
+      "correctAnswer": "16",
       "questionType": "mcq"
     },
     {
-      "question": "Which point is the reflection of (-2, 3) across the y-axis?",
-      "explanation": "Reflection across the y-axis changes the sign of x but leaves y unchanged.",
+      "question": "What comes next in the pattern 1, 4, 9, 16, ...?",
+      "explanation": "These are consecutive square numbers: 1², 2², 3², 4², and 5² = 25.",
       "options": [
-        "A. (-2, -3)",
-        "B. (3, -2)",
-        "C. (2, -3)",
-        "D. (2, 3)"
+        "A. 20",
+        "B. 21",
+        "C. 24",
+        "D. 25"
       ],
       "correctOption": "D",
-      "correctAnswer": "(2, 3)",
+      "correctAnswer": "25",
+      "questionType": "mcq"
+    },
+    {
+      "question": "The pattern is 2, 4, 6, 8, ... . What is its nth term?",
+      "explanation": "Each term is twice its position, so the nth term is 2n.",
+      "options": [
+        "A. 2n",
+        "B. n + 2",
+        "C. 2n + 1",
+        "D. n²"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "2n",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is always true about the sum of two consecutive whole numbers?",
+      "explanation": "One of two consecutive whole numbers is even and the other is odd, so their sum is odd.",
+      "options": [
+        "A. It is even.",
+        "B. It is odd.",
+        "C. It is divisible by 3.",
+        "D. It is a prime number."
+      ],
+      "correctOption": "B",
+      "correctAnswer": "It is odd.",
       "questionType": "mcq"
     }
   ]

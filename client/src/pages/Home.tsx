@@ -1285,20 +1285,20 @@ export default function Home() {
                 <p className="text-base text-muted-foreground">Select between language learning or science quizzes</p>
               </div> */}
 
-              <div className="text-center mb-4">
-                <h2 className="text-xl sm:text-2xl font-bold mb-1">
+              <div className="text-center mb-5">
+                <h2 className="text-2xl sm:text-3xl font-bold mb-1.5">
                   {t("choose_quiz_mode")}
                 </h2>
 
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm sm:text-base text-muted-foreground">
                   {t("quiz_mode_desc")}
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4 max-w-4xl mx-auto">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-5 max-w-5xl mx-auto">
                 <Card
                   className="
-                    p-5 text-center cursor-pointer transition-all rounded-2xl
+                    p-6 text-center cursor-pointer transition-all rounded-2xl
                     border duration-300
 
                     bg-[rgb(235,245,255)]
@@ -1325,8 +1325,8 @@ export default function Home() {
                   }}
                   data-testid="card-mode-language"
                 >
-                  <div className="inline-flex p-2.5 bg-primary/10 rounded-full mb-2.5">
-                    <Languages className="w-8 h-8 text-primary" />
+                  <div className="inline-flex p-3.5 bg-primary/10 rounded-full mb-3">
+                    <Languages className="w-10 h-10 text-primary" />
                   </div>
                   {/* <h3 className="text-xl font-bold mb-2">Language Learning</h3>
                   <p className="text-base text-muted-foreground">
@@ -1334,16 +1334,16 @@ export default function Home() {
                   </p>
                   <Badge variant="secondary" className="mt-4 text-base">6 Languages</Badge> */}
 
-                  <h3 className="text-lg font-bold mb-1">
+                  <h3 className="text-xl font-bold mb-1.5">
                     {t("language_learning")}
                   </h3>
 
-                  <p className="text-sm text-muted-foreground leading-snug">
+                  <p className="text-sm sm:text-base text-muted-foreground leading-snug">
                     {t("language_learning_desc")}
                   </p>
 
-                  <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">
-                    <Badge variant="secondary" className="text-xs sm:text-sm">
+                  <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
+                    <Badge variant="secondary" className="text-sm">
                       {t("six_languages")}
                     </Badge>
                     <Badge variant="default" className="text-xs">
@@ -1354,7 +1354,7 @@ export default function Home() {
 
                 <Card
                   className="
-                    p-5 text-center cursor-pointer transition-all rounded-2xl
+                    p-6 text-center cursor-pointer transition-all rounded-2xl
                     border-2
 
                     /* OUTLINE COLOR */
@@ -1390,15 +1390,15 @@ export default function Home() {
                   }}
                   data-testid="card-mode-science"
                 >
-                  <div className="inline-flex p-2.5 bg-accent/10 rounded-full mb-2.5">
-                    <BookOpen className="w-8 h-8 text-accent" />
+                  <div className="inline-flex p-3.5 bg-accent/10 rounded-full mb-3">
+                    <BookOpen className="w-10 h-10 text-accent" />
                   </div>
                   {/* <h3 className="text-xl font-bold mb-2">General Science Quiz</h3>
                   <p className="text-base text-muted-foreground">
                     Test your knowledge in Physics, Chemistry, Biology, and more
                   </p>
                   <Badge variant="secondary" className="mt-4 text-base">4 Categories</Badge> */}
-                  <h3 className="text-lg font-bold mb-1">
+                  <h3 className="text-xl font-bold mb-1.5">
                     {effectiveClassLevel >= 9
                       ? t("science_quiz")
                       : t("school_curriculum_quiz", {
@@ -1406,7 +1406,7 @@ export default function Home() {
                         })}
                   </h3>
 
-                  <p className="text-sm text-muted-foreground leading-snug">
+                  <p className="text-sm sm:text-base text-muted-foreground leading-snug">
                     {effectiveClassLevel >= 9
                       ? t("science_quiz_desc")
                       : t("school_curriculum_desc", {
@@ -1417,7 +1417,7 @@ export default function Home() {
 
                   <Badge
                     variant="secondary"
-                    className="mt-2.5 text-xs sm:text-sm font-semibold"
+                    className="mt-3.5 text-sm font-semibold"
                   >
                     {curriculumBadgeText}
                   </Badge>
@@ -1425,7 +1425,7 @@ export default function Home() {
 
                 <Card
                   className="
-                    p-5 text-center cursor-pointer transition-all rounded-2xl
+                    p-6 text-center cursor-pointer transition-all rounded-2xl
                     border duration-300
 
                     /* INSIDE BG */
@@ -1448,8 +1448,8 @@ export default function Home() {
                   onClick={() => handleModeSelect("custom")}
                   data-testid="card-mode-custom"
                 >
-                  <div className="inline-flex p-2.5 bg-purple-500/10 rounded-full mb-2.5">
-                    <GraduationCap className="w-8 h-8 text-purple-600" />
+                  <div className="inline-flex p-3.5 bg-purple-500/10 rounded-full mb-3">
+                    <GraduationCap className="w-10 h-10 text-purple-600" />
                   </div>
                   {/* <h3 className="text-xl font-bold mb-2">Custom MCQ</h3>
                   <p className="text-base text-muted-foreground">
@@ -1457,20 +1457,20 @@ export default function Home() {
                   </p>
                   <Badge variant="secondary" className="mt-4 text-base">Teacher/Student</Badge> */}
 
-                  <h3 className="text-lg font-bold mb-1">{t("custom_mcq")}</h3>
+                  <h3 className="text-xl font-bold mb-1.5">{t("custom_mcq")}</h3>
 
-                  <p className="text-sm text-muted-foreground leading-snug">
+                  <p className="text-sm sm:text-base text-muted-foreground leading-snug">
                     {t("custom_mcq_desc")}
                   </p>
 
-                  <Badge variant="secondary" className="mt-2.5 text-xs sm:text-sm">
+                  <Badge variant="secondary" className="mt-3.5 text-sm">
                     {t("teacher_student")}
                   </Badge>
                 </Card>
 
                 <Card
                   className="
-                    p-5 text-center cursor-pointer transition-all rounded-2xl
+                    p-6 text-center cursor-pointer transition-all rounded-2xl
                     border-2
 
                     /* OUTLINE COLOR */
@@ -1505,8 +1505,8 @@ export default function Home() {
                   }}
                   data-testid="card-answer-evaluator"
                 >
-                  <div className="inline-flex p-2.5 bg-green-500/10 rounded-full mb-2.5">
-                    <ScrollText className="w-8 h-8 text-green-600" />
+                  <div className="inline-flex p-3.5 bg-green-500/10 rounded-full mb-3">
+                    <ScrollText className="w-10 h-10 text-green-600" />
                   </div>
                   {/* <h3 className="text-xl font-bold mb-2">Answer Sheet Evaluator</h3>
                   <p className="text-base text-muted-foreground">
@@ -1514,15 +1514,15 @@ export default function Home() {
                   </p>
                   <Badge variant="secondary" className="mt-4 text-base">Upload & Evaluate</Badge>
                 </Card> */}
-                  <h3 className="text-lg font-bold mb-1">
+                  <h3 className="text-xl font-bold mb-1.5">
                     {t("answer_sheet")}
                   </h3>
 
-                  <p className="text-sm text-muted-foreground leading-snug">
+                  <p className="text-sm sm:text-base text-muted-foreground leading-snug">
                     {t("answer_sheet_desc")}
                   </p>
 
-                  <Badge variant="secondary" className="mt-2.5 text-xs sm:text-sm">
+                  <Badge variant="secondary" className="mt-3.5 text-sm">
                     {t("upload_evaluate")}
                   </Badge>
                 </Card>
@@ -1531,7 +1531,7 @@ export default function Home() {
 
             {/* Leaderboard Section */}
             {leaderboard.length > 0 && (
-              <div className="max-w-4xl mx-auto mt-10">
+              <div className="max-w-5xl mx-auto mt-10">
                 <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
                   <div className="flex items-center gap-2">
                     <Trophy className="w-5 h-5 text-primary" />

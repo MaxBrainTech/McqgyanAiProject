@@ -722,100 +722,100 @@ export default function ScoreHistoryReportDialog({
         className="score-history-scrollbar fixed inset-0 !left-0 !top-0 h-[100dvh] w-[100vw] max-w-none !translate-x-0 !translate-y-0 overflow-y-auto overflow-x-hidden rounded-none border-0 p-0"
       >
         <div className="min-h-[100dvh] bg-background dark:bg-background">
-          <div className="mx-auto flex min-h-[100dvh] w-full max-w-[1720px] flex-col gap-4 px-3 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-4 sm:py-4 sm:pb-[calc(1rem+env(safe-area-inset-bottom))] lg:px-6 lg:py-6">
-            <div className="rounded-[1.5rem] border border-slate-200/80 bg-white/90 px-4 py-4 shadow-[0_10px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl transition-colors dark:border-slate-800 dark:bg-slate-950/85 sm:px-5 lg:px-6 lg:py-5">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-                <Button variant="outline" className="w-full rounded-full px-4 sm:w-auto" onClick={() => onOpenChange(false)}>
-                  <ArrowLeft className="mr-2 h-4 w-4" />
+          <div className="mx-auto flex min-h-[100dvh] w-full max-w-[1720px] flex-col gap-3 px-3 py-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-4 sm:py-3.5 sm:pb-[calc(1rem+env(safe-area-inset-bottom))] lg:px-5 lg:py-4">
+            <div className="rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3 shadow-[0_10px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl transition-colors dark:border-slate-800 dark:bg-slate-950/85 sm:px-5 lg:py-3.5">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                <Button variant="outline" size="sm" className="w-full rounded-full px-3.5 h-9 sm:w-auto" onClick={() => onOpenChange(false)}>
+                  <ArrowLeft className="mr-1.5 h-4 w-4" />
                   {t("back")}
                 </Button>
-                <DialogHeader className="text-left">
-                  <DialogTitle className="text-2xl font-black tracking-tight text-slate-950 dark:text-slate-50 sm:text-3xl">
+                <DialogHeader className="text-left space-y-0.5">
+                  <DialogTitle className="text-xl font-bold tracking-tight text-slate-950 dark:text-slate-50 sm:text-2xl">
                     {t("score_history")}
                   </DialogTitle>
-                  <DialogDescription className="mt-1 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-300 sm:text-base">
+                  <DialogDescription className="max-w-2xl text-xs leading-5 text-slate-600 dark:text-slate-300 sm:text-sm">
                     {t("score_history_desc")}
                   </DialogDescription>
                 </DialogHeader>
               </div>
-              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <div className="flex flex-wrap items-center gap-2">
                 {activeClassLevel ? (
-                  <Badge variant="default" className="w-fit rounded-full px-3 py-1 bg-blue-600 text-white font-bold">
+                  <Badge variant="default" className="w-fit rounded-full px-2.5 py-0.5 text-xs bg-blue-600 text-white font-semibold">
                     {t("class")} {activeClassLevel}
                   </Badge>
                 ) : null}
-                <Badge variant="secondary" className="w-fit rounded-full px-3 py-1 dark:bg-slate-800 dark:text-slate-100">
+                <Badge variant="secondary" className="w-fit rounded-full px-2.5 py-0.5 text-xs dark:bg-slate-800 dark:text-slate-100">
                   {translateTrendLabel(summary.trendLabel)}
                 </Badge>
-                <Badge variant="outline" className="w-fit rounded-full px-3 py-1 dark:border-slate-700 dark:text-slate-100">
+                <Badge variant="outline" className="w-fit rounded-full px-2.5 py-0.5 text-xs dark:border-slate-700 dark:text-slate-100">
                   {summary.attempts} {t("attempts")}
                 </Badge>
-                <Button variant="outline" className="w-full rounded-full px-4 sm:w-auto" onClick={exportPdf}>
-                  <Download className="mr-2 h-4 w-4" />
+                <Button variant="outline" size="sm" className="rounded-full px-3.5 h-8 text-xs font-semibold" onClick={exportPdf}>
+                  <Download className="mr-1.5 h-3.5 w-3.5" />
                   {t("download_pdf")}
                 </Button>
               </div>
             </div>
           </div>
 
-          <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[340px_minmax(0,1fr)]">
-            <aside className="flex min-h-0 w-full flex-col overflow-hidden rounded-[1.5rem] border border-slate-200/80 bg-white/75 shadow-[0_10px_30px_rgba(15,23,42,0.05)] transition-colors dark:border-slate-800 dark:bg-slate-950/50 xl:sticky xl:top-4 xl:max-h-[calc(100dvh-1rem)] xl:self-start xl:overflow-y-auto">
-              <div className="grid grid-cols-2 gap-2 p-4 sm:gap-3 sm:p-5 xl:grid-cols-1">
-                <Card className="flex min-h-[96px] flex-col justify-between rounded-3xl border border-slate-200/80 bg-white/90 p-3 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900/70 sm:min-h-[108px] sm:p-4">
-                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground dark:text-slate-400 sm:text-xs">
+          <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[270px_minmax(0,1fr)] xl:grid-cols-[300px_minmax(0,1fr)]">
+            <aside className="flex min-h-0 w-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white/75 shadow-[0_10px_30px_rgba(15,23,42,0.05)] transition-colors dark:border-slate-800 dark:bg-slate-950/50 lg:sticky lg:top-3 lg:max-h-[calc(100dvh-1rem)] lg:self-start lg:overflow-y-auto">
+              <div className="grid grid-cols-2 gap-2.5 p-3 sm:p-3.5 lg:grid-cols-1">
+                <Card className="flex min-h-[76px] flex-col justify-between rounded-2xl border border-slate-200/80 bg-white/90 p-3 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900/70 sm:min-h-[82px] sm:p-3.5">
+                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground dark:text-slate-400">
                     {t("average_score")}
                   </p>
-                  <p className="text-2xl font-black leading-none text-primary sm:text-3xl">{summary.averagePercentage}%</p>
+                  <p className="text-xl font-bold leading-none text-primary sm:text-2xl">{summary.averagePercentage}%</p>
                 </Card>
-                <Card className="flex min-h-[96px] flex-col justify-between rounded-3xl border border-slate-200/80 bg-white/90 p-3 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900/70 sm:min-h-[108px] sm:p-4">
-                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground dark:text-slate-400 sm:text-xs">
+                <Card className="flex min-h-[76px] flex-col justify-between rounded-2xl border border-slate-200/80 bg-white/90 p-3 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900/70 sm:min-h-[82px] sm:p-3.5">
+                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground dark:text-slate-400">
                     {t("best_score")}
                   </p>
-                  <p className="text-2xl font-black leading-none text-emerald-600 sm:text-3xl">{summary.bestPercentage}%</p>
+                  <p className="text-xl font-bold leading-none text-emerald-600 sm:text-2xl">{summary.bestPercentage}%</p>
                 </Card>
-                <Card className="flex min-h-[96px] flex-col justify-between rounded-3xl border border-slate-200/80 bg-white/90 p-3 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900/70 sm:min-h-[108px] sm:p-4">
-                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground dark:text-slate-400 sm:text-xs">
+                <Card className="flex min-h-[76px] flex-col justify-between rounded-2xl border border-slate-200/80 bg-white/90 p-3 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900/70 sm:min-h-[82px] sm:p-3.5">
+                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground dark:text-slate-400">
                     {t("improvement")}
                   </p>
-                  <p className="text-2xl font-black leading-none text-amber-600 sm:text-3xl">
+                  <p className="text-xl font-bold leading-none text-amber-600 sm:text-2xl">
                     {summary.improvement > 0 ? "+" : ""}
                     {Math.round(summary.improvement)}%
                   </p>
                 </Card>
-                <Card className="flex min-h-[96px] flex-col justify-between rounded-3xl border border-slate-200/80 bg-white/90 p-3 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900/70 sm:min-h-[108px] sm:p-4">
-                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground dark:text-slate-400 sm:text-xs">
+                <Card className="flex min-h-[76px] flex-col justify-between rounded-2xl border border-slate-200/80 bg-white/90 p-3 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900/70 sm:min-h-[82px] sm:p-3.5">
+                  <p className="text-[11px] uppercase tracking-wide text-muted-foreground dark:text-slate-400">
                     {t("weakest_subject")}
                   </p>
-                  <p className="break-words text-sm font-bold capitalize leading-5 text-slate-950 dark:text-slate-50 sm:text-lg sm:leading-6">
+                  <p className="break-words text-sm font-bold capitalize leading-5 text-slate-950 dark:text-slate-50 sm:text-base sm:leading-5">
                     {subjectLabel(summary.weakestSubject, t)}
                   </p>
                 </Card>
               </div>
 
-              <ScrollArea className="min-h-0 flex-1 px-4 pb-4 sm:px-5 sm:pb-5 xl:hidden">
+              <ScrollArea className="min-h-0 flex-1 px-4 pb-4 sm:px-5 sm:pb-5 lg:hidden">
                 <div className="space-y-3 pr-1" />
               </ScrollArea>
             </aside>
 
-            <main className="min-h-0 w-full overflow-x-hidden overflow-y-visible rounded-[1.5rem] border border-slate-200/80 bg-card/95 shadow-[0_10px_30px_rgba(15,23,42,0.04)] transition-colors dark:border-slate-800 dark:bg-card/95 xl:px-1">
+            <main className="min-h-0 w-full overflow-x-hidden overflow-y-visible rounded-2xl border border-slate-200/80 bg-card/95 shadow-[0_10px_30px_rgba(15,23,42,0.04)] transition-colors dark:border-slate-800 dark:bg-card/95">
               {selectedEntry && selectedInsights ? (
                 <div className="min-h-0">
-                  <div className="mx-auto flex w-full max-w-[520px] flex-col space-y-4 px-3 pb-8 pt-4 sm:max-w-7xl sm:space-y-6 sm:px-6 sm:py-6 sm:pb-10 lg:p-8 lg:pb-10 xl:p-10 xl:pb-12">
-                    <Card className="rounded-[2rem] border border-slate-200/70 bg-gradient-to-br from-primary/12 via-white to-accent/10 p-4 shadow-[0_18px_45px_rgba(15,23,42,0.08)] transition-colors dark:border-slate-800 dark:from-sky-950/70 dark:via-slate-950 dark:to-slate-900 sm:p-6 xl:p-7">
+                  <div className="mx-auto flex w-full max-w-[520px] flex-col space-y-4 px-3 pb-6 pt-4 sm:max-w-7xl sm:space-y-4 sm:px-5 sm:py-5 lg:p-5 xl:p-6">
+                    <Card className="rounded-2xl border border-slate-200/70 bg-gradient-to-br from-primary/12 via-white to-accent/10 p-4 shadow-[0_14px_35px_rgba(15,23,42,0.07)] transition-colors dark:border-slate-800 dark:from-sky-950/70 dark:via-slate-950 dark:to-slate-900 sm:p-5">
                       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                         <div className="max-w-2xl">
-                          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-primary/70 dark:text-sky-300/80">
+                          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary/70 dark:text-sky-300/80">
                             {t("full_report")}
                           </p>
-                          <h3 className="mt-1 text-2xl font-black tracking-tight text-slate-950 dark:text-slate-50 sm:mt-2 sm:text-4xl capitalize">
+                          <h3 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 dark:text-slate-50 sm:text-3xl capitalize">
                             {subjectLabel(selectedSubjectKey, t)}
                           </h3>
-                          <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground dark:text-slate-300 sm:mt-2 sm:text-base">
+                          <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground dark:text-slate-300 sm:text-sm">
                             <CalendarClock className="h-4 w-4 text-primary/70 shrink-0" />
                             <span className="font-medium">{formattedDateTime}</span>
                           </div>
-                          <div className="mt-3 flex flex-wrap items-center gap-1.5 sm:mt-4 sm:gap-2">
+                          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 sm:gap-2">
                             {/* Class Badge */}
                             {(selectedClassLevel ?? activeClassLevel) ? (
                               <Badge
