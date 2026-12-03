@@ -194,6 +194,186 @@ const CHAPTERS: Record<
     description: { english: string; hindi: string };
   }>
 > = {
+  english: [
+    {
+      id: 1,
+      title: { english: "Grammar Basics", hindi: "व्याकरण की मूल बातें" },
+      description: {
+        english: "Parts of speech, articles, and sentence punctuation",
+        hindi: "पद-भेद, आर्टिकल्स और विराम चिह्न",
+      },
+    },
+    {
+      id: 2,
+      title: { english: "Tenses & Verbs", hindi: "काल और क्रियाएँ" },
+      description: {
+        english: "Present, past, and future tense usage with subject-verb agreement",
+        hindi: "वर्तमान, भूत और भविष्य काल तथा क्रिया-कर्ता संगति",
+      },
+    },
+    {
+      id: 3,
+      title: { english: "Vocabulary Building", hindi: "शब्द भंडार" },
+      description: {
+        english: "Synonyms, antonyms, and contextual word meanings",
+        hindi: "पर्यायवाची, विलोम और संदर्भानुसार शब्दार्थ",
+      },
+    },
+    {
+      id: 4,
+      title: { english: "Sentence Formation", hindi: "वाक्य निर्माण" },
+      description: {
+        english: "Sentence structure, word order, and clause combining",
+        hindi: "वाक्य संरचना, शब्द क्रम और उपवाक्य संयोजन",
+      },
+    },
+    {
+      id: 5,
+      title: { english: "Prepositions & Conjunctions", hindi: "पूर्वसर्ग और समुच्चयबोधक" },
+      description: {
+        english: "Correct usage of prepositions of time, place, and connectors",
+        hindi: "समय, स्थान के पूर्वसर्ग और योजक शब्दों का सही उपयोग",
+      },
+    },
+    {
+      id: 6,
+      title: { english: "Active & Passive Voice", hindi: "कर्तृवाच्य और कर्मवाच्य" },
+      description: {
+        english: "Transforming sentences between active and passive voice",
+        hindi: "कर्तृवाच्य और कर्मवाच्य के बीच वाक्य रूपांतरण",
+      },
+    },
+    {
+      id: 7,
+      title: { english: "Direct & Indirect Speech", hindi: "प्रत्यक्ष और अप्रत्यक्ष कथन" },
+      description: {
+        english: "Reported speech rules for statements, questions, and commands",
+        hindi: "कथन, प्रश्न और आदेश के अप्रत्यक्ष रूप के नियम",
+      },
+    },
+    {
+      id: 8,
+      title: { english: "Reading Comprehension", hindi: "पठन-बोध" },
+      description: {
+        english: "Understanding passages, main ideas, and inference",
+        hindi: "गद्यांश, मुख्य विचार और निष्कर्ष को समझना",
+      },
+    },
+    {
+      id: 9,
+      title: { english: "Idioms & Phrases", hindi: "मुहावरे और वाक्यांश" },
+      description: {
+        english: "Common English idioms, phrasal verbs, and expressions",
+        hindi: "सामान्य अंग्रेज़ी मुहावरे, वाक्यांश क्रियाएँ और अभिव्यक्तियाँ",
+      },
+    },
+    {
+      id: 10,
+      title: { english: "Error Spotting", hindi: "त्रुटि पहचान" },
+      description: {
+        english: "Identifying and correcting common grammatical errors",
+        hindi: "सामान्य व्याकरण संबंधी त्रुटियों की पहचान और सुधार",
+      },
+    },
+  ],
+  italian: [
+    {
+      id: 1,
+      title: { english: "I Saluti", hindi: "अभिवादन" },
+      description: {
+        english: "Greetings, farewells, and polite expressions",
+        hindi: "अभिवादन, विदाई और विनम्र अभिव्यक्तियाँ",
+      },
+    },
+    {
+      id: 2,
+      title: { english: "La Presentazione", hindi: "परिचय" },
+      description: {
+        english: "Self introduction, name, age, and nationality",
+        hindi: "स्व-परिचय, नाम, आयु और राष्ट्रीयता",
+      },
+    },
+    {
+      id: 3,
+      title: { english: "I Numeri e l'Ora", hindi: "संख्याएँ और समय" },
+      description: {
+        english: "Numbers 1-100 and telling time in Italian",
+        hindi: "१-१०० तक की संख्याएँ और समय बताना",
+      },
+    },
+    {
+      id: 4,
+      title: { english: "La Famiglia", hindi: "परिवार" },
+      description: {
+        english: "Family members, relationships, and possessives",
+        hindi: "परिवार के सदस्य, रिश्ते और अधिकारवाचक शब्द",
+      },
+    },
+    {
+      id: 5,
+      title: { english: "Gli Articoli", hindi: "आर्टिकल्स" },
+      description: {
+        english: "Definite and indefinite articles (il, lo, la, un, una)",
+        hindi: "निश्चित और अनिश्चित लेख (il, lo, la, un, una)",
+      },
+    },
+    {
+      id: 6,
+      title: { english: "Il Presente (Essere e Avere)", hindi: "वर्तमान काल" },
+      description: {
+        english: "Present tense of essere, avere, and regular verbs",
+        hindi: "essere, avere और नियमित क्रियाओं का वर्तमान काल",
+      },
+    },
+    {
+      id: 7,
+      title: { english: "I Colori e gli Aggettivi", hindi: "रंग और विशेषण" },
+      description: {
+        english: "Colors and noun-adjective gender/number agreement",
+        hindi: "रंग और संज्ञा-विशेषण लिंग व वचन मेल",
+      },
+    },
+    {
+      id: 8,
+      title: { english: "Il Cibo e le Bevande", hindi: "भोजन और पेय" },
+      description: {
+        english: "Ordering food, meals, fruits, and drinks",
+        hindi: "भोजन ऑर्डर करना, फल और पेय पदार्थ",
+      },
+    },
+    {
+      id: 9,
+      title: { english: "I Giorni, i Mesi e le Stagioni", hindi: "दिन, महीने और मौसम" },
+      description: {
+        english: "Days of the week, months, dates, and seasons",
+        hindi: "सप्ताह के दिन, महीने, तिथियाँ और ऋतुएँ",
+      },
+    },
+    {
+      id: 10,
+      title: { english: "La Casa e la Città", hindi: "घर और शहर" },
+      description: {
+        english: "Rooms, furniture, places in town, and directions",
+        hindi: "कमरे, फर्नीचर, शहर के स्थान और दिशाएँ",
+      },
+    },
+    {
+      id: 11,
+      title: { english: "Il Passato Prossimo", hindi: "भूतकाल" },
+      description: {
+        english: "Talking about past events with avere and essere",
+        hindi: "avere और essere के साथ भूतकाल की बातें",
+      },
+    },
+    {
+      id: 12,
+      title: { english: "Domande e Preposizioni", hindi: "प्रश्न और पूर्वसर्ग" },
+      description: {
+        english: "Question words (chi, che, dove, quando) and basic prepositions",
+        hindi: "प्रश्नवाचक शब्द और सामान्य पूर्वसर्ग",
+      },
+    },
+  ],
   french: [
     {
       id: 1,
@@ -2543,12 +2723,10 @@ function getAllowedChapterSubjectKeys(classLevel: number, board?: string) {
   }
 
   const languageSubjectKeys = [
+    "english",
     "french",
     "german",
-    "spanish",
-    "hindi",
-    "marathi",
-    "kannada",
+    "italian",
   ];
   const scienceSubjectKeys =
     classLevel >= 9
@@ -2576,7 +2754,6 @@ function normalizeSchoolScienceSubjectKey(subjectKey: string): string {
 }
 
 const SCHOOL_SUBJECT_KEY_ALIASES: Record<string, string> = {
-  english: "school_english",
   hindi: "school_hindi",
   mathematics: "school_mathematics",
   science: "school_science",
@@ -2613,7 +2790,10 @@ function filterChaptersByClassAndBoard(
     return chapters;
   }
 
-  if (availableSubjectKeys.includes(normalizedKey)) {
+  if (
+    availableSubjectKeys.includes(normalizedKey) ||
+    ["english", "french", "german", "italian"].includes(normalizedKey)
+  ) {
     return chapters;
   }
 

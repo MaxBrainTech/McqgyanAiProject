@@ -18,6 +18,7 @@ import {
   Settings2,
   Loader2,
   ArrowRight,
+  Mic,
 } from "lucide-react";
 import LanguageCard from "@/components/LanguageCard";
 import SelectionGrid from "@/components/SelectionGrid";
@@ -37,6 +38,7 @@ import {
 import LeaderboardCard from "@/components/LeaderboardCard";
 import SmartMockTestSetup from "@/components/SmartMockTestSetup";
 import LanguageTutor from "@/components/LanguageTutor";
+import LanguageMcqSetup from "@/components/LanguageMcqSetup";
 import { toast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { authFetch, ensureStudentToken } from "@/lib/authSession";
@@ -152,12 +154,10 @@ export default function Home() {
   const isStudentSession = storedAuthRole === "student" || Boolean(currentUser);
 
   const availableLanguageSubjectKeys: string[] = [
+    "english",
     "french",
     "german",
-    "spanish",
-    "hindi",
-    "marathi",
-    "kannada",
+    "italian",
   ];
   const scienceSubjectKeysByClass: Record<"primary" | "secondary", string[]> = {
     primary: [
@@ -178,6 +178,9 @@ export default function Home() {
   const [selectedLanguage, setSelectedLanguage] = useState<string>("english");
   const [selectedClass, setSelectedClass] = useState<number>(6);
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>("");
+  const [selectedLanguageFeature, setSelectedLanguageFeature] = useState<
+    "" | "mcq" | "tutor"
+  >("");
   const [selectedTestType, setSelectedTestType] = useState<string>("");
   const [selectedTestLength, setSelectedTestLength] = useState<number>(0);
   const [selectedTestMode, setSelectedTestMode] = useState<string>(""); // "predefined" or "custom"
@@ -220,6 +223,7 @@ export default function Home() {
   useEffect(() => {
     setStep("mode");
     setSelectedMode("");
+    setSelectedLanguageFeature("");
     setSelectedSubjectLanguage("");
     setSelectedMedium("english");
     setSelectedScienceCategory("");
@@ -1657,29 +1661,133 @@ export default function Home() {
 
         {step === "subject" && selectedMode === "language" && (
           <div className="space-y-6 sm:space-y-8">
-            <Button
-              variant="outline"
-              type="button"
-              onClick={handleBack}
-              className="
-                        group flex items-center gap-2
-                        rounded-full px-4 py-2
-                        bg-white dark:bg-gray-900
-                        border border-gray-300 dark:border-gray-700
-                        shadow-md
-                        transition-all duration-200
-                        hover:shadow-xl hover:scale-[1.03]
-                        active:scale-[0.96]
-                      "
-            >
-              <span className="transition-transform duration-200 group-hover:-translate-x-1">
-                ←
-              </span>
-              <span>{t("back")}</span>
-            </Button>
+            {selectedLanguageFeature === "" && (
+              <>
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={handleBack}
+                  className="
+                    group flex items-center gap-2
+                    rounded-full px-4 py-2
+                    bg-white dark:bg-gray-900
+                    border border-gray-300 dark:border-gray-700
+                    shadow-md
+                    transition-all duration-200
+                    hover:shadow-xl hover:scale-[1.03]
+                    active:scale-[0.96]
+                  "
+                >
+                  <span className="transition-transform duration-200 group-hover:-translate-x-1">
+                    ←
+                  </span>
+                  <span>{t("back")}</span>
+                </Button>
 
-            {/* Live Voice Practice (AI Language Tutor) */}
-            <LanguageTutor />
+                <div className="text-center space-y-2 max-w-2xl mx-auto">
+                  <Badge variant="secondary" className="text-xs font-semibold uppercase tracking-wider">
+                    Language Learning
+                  </Badge>
+                  <h2 className="text-2xl sm:text-3xl font-bold">
+                    Choose How You Want to Practice
+                  </h2>
+                  <p className="text-sm sm:text-base text-muted-foreground">
+                    Practice grammar & vocabulary with Language MCQs, or speak live with the AI Language Tutor.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+                  <Card
+                    className="
+                      p-8 text-center cursor-pointer transition-all rounded-2xl border duration-300
+                      bg-[rgb(235,245,255)] dark:bg-[rgb(32,42,60)]
+                      border-[rgb(180,195,230)] dark:border-[rgb(70,85,115)]
+                      hover:scale-[1.03] hover:bg-[rgb(220,235,255)] dark:hover:bg-[rgb(42,55,78)]
+                      hover:border-primary hover:shadow-[0_0_30px_rgba(55,97,186,0.35)]
+                    "
+                    onClick={() => setSelectedLanguageFeature("mcq")}
+                    data-testid="card-language-mcq"
+                  >
+                    <div className="inline-flex p-4 bg-primary/10 rounded-full mb-4">
+                      <BookOpen className="w-10 h-10 text-primary" />
+                    </div>
+                    <h3 className="text-xl font-bold mb-2">Language MCQ</h3>
+                    <p className="text-sm sm:text-base text-muted-foreground">
+                      Choose your language, predefined topics, difficulty level, and 10, 20, or 30 MCQ questions.
+                    </p>
+                    <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                      <Badge variant="secondary">English, French, German & Italian</Badge>
+                      <Badge variant="outline">10 / 20 / 30 Qs</Badge>
+                    </div>
+                  </Card>
+
+                  <Card
+                    className="
+                      p-8 text-center cursor-pointer transition-all rounded-2xl border duration-300
+                      bg-purple-50/80 dark:bg-purple-950/30
+                      border-purple-200 dark:border-purple-800
+                      hover:scale-[1.03] hover:bg-purple-100/70 dark:hover:bg-purple-950/50
+                      hover:border-purple-500 hover:shadow-[0_0_30px_rgba(147,51,234,0.25)]
+                    "
+                    onClick={() => setSelectedLanguageFeature("tutor")}
+                    data-testid="card-language-tutor"
+                  >
+                    <div className="inline-flex p-4 bg-purple-600/10 rounded-full mb-4">
+                      <Mic className="w-10 h-10 text-purple-600 dark:text-purple-400" />
+                    </div>
+                    <h3 className="text-xl font-bold mb-2">Language Tutor</h3>
+                    <p className="text-sm sm:text-base text-muted-foreground">
+                      Live voice speaking practice in German, French & Italian with real-time transcript and spoken review.
+                    </p>
+                    <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                      <Badge variant="default">Live Voice AI</Badge>
+                      <Badge variant="outline">5 / 10 Mins</Badge>
+                    </div>
+                  </Card>
+                </div>
+              </>
+            )}
+
+            {selectedLanguageFeature === "mcq" && (
+              <LanguageMcqSetup
+                initialClassLevel={effectiveClassLevel}
+                profileBoard={studentProfile?.board ?? selectedBoard}
+                profileMedium={studentProfile?.medium ?? selectedMedium}
+                availableLanguages={availableLanguageSubjects}
+                onEditProfile={() => navigate("/profile")}
+                onBack={() => setSelectedLanguageFeature("")}
+              />
+            )}
+
+            {selectedLanguageFeature === "tutor" && (
+              <div className="space-y-6">
+                <Button
+                  variant="outline"
+                  type="button"
+                  onClick={() => setSelectedLanguageFeature("")}
+                  className="
+                    group flex items-center gap-2
+                    rounded-full px-4 py-2
+                    bg-white dark:bg-gray-900
+                    border border-gray-300 dark:border-gray-700
+                    shadow-md
+                    transition-all duration-200
+                    hover:shadow-xl hover:scale-[1.03]
+                    active:scale-[0.96]
+                  "
+                  data-testid="button-language-tutor-back"
+                >
+                  <span className="transition-transform duration-200 group-hover:-translate-x-1">
+                    ←
+                  </span>
+                  <span>{t("back")}</span>
+                </Button>
+                <LanguageTutor />
+              </div>
+            )}
+
+            {false && (
+              <>
 
             {/* Features Banner */}
             {/* <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
@@ -1846,6 +1954,8 @@ export default function Home() {
                 })}
               </div>
             </div>
+              </>
+            )}
           </div>
         )}
 
