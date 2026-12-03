@@ -24,8 +24,8 @@ export default function Footer() {
   return (
     <footer className="bg-gray-900 text-gray-300 dark:bg-black py-12 sm:py-16 mt-20">
       <div className="container mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 gap-8 border-b border-gray-800 pb-12 mb-12 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="lg:col-span-1">
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-10 border-b border-gray-800 pb-12 mb-12">
+          <div className="lg:w-64 shrink-0">
             <div className="mb-4 flex items-center gap-2">
               <div className="rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 p-2">
                 <Languages className="h-5 w-5 text-white" />
@@ -38,80 +38,84 @@ export default function Footer() {
             </p>
           </div>
 
-          <div>
-            <h4 className="mb-4 font-bold text-white">{t("footer_product")}</h4>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <button onClick={() => handleNavigation("/")} className="transition hover:text-blue-400">
-                  {t("home")}
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNavigation("/features")} className="transition hover:text-blue-400">
-                  {t("features")}
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNavigation("/pricing")} className="transition hover:text-blue-400">
-                  {t("pricing")}
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNavigation("/about-us")} className="transition hover:text-blue-400">
-                  {t("footer_about_us")}
-                </button>
-              </li>
-            </ul>
+          <div className="flex-1 flex lg:justify-center">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 sm:gap-12 lg:gap-14">
+              <div>
+                <h4 className="mb-4 font-bold text-white">{t("footer_product")}</h4>
+                <ul className="space-y-2 text-sm">
+                  <li>
+                    <button onClick={() => handleNavigation("/")} className="transition hover:text-blue-400">
+                      {t("home")}
+                    </button>
+                  </li>
+                  <li>
+                    <button onClick={() => handleNavigation("/features")} className="transition hover:text-blue-400">
+                      {t("features")}
+                    </button>
+                  </li>
+                  <li>
+                    <button onClick={() => handleNavigation("/pricing")} className="transition hover:text-blue-400">
+                      {t("pricing")}
+                    </button>
+                  </li>
+                  <li>
+                    <button onClick={() => handleNavigation("/about-us")} className="transition hover:text-blue-400">
+                      {t("footer_about_us")}
+                    </button>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h4 className="mb-4 font-bold text-white">{t("footer_support")}</h4>
+                <ul className="space-y-2 text-sm">
+                  <li>
+                    <button onClick={() => handleNavigation("/contact")} className="transition hover:text-blue-400">
+                      {t("contact")}
+                    </button>
+                  </li>
+                  <li>
+                    <a href="mailto:support@mcqgyaan.com" className="transition hover:text-blue-400">
+                      {t("footer_email_support")}
+                    </a>
+                  </li>
+                  <li>
+                    <a href="tel:+919950143179" className="transition hover:text-blue-400">
+                      {t("footer_call_us")}
+                    </a>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h4 className="mb-4 font-bold text-white">{t("footer_legal")}</h4>
+                <ul className="space-y-2 text-sm">
+                  <li>
+                    <button onClick={() => handleNavigation("/terms")} className="transition hover:text-blue-400">
+                      {t("footer_terms")}
+                    </button>
+                  </li>
+                  <li>
+                    <button onClick={() => handleNavigation("/privacy")} className="transition hover:text-blue-400">
+                      {t("footer_privacy")}
+                    </button>
+                  </li>
+                  <li>
+                    <button onClick={() => handleNavigation("/refund-policy")} className="transition hover:text-blue-400">
+                      {t("footer_refund")}
+                    </button>
+                  </li>
+                  <li>
+                    <button onClick={() => handleNavigation("/disclaimer")} className="transition hover:text-blue-400">
+                      {t("footer_disclaimer")}
+                    </button>
+                  </li>
+                </ul>
+              </div>
+            </div>
           </div>
 
-          <div>
-            <h4 className="mb-4 font-bold text-white">{t("footer_support")}</h4>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <button onClick={() => handleNavigation("/contact")} className="transition hover:text-blue-400">
-                  {t("contact")}
-                </button>
-              </li>
-              <li>
-                <a href="mailto:support@mcqgyaan.com" className="transition hover:text-blue-400">
-                  {t("footer_email_support")}
-                </a>
-              </li>
-              <li>
-                <a href="tel:+919950143179" className="transition hover:text-blue-400">
-                  {t("footer_call_us")}
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="mb-4 font-bold text-white">{t("footer_legal")}</h4>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <button onClick={() => handleNavigation("/terms")} className="transition hover:text-blue-400">
-                  {t("footer_terms")}
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNavigation("/privacy")} className="transition hover:text-blue-400">
-                  {t("footer_privacy")}
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNavigation("/refund-policy")} className="transition hover:text-blue-400">
-                  {t("footer_refund")}
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNavigation("/disclaimer")} className="transition hover:text-blue-400">
-                  {t("footer_disclaimer")}
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          <div>
+          <div className="lg:w-60 shrink-0">
             <h4 className="mb-4 font-bold text-white">{t("footer_contact")}</h4>
             <ul className="space-y-3 text-sm">
               <li className="flex items-start gap-2">
