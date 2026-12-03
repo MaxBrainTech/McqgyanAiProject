@@ -183,6 +183,11 @@ export default function Header() {
     return firebaseUser?.photoURL || null;
   }, [firebaseUser, isTeacherSession]);
 
+  const [avatarError, setAvatarError] = useState(false);
+  useEffect(() => {
+    setAvatarError(false);
+  }, [displayPhoto]);
+
   const handleLogout = async () => {
     clearAuthSession();
     setIsMenuOpen(false);
@@ -328,28 +333,37 @@ export default function Header() {
     navigate("/");
   };
 
-  const renderAvatar = (sizeClass = "h-10 w-10") => (
-    <div
-      className={`flex items-center justify-center overflow-hidden rounded-full border bg-card text-slate-900 transition hover:border-primary ${sizeClass}`}
-    >
-      {displayPhoto ? (
-        <img
-          src={displayPhoto}
-          alt={displayName}
-          className="h-full w-full rounded-full object-cover"
-        />
-      ) : (
-        <UserIcon className="h-5 w-5" />
-      )}
-    </div>
-  );
+  const renderAvatar = (sizeClass = "h-10 w-10") => {
+    const initial = (displayName || "U").trim().charAt(0).toUpperCase();
+    return (
+      <div
+        className={`flex items-center justify-center overflow-hidden rounded-full border bg-card text-slate-900 dark:text-slate-100 transition hover:border-primary ${sizeClass}`}
+      >
+        {displayPhoto && !avatarError ? (
+          <img
+            src={displayPhoto}
+            alt={displayName}
+            referrerPolicy="no-referrer"
+            onError={() => setAvatarError(true)}
+            className="h-full w-full rounded-full object-cover"
+          />
+        ) : initial ? (
+          <div className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-sm font-bold text-white">
+            {initial}
+          </div>
+        ) : (
+          <UserIcon className="h-5 w-5" />
+        )}
+      </div>
+    );
+  };
 
   return (
     <header
       className="sticky top-0 z-50 border-b border-card-border bg-card/95 backdrop-blur"
       style={{ boxShadow: "0 4px 6px rgba(255, 165, 0, 0.35)" }}
     >
-      <div className="container mx-auto flex items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-6 lg:px-4 xl:px-6">
+      <div className="w-full max-w-[1440px] mx-auto flex items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-4">
         <button
           type="button"
           onClick={handleLogoClick}
@@ -378,9 +392,23 @@ export default function Header() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-4 lg:flex">
+        <div className="hidden items-center gap-3 lg:flex">
+          {/* 1st: Dark / Light Mode Toggle */}
+          <Button
+            variant="ghost"
+            onClick={() => setIsDark((value) => !value)}
+            className="h-10 w-10 p-0 rounded-full"
+            aria-label={t("toggle_theme")}
+          >
+            {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+          </Button>
+
+          {/* 2nd: Hindi / English Switch */}
+          <LanguageToggle />
+
+          {/* Last: Profile Avatar / Login Button */}
           {isTeacherSession || isStudentSession ? (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
@@ -391,7 +419,7 @@ export default function Header() {
                     {renderAvatar()}
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-64">
+                <DropdownMenuContent align="end" className="w-64">
                   <DropdownMenuLabel className="space-y-1">
                     <div className="flex items-center gap-3">
                       {renderAvatar("h-10 w-10")}
@@ -437,22 +465,10 @@ export default function Header() {
               <Button size="sm">{t("nav_login")}</Button>
             </Link>
           )}
-
-          <LanguageToggle />
-
-          <Button
-            variant="ghost"
-            onClick={() => setIsDark((value) => !value)}
-            className="h-11 w-11 p-0"
-            aria-label={t("toggle_theme")}
-          >
-            {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-          </Button>
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-1 lg:hidden">
           <div className="flex items-center gap-1">
-            <LanguageToggle className="flex" />
             <Button
               variant="ghost"
               onClick={() => setIsDark((value) => !value)}
@@ -461,6 +477,7 @@ export default function Header() {
             >
               {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </Button>
+            <LanguageToggle className="flex" />
           </div>
           <Button
             variant="ghost"
