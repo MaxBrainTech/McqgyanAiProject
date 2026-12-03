@@ -11,7 +11,7 @@ const useSsl =
   isProduction ||
   Boolean(
     process.env.DATABASE_URL?.includes("neon.tech") ||
-    process.env.DATABASE_URL?.includes("sslmode=require")
+    process.env.DATABASE_URL?.includes("sslmode=require"),
   );
 
 const poolConfig: PoolConfig = process.env.DATABASE_URL
@@ -37,10 +37,9 @@ let baseTablesPromise: Promise<void> | null = null;
 
 async function safeCreateTable(tableName: string, createSql: string) {
   try {
-    const regCheck = await pool.query(
-      `SELECT to_regclass($1) as rel;`,
-      [`public."${tableName}"`]
-    );
+    const regCheck = await pool.query(`SELECT to_regclass($1) as rel;`, [
+      `public."${tableName}"`,
+    ]);
     if (regCheck.rows[0]?.rel) {
       return;
     }
@@ -60,13 +59,18 @@ async function safeCreateTable(tableName: string, createSql: string) {
     ) {
       return;
     }
-    console.warn(`[db] Table initialization notice for ${tableName}:`, err.message || err);
+    console.warn(
+      `[db] Table initialization notice for ${tableName}:`,
+      err.message || err,
+    );
   }
 }
 
 async function safeAddColumn(tableName: string, columnDdl: string) {
   try {
-    await pool.query(`ALTER TABLE IF EXISTS "${tableName}" ADD COLUMN IF NOT EXISTS ${columnDdl};`);
+    await pool.query(
+      `ALTER TABLE IF EXISTS "${tableName}" ADD COLUMN IF NOT EXISTS ${columnDdl};`,
+    );
   } catch {
     // Ignore if table is missing or column exists
   }
@@ -83,7 +87,7 @@ export async function ensureBaseTables() {
         "id" varchar PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
         "username" text NOT NULL UNIQUE,
         "password" text NOT NULL
-      );`
+      );`,
     );
 
     // 2. tests
@@ -95,7 +99,7 @@ export async function ensureBaseTables() {
         "title" text NOT NULL,
         "mcqs" json NOT NULL,
         "created_at" timestamp DEFAULT now()
-      );`
+      );`,
     );
 
     // 3. mcq_tests
@@ -110,7 +114,7 @@ export async function ensureBaseTables() {
         "medium" varchar(20),
         "generated_by" text,
         "created_at" timestamp DEFAULT now()
-      );`
+      );`,
     );
 
     // 4. mcqs
@@ -123,10 +127,12 @@ export async function ensureBaseTables() {
         "correct_answer" text NOT NULL,
         "test_id" integer REFERENCES "mcq_tests"("id") ON DELETE SET NULL,
         "created_at" timestamp DEFAULT now()
-      );`
+      );`,
     );
     try {
-      await pool.query(`CREATE INDEX IF NOT EXISTS "mcq_test_idx" ON "mcqs" ("test_id");`);
+      await pool.query(
+        `CREATE INDEX IF NOT EXISTS "mcq_test_idx" ON "mcqs" ("test_id");`,
+      );
     } catch {}
 
     // 5. test_sessions
@@ -149,7 +155,7 @@ export async function ensureBaseTables() {
         "conversation_history" text DEFAULT '[]' NOT NULL,
         "created_at" timestamp DEFAULT now() NOT NULL,
         "mcq_test_id" integer
-      );`
+      );`,
     );
 
     // 6. teachers
@@ -167,7 +173,7 @@ export async function ensureBaseTables() {
         "is_approved" text DEFAULT 'false' NOT NULL,
         "verified_at" timestamp,
         "verification_token" text
-      );`
+      );`,
     );
 
     // 7. custom_tests
@@ -190,7 +196,7 @@ export async function ensureBaseTables() {
         "instructions" text,
         "status" text DEFAULT 'draft' NOT NULL,
         "created_at" timestamp DEFAULT now() NOT NULL
-      );`
+      );`,
     );
 
     // 8. custom_questions
@@ -207,7 +213,7 @@ export async function ensureBaseTables() {
         "correct_answer" text NOT NULL,
         "explanation" text NOT NULL,
         "created_at" timestamp DEFAULT now() NOT NULL
-      );`
+      );`,
     );
 
     // 9. custom_test_submissions
@@ -226,7 +232,7 @@ export async function ensureBaseTables() {
         "end_time" timestamp,
         "answers" text DEFAULT '{}' NOT NULL,
         "created_at" timestamp DEFAULT now() NOT NULL
-      );`
+      );`,
     );
 
     // 10. answer_sheet_evaluations
@@ -241,7 +247,7 @@ export async function ensureBaseTables() {
         "evaluation_summary" text NOT NULL,
         "gpt_model" text DEFAULT 'gpt-4o' NOT NULL,
         "created_at" timestamp DEFAULT now() NOT NULL
-      );`
+      );`,
     );
 
     // 11. student_profiles
@@ -262,7 +268,7 @@ export async function ensureBaseTables() {
         "city" text,
         "created_at" timestamp DEFAULT now() NOT NULL,
         "updated_at" timestamp DEFAULT now() NOT NULL
-      );`
+      );`,
     );
 
     // 12. student_score_history
@@ -284,7 +290,7 @@ export async function ensureBaseTables() {
         "correct_answers" integer DEFAULT 0 NOT NULL,
         "insights" json DEFAULT '{}' NOT NULL,
         "created_at" timestamp DEFAULT now() NOT NULL
-      );`
+      );`,
     );
 
     await safeAddColumn("test_sessions", '"subject_language" text');
@@ -298,23 +304,38 @@ export async function ensureBaseTables() {
     await safeAddColumn("student_profiles", '"country" text');
     await safeAddColumn("student_profiles", '"state" text');
     await safeAddColumn("student_profiles", '"city" text');
-    await safeAddColumn("teachers", '"is_approved" text DEFAULT \'false\' NOT NULL');
+    await safeAddColumn(
+      "teachers",
+      "\"is_approved\" text DEFAULT 'false' NOT NULL",
+    );
     await safeAddColumn("student_score_history", '"class_level" integer');
 
     // Token & generation time tracking columns
     await safeAddColumn("test_sessions", '"prompt_tokens" integer DEFAULT 0');
-    await safeAddColumn("test_sessions", '"completion_tokens" integer DEFAULT 0');
+    await safeAddColumn(
+      "test_sessions",
+      '"completion_tokens" integer DEFAULT 0',
+    );
     await safeAddColumn("test_sessions", '"total_tokens" integer DEFAULT 0');
-    await safeAddColumn("test_sessions", '"generation_time_ms" integer DEFAULT 0');
+    await safeAddColumn(
+      "test_sessions",
+      '"generation_time_ms" integer DEFAULT 0',
+    );
     await safeAddColumn("test_sessions", '"model_used" text');
 
     await safeAddColumn("generated_tests", '"prompt_tokens" integer DEFAULT 0');
-    await safeAddColumn("generated_tests", '"completion_tokens" integer DEFAULT 0');
+    await safeAddColumn(
+      "generated_tests",
+      '"completion_tokens" integer DEFAULT 0',
+    );
     await safeAddColumn("generated_tests", '"total_tokens" integer DEFAULT 0');
-    await safeAddColumn("generated_tests", '"generation_time_ms" integer DEFAULT 0');
+    await safeAddColumn(
+      "generated_tests",
+      '"generation_time_ms" integer DEFAULT 0',
+    );
     await safeAddColumn("generated_tests", '"model_used" text');
 
-    // 12. generated_tests
+    // 13. generated_tests
     await safeCreateTable(
       "generated_tests",
       `CREATE TABLE IF NOT EXISTS "generated_tests" (
@@ -337,16 +358,24 @@ export async function ensureBaseTables() {
         "generation_time_ms" integer DEFAULT 0,
         "model_used" text,
         "created_at" timestamp DEFAULT now() NOT NULL
-      );`
+      );`,
     );
     try {
-      await pool.query(`CREATE INDEX IF NOT EXISTS "idx_generated_tests_student_id" ON "generated_tests" ("student_id");`);
-      await pool.query(`CREATE INDEX IF NOT EXISTS "idx_generated_tests_class_level" ON "generated_tests" ("class_level");`);
-      await pool.query(`CREATE INDEX IF NOT EXISTS "idx_generated_tests_subject" ON "generated_tests" ("subject");`);
-      await pool.query(`CREATE INDEX IF NOT EXISTS "idx_generated_tests_created_at" ON "generated_tests" ("created_at");`);
+      await pool.query(
+        `CREATE INDEX IF NOT EXISTS "idx_generated_tests_student_id" ON "generated_tests" ("student_id");`,
+      );
+      await pool.query(
+        `CREATE INDEX IF NOT EXISTS "idx_generated_tests_class_level" ON "generated_tests" ("class_level");`,
+      );
+      await pool.query(
+        `CREATE INDEX IF NOT EXISTS "idx_generated_tests_subject" ON "generated_tests" ("subject");`,
+      );
+      await pool.query(
+        `CREATE INDEX IF NOT EXISTS "idx_generated_tests_created_at" ON "generated_tests" ("created_at");`,
+      );
     } catch {}
 
-    // 13. generated_test_questions
+    // 14. generated_test_questions
     await safeCreateTable(
       "generated_test_questions",
       `CREATE TABLE IF NOT EXISTS "generated_test_questions" (
@@ -362,13 +391,15 @@ export async function ensureBaseTables() {
         "correct_answer" text NOT NULL,
         "explanation" text,
         "created_at" timestamp DEFAULT now() NOT NULL
-      );`
+      );`,
     );
     try {
-      await pool.query(`CREATE INDEX IF NOT EXISTS "idx_generated_test_questions_test_id" ON "generated_test_questions" ("generated_test_id");`);
+      await pool.query(
+        `CREATE INDEX IF NOT EXISTS "idx_generated_test_questions_test_id" ON "generated_test_questions" ("generated_test_id");`,
+      );
     } catch {}
 
-    // 14. predefined_topics
+    // 15. predefined_topics
     await safeCreateTable(
       "predefined_topics",
       `CREATE TABLE IF NOT EXISTS "predefined_topics" (
@@ -381,13 +412,15 @@ export async function ensureBaseTables() {
         "description_hi" text NOT NULL DEFAULT '',
         "updated_at" timestamp DEFAULT now() NOT NULL,
         UNIQUE ("subject_key", "chapter_id")
-      );`
+      );`,
     );
     try {
-      await pool.query(`CREATE INDEX IF NOT EXISTS "idx_predefined_topics_subject_key" ON "predefined_topics" ("subject_key");`);
+      await pool.query(
+        `CREATE INDEX IF NOT EXISTS "idx_predefined_topics_subject_key" ON "predefined_topics" ("subject_key");`,
+      );
     } catch {}
 
-    // 15. payments (Razorpay transactions & subscriptions)
+    // 16. payments (Razorpay transactions & subscriptions)
     await safeCreateTable(
       "payments",
       `CREATE TABLE IF NOT EXISTS "payments" (
@@ -410,20 +443,58 @@ export async function ensureBaseTables() {
         "valid_until" timestamp,
         "created_at" timestamp DEFAULT now() NOT NULL,
         "updated_at" timestamp DEFAULT now() NOT NULL
-      );`
+      );`,
     );
     try {
-      await pool.query(`CREATE INDEX IF NOT EXISTS "idx_payments_user" ON "payments" ("user_role", "user_id");`);
-      await pool.query(`CREATE INDEX IF NOT EXISTS "idx_payments_status" ON "payments" ("status");`);
+      await pool.query(
+        `CREATE INDEX IF NOT EXISTS "idx_payments_user" ON "payments" ("user_role", "user_id");`,
+      );
+      await pool.query(
+        `CREATE INDEX IF NOT EXISTS "idx_payments_status" ON "payments" ("status");`,
+      );
     } catch {}
 
-    await safeAddColumn("student_profiles", '"subscription_plan" text DEFAULT \'free\'');
-    await safeAddColumn("student_profiles", '"plan_status" text DEFAULT \'active\'');
+    await safeAddColumn(
+      "student_profiles",
+      "\"subscription_plan\" text DEFAULT 'free'",
+    );
+    await safeAddColumn(
+      "student_profiles",
+      "\"plan_status\" text DEFAULT 'active'",
+    );
     await safeAddColumn("student_profiles", '"plan_expires_at" timestamp');
 
-    await safeAddColumn("teachers", '"subscription_plan" text DEFAULT \'free\'');
-    await safeAddColumn("teachers", '"plan_status" text DEFAULT \'active\'');
+    await safeAddColumn(
+      "teachers",
+      "\"subscription_plan\" text DEFAULT 'free'",
+    );
+    await safeAddColumn("teachers", "\"plan_status\" text DEFAULT 'active'");
     await safeAddColumn("teachers", '"plan_expires_at" timestamp');
+
+    // 17. schools (Central registry for admin-approved school accounts)
+    await safeCreateTable(
+      "schools",
+      `CREATE TABLE IF NOT EXISTS "schools" (
+        "id" varchar(64) PRIMARY KEY DEFAULT gen_random_uuid()::text NOT NULL,
+        "school_code" varchar(64) NOT NULL UNIQUE,
+        "school_name" varchar(255) NOT NULL,
+        "username" varchar(100) NOT NULL UNIQUE,
+        "email" varchar(255) NOT NULL UNIQUE,
+        "password_hash" text NOT NULL,
+        "board" varchar(100) DEFAULT 'CBSE',
+        "phone" varchar(30),
+        "address" text,
+        "city" varchar(120),
+        "state" varchar(120),
+        "country" varchar(120) DEFAULT 'India',
+        "default_language" varchar(30) DEFAULT 'english',
+        "table_prefix" varchar(80) NOT NULL UNIQUE,
+        "is_approved" boolean DEFAULT false NOT NULL,
+        "approved_at" timestamp,
+        "created_at" timestamp DEFAULT now() NOT NULL,
+        "updated_at" timestamp DEFAULT now() NOT NULL
+      );`,
+    );
   })();
 
   return baseTablesPromise;
@@ -436,5 +507,3 @@ export async function ensureStudentScoreHistoryTable() {
 export const databaseReady = ensureBaseTables().catch((err) => {
   console.warn("[db] databaseReady notice:", err.message || err);
 });
-
-

@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { registerSchoolRoutes } from "./schoolRoutes";
 import {
   sendTeacherVerificationEmail,
   sendPasswordResetEmail,
@@ -2632,6 +2633,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerAdminTopicRoutes(app, CHAPTERS);
   registerRazorpayRoutes(app);
   registerLanguageTutorRoutes(app);
+  registerSchoolRoutes(app);
 
   app.get("/api/test-email", async (req, res) => {
     try {
@@ -2976,7 +2978,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/teacher/logout", (req, res) => {
     clearAuthCookie(res);
-    return res.json({ success: true, message: "Teacher logged out successfully" });
+    return res.json({
+      success: true,
+      message: "Teacher logged out successfully",
+    });
   });
 
   app.post("/api/teacher/forgot-password", async (req, res) => {
@@ -3219,268 +3224,294 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch("/api/teacher/:teacherId/approval", requireAdminAuth, async (req, res) => {
-    try {
-      const { teacherId } = req.params;
-      const approvedValue = req.body?.isApproved;
-      const isApproved =
-        approvedValue === true ||
-        approvedValue === "true" ||
-        approvedValue === 1 ||
-        approvedValue === "1";
+  app.patch(
+    "/api/teacher/:teacherId/approval",
+    requireAdminAuth,
+    async (req, res) => {
+      try {
+        const { teacherId } = req.params;
+        const approvedValue = req.body?.isApproved;
+        const isApproved =
+          approvedValue === true ||
+          approvedValue === "true" ||
+          approvedValue === 1 ||
+          approvedValue === "1";
 
-      const teacher = await storage.updateTeacherApproval(
-        teacherId,
-        isApproved,
-      );
+        const teacher = await storage.updateTeacherApproval(
+          teacherId,
+          isApproved,
+        );
 
-      if (!teacher) {
-        return res.status(404).json({ error: "Teacher not found" });
+        if (!teacher) {
+          return res.status(404).json({ error: "Teacher not found" });
+        }
+
+        return res.json({
+          ...normalizeTeacherProfile(teacher),
+          verified: toBoolean(
+            teacher.isVerified ?? (teacher as any).is_verified,
+          ),
+          approved: toBoolean(
+            teacher.isApproved ?? (teacher as any).is_approved,
+          ),
+        });
+      } catch (error) {
+        console.error("Error updating teacher approval:", error);
+        return res
+          .status(500)
+          .json({ error: "Failed to update teacher approval" });
       }
-
-      return res.json({
-        ...normalizeTeacherProfile(teacher),
-        verified: toBoolean(teacher.isVerified ?? (teacher as any).is_verified),
-        approved: toBoolean(teacher.isApproved ?? (teacher as any).is_approved),
-      });
-    } catch (error) {
-      console.error("Error updating teacher approval:", error);
-      return res
-        .status(500)
-        .json({ error: "Failed to update teacher approval" });
-    }
-  });
+    },
+  );
 
   // Create and generate custom MCQ test
-  app.post("/api/teacher/:teacherId/generate-test", requireTeacherAuth, async (req, res) => {
-    try {
-      const { teacherId } = req.params;
-      const {
-        title,
-        subject,
-        classLevel,
-        difficulty,
-        durationMinutes,
-        syllabus,
-        numQuestions,
-        language,
-        medium,
-        testType,
-        gptModel,
-        instructions,
-        currentTopic,
-        curriculumSelection,
-        customDifficultyPercentages,
-        optionalTopics,
-      } = req.body;
-
-      // ✅ Normalize language (accept hi/hindi/en/english + keep other languages intact)
-      const normalizedLanguage = (() => {
-        const lang = (language || "").toString().trim().toLowerCase();
-        if (lang === "hi" || lang === "hindi") return "hindi";
-        if (lang === "en" || lang === "english") return "english";
-        // For other language strings (e.g., french/german), pass through; default to English if empty
-        return lang || "english";
-      })();
-
-      console.log("🔥 FINAL LANGUAGE:", normalizedLanguage);
-
-      let validatedCurriculumSelection: CurriculumSelection | null = null;
-      if (curriculumSelection !== undefined && curriculumSelection !== null) {
-        const validation = validateCurriculumSelection(curriculumSelection);
-        if (!validation.valid) {
-          return res.status(400).json({ error: validation.error });
-        }
-        validatedCurriculumSelection = validation.data;
-      }
-
-      // Compute exact Teacher difficulty percentages -> question counts
-      const totalQCount = Math.min(Math.max(Number(numQuestions) || 10, 1), 100);
-      const diffKey = (difficulty || "medium").toString().trim().toLowerCase();
-      let easyPct = 35;
-      let mediumPct = 50;
-      let hardPct = 15;
-
-      if (diffKey === "easy") {
-        easyPct = 80;
-        mediumPct = 10;
-        hardPct = 10;
-      } else if (diffKey === "medium") {
-        easyPct = 35;
-        mediumPct = 50;
-        hardPct = 15;
-      } else if (diffKey === "hard") {
-        easyPct = 35;
-        mediumPct = 15;
-        hardPct = 50;
-      } else if (diffKey === "custom") {
-        easyPct = Number(customDifficultyPercentages?.easy ?? 0);
-        mediumPct = Number(customDifficultyPercentages?.medium ?? 0);
-        hardPct = Number(customDifficultyPercentages?.hard ?? 0);
-        if (
-          !Number.isFinite(easyPct) ||
-          !Number.isFinite(mediumPct) ||
-          !Number.isFinite(hardPct) ||
-          easyPct < 0 ||
-          mediumPct < 0 ||
-          hardPct < 0 ||
-          easyPct % 10 !== 0 ||
-          mediumPct % 10 !== 0 ||
-          hardPct % 10 !== 0 ||
-          Math.round(easyPct + mediumPct + hardPct) !== 100
-        ) {
-          return res.status(400).json({
-            error:
-              "Custom difficulty percentages must be multiples of 10 (0–100) and total 100%.",
-          });
-        }
-      }
-
-      const easyCount = Math.round((totalQCount * easyPct) / 100);
-      const mediumCount = Math.round((totalQCount * mediumPct) / 100);
-      const hardCount = Math.max(0, totalQCount - easyCount - mediumCount);
-      const teacherDifficultyBreakdown = {
-        easy: easyCount,
-        medium: mediumCount,
-        hard: hardCount,
-      };
-
-      // Parse topics from curriculumSelection or comma-separated syllabus fallback
-      const topics: string[] = validatedCurriculumSelection
-        ? validatedCurriculumSelection.selectedChapters.flatMap((ch) => ch.selectedTopics)
-        : (syllabus || "")
-            .split(",")
-            .map((topic: string) => topic.trim())
-            .filter((topic: string) => topic.length > 0)
-            .slice(0, 4);
-
-      if (topics.length === 0) {
-        return res
-          .status(400)
-          .json({ error: "At least one chapter/topic is required" });
-      }
-
-      if (!validatedCurriculumSelection) {
-        const topicValidationError = getCustomTopicValidationError({
-          classLevel,
+  app.post(
+    "/api/teacher/:teacherId/generate-test",
+    requireTeacherAuth,
+    async (req, res) => {
+      try {
+        const { teacherId } = req.params;
+        const {
+          title,
           subject,
-          topics,
-        });
+          classLevel,
+          difficulty,
+          durationMinutes,
+          syllabus,
+          numQuestions,
+          language,
+          medium,
+          testType,
+          gptModel,
+          instructions,
+          currentTopic,
+          curriculumSelection,
+          customDifficultyPercentages,
+          optionalTopics,
+        } = req.body;
 
-        if (topicValidationError) {
-          return res.status(400).json({ error: topicValidationError });
+        // ✅ Normalize language (accept hi/hindi/en/english + keep other languages intact)
+        const normalizedLanguage = (() => {
+          const lang = (language || "").toString().trim().toLowerCase();
+          if (lang === "hi" || lang === "hindi") return "hindi";
+          if (lang === "en" || lang === "english") return "english";
+          // For other language strings (e.g., french/german), pass through; default to English if empty
+          return lang || "english";
+        })();
+
+        console.log("🔥 FINAL LANGUAGE:", normalizedLanguage);
+
+        let validatedCurriculumSelection: CurriculumSelection | null = null;
+        if (curriculumSelection !== undefined && curriculumSelection !== null) {
+          const validation = validateCurriculumSelection(curriculumSelection);
+          if (!validation.valid) {
+            return res.status(400).json({ error: validation.error });
+          }
+          validatedCurriculumSelection = validation.data;
         }
-      }
 
-      const syllabusSummary = validatedCurriculumSelection
-        ? validatedCurriculumSelection.selectedChapters
-            .map((ch) => `${ch.chapterTitle}: ${ch.selectedTopics.join(", ")}`)
-            .join(" | ")
-        : syllabus;
+        // Compute exact Teacher difficulty percentages -> question counts
+        const totalQCount = Math.min(
+          Math.max(Number(numQuestions) || 10, 1),
+          100,
+        );
+        const diffKey = (difficulty || "medium")
+          .toString()
+          .trim()
+          .toLowerCase();
+        let easyPct = 35;
+        let mediumPct = 50;
+        let hardPct = 15;
 
-      console.log(
-        `[CUSTOM TEST] Generating ${totalQCount} ${difficulty} questions (${easyPct}%E/${mediumPct}%M/${hardPct}%H) for ${subject} using ${getModelForDifficulty(difficulty, gptModel)}`,
-      );
+        if (diffKey === "easy") {
+          easyPct = 80;
+          mediumPct = 10;
+          hardPct = 10;
+        } else if (diffKey === "medium") {
+          easyPct = 35;
+          mediumPct = 50;
+          hardPct = 15;
+        } else if (diffKey === "hard") {
+          easyPct = 35;
+          mediumPct = 15;
+          hardPct = 50;
+        } else if (diffKey === "custom") {
+          easyPct = Number(customDifficultyPercentages?.easy ?? 0);
+          mediumPct = Number(customDifficultyPercentages?.medium ?? 0);
+          hardPct = Number(customDifficultyPercentages?.hard ?? 0);
+          if (
+            !Number.isFinite(easyPct) ||
+            !Number.isFinite(mediumPct) ||
+            !Number.isFinite(hardPct) ||
+            easyPct < 0 ||
+            mediumPct < 0 ||
+            hardPct < 0 ||
+            easyPct % 10 !== 0 ||
+            mediumPct % 10 !== 0 ||
+            hardPct % 10 !== 0 ||
+            Math.round(easyPct + mediumPct + hardPct) !== 100
+          ) {
+            return res.status(400).json({
+              error:
+                "Custom difficulty percentages must be multiples of 10 (0–100) and total 100%.",
+            });
+          }
+        }
 
-      const shareCode = Math.random()
-        .toString(36)
-        .substring(2, 8)
-        .toUpperCase();
-      // Create custom test
-      const test = await storage.createCustomTest({
-        teacherId,
-        title,
-        subject,
-        classLevel,
-        difficulty,
-        durationMinutes: Number(durationMinutes) || 30,
-        syllabus: syllabusSummary,
-        numQuestions: totalQCount,
-        language,
-        testType: testType || "mcq",
-        gptModel: getModelForDifficulty(difficulty, gptModel),
-        instructions: instructions || undefined,
-        status: "draft",
-      });
+        const easyCount = Math.round((totalQCount * easyPct) / 100);
+        const mediumCount = Math.round((totalQCount * mediumPct) / 100);
+        const hardCount = Math.max(0, totalQCount - easyCount - mediumCount);
+        const teacherDifficultyBreakdown = {
+          easy: easyCount,
+          medium: mediumCount,
+          hard: hardCount,
+        };
 
-      console.log(
-        `[CUSTOM TEST] Created test ${test.id} with share code: ${test.shareCode}`,
-      );
+        // Parse topics from curriculumSelection or comma-separated syllabus fallback
+        const topics: string[] = validatedCurriculumSelection
+          ? validatedCurriculumSelection.selectedChapters.flatMap(
+              (ch) => ch.selectedTopics,
+            )
+          : (syllabus || "")
+              .split(",")
+              .map((topic: string) => topic.trim())
+              .filter((topic: string) => topic.length > 0)
+              .slice(0, 4);
 
-      // Load past questions from previous tests for these topics to prevent repeats
-      const pastTopicQuestions = await getPastQuestionsForTopics(
-        topics,
-        subject,
-        classLevel,
-        test.id,
-        30,
-      );
+        if (topics.length === 0) {
+          return res
+            .status(400)
+            .json({ error: "At least one chapter/topic is required" });
+        }
 
-      const extraTopicNotes = Array.isArray(optionalTopics)
-        ? optionalTopics
-            .map((item: unknown) => (typeof item === "string" ? item.trim() : ""))
-            .filter(Boolean)
-        : [];
-      const combinedSupplementaryNotes = [
-        extraTopicNotes.length > 0
-          ? `Additional Focus Topics (Optional): ${extraTopicNotes.join(", ")}`
-          : "",
-        instructions?.trim() || "",
-      ]
-        .filter(Boolean)
-        .join("\n") || null;
+        if (!validatedCurriculumSelection) {
+          const topicValidationError = getCustomTopicValidationError({
+            classLevel,
+            subject,
+            topics,
+          });
 
-      // Single-shot Student Plan generation logic (same master prompt + curriculumSelection + percentage mix)
-      const batchResult = await generateTestQuestionsBatch({
-        subject,
-        language: normalizedLanguage,
-        classLevel: Number(classLevel),
-        difficulty,
-        chapterTitle: syllabusSummary,
-        testLength: totalQCount,
-        gptModel: getModelForDifficulty(difficulty, gptModel),
-        testType: (testType || "mcq") as "mcq" | "open-ended" | "mixed",
-        difficultyBreakdown: teacherDifficultyBreakdown,
-        curriculumSelection: validatedCurriculumSelection,
-        supplementarySyllabusNotes: combinedSupplementaryNotes,
-        avoidDuplicateQuestions: pastTopicQuestions,
-        logSource: "teacher-custom",
-        testId: test.id,
-        shareCode: test.shareCode,
-      });
+          if (topicValidationError) {
+            return res.status(400).json({ error: topicValidationError });
+          }
+        }
 
-      const generatedBatch = batchResult?.questions || [];
-      let savedCount = 0;
+        const syllabusSummary = validatedCurriculumSelection
+          ? validatedCurriculumSelection.selectedChapters
+              .map(
+                (ch) => `${ch.chapterTitle}: ${ch.selectedTopics.join(", ")}`,
+              )
+              .join(" | ")
+          : syllabus;
 
-      for (let i = 0; i < generatedBatch.length; i++) {
-        const q = generatedBatch[i];
-        const qType = q.questionType === "open-ended" ? "open-ended" : "mcq";
-        await storage.createCustomQuestion({
-          testId: test.id,
-          questionNumber: i + 1,
-          question: q.question,
-          questionType: qType,
-          options:
-            qType === "mcq" && Array.isArray(q.options) && q.options.length > 0
-              ? JSON.stringify(q.options)
-              : null,
-          correctOption: qType === "mcq" ? q.correctOption : null,
-          correctAnswer: q.correctAnswer || q.correctOption || "",
-          explanation: q.explanation || "",
+        console.log(
+          `[CUSTOM TEST] Generating ${totalQCount} ${difficulty} questions (${easyPct}%E/${mediumPct}%M/${hardPct}%H) for ${subject} using ${getModelForDifficulty(difficulty, gptModel)}`,
+        );
+
+        const shareCode = Math.random()
+          .toString(36)
+          .substring(2, 8)
+          .toUpperCase();
+        // Create custom test
+        const test = await storage.createCustomTest({
+          teacherId,
+          title,
+          subject,
+          classLevel,
+          difficulty,
+          durationMinutes: Number(durationMinutes) || 30,
+          syllabus: syllabusSummary,
+          numQuestions: totalQCount,
+          language,
+          testType: testType || "mcq",
+          gptModel: getModelForDifficulty(difficulty, gptModel),
+          instructions: instructions || undefined,
+          status: "draft",
         });
-        savedCount++;
-      }
 
-      console.log(
-        `[CUSTOM TEST] Generated & saved ${savedCount}/${totalQCount} questions in ${batchResult.generationTimeMs}ms using ${batchResult.modelUsed}`,
-      );
+        console.log(
+          `[CUSTOM TEST] Created test ${test.id} with share code: ${test.shareCode}`,
+        );
 
-      // Update test status to published
-      await storage.updateCustomTest(test.id, { status: "published" });
+        // Load past questions from previous tests for these topics to prevent repeats
+        const pastTopicQuestions = await getPastQuestionsForTopics(
+          topics,
+          subject,
+          classLevel,
+          test.id,
+          30,
+        );
 
-      return res.json({ test, questionsGenerated: savedCount });
+        const extraTopicNotes = Array.isArray(optionalTopics)
+          ? optionalTopics
+              .map((item: unknown) =>
+                typeof item === "string" ? item.trim() : "",
+              )
+              .filter(Boolean)
+          : [];
+        const combinedSupplementaryNotes =
+          [
+            extraTopicNotes.length > 0
+              ? `Additional Focus Topics (Optional): ${extraTopicNotes.join(", ")}`
+              : "",
+            instructions?.trim() || "",
+          ]
+            .filter(Boolean)
+            .join("\n") || null;
 
-      /* [COMMENTED OUT: Old slow question-by-question loop]
+        // Single-shot Student Plan generation logic (same master prompt + curriculumSelection + percentage mix)
+        const batchResult = await generateTestQuestionsBatch({
+          subject,
+          language: normalizedLanguage,
+          classLevel: Number(classLevel),
+          difficulty,
+          chapterTitle: syllabusSummary,
+          testLength: totalQCount,
+          gptModel: getModelForDifficulty(difficulty, gptModel),
+          testType: (testType || "mcq") as "mcq" | "open-ended" | "mixed",
+          difficultyBreakdown: teacherDifficultyBreakdown,
+          curriculumSelection: validatedCurriculumSelection,
+          supplementarySyllabusNotes: combinedSupplementaryNotes,
+          avoidDuplicateQuestions: pastTopicQuestions,
+          logSource: "teacher-custom",
+          testId: test.id,
+          shareCode: test.shareCode,
+        });
+
+        const generatedBatch = batchResult?.questions || [];
+        let savedCount = 0;
+
+        for (let i = 0; i < generatedBatch.length; i++) {
+          const q = generatedBatch[i];
+          const qType = q.questionType === "open-ended" ? "open-ended" : "mcq";
+          await storage.createCustomQuestion({
+            testId: test.id,
+            questionNumber: i + 1,
+            question: q.question,
+            questionType: qType,
+            options:
+              qType === "mcq" &&
+              Array.isArray(q.options) &&
+              q.options.length > 0
+                ? JSON.stringify(q.options)
+                : null,
+            correctOption: qType === "mcq" ? q.correctOption : null,
+            correctAnswer: q.correctAnswer || q.correctOption || "",
+            explanation: q.explanation || "",
+          });
+          savedCount++;
+        }
+
+        console.log(
+          `[CUSTOM TEST] Generated & saved ${savedCount}/${totalQCount} questions in ${batchResult.generationTimeMs}ms using ${batchResult.modelUsed}`,
+        );
+
+        // Update test status to published
+        await storage.updateCustomTest(test.id, { status: "published" });
+
+        return res.json({ test, questionsGenerated: savedCount });
+
+        /* [COMMENTED OUT: Old slow question-by-question loop]
       const teacherGenStartTime = Date.now();
 
       // Generate questions using AI
@@ -3754,213 +3785,217 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json({ test, questionsGenerated: questions.length });
       */
-    } catch (error: any) {
-      console.error("🔥 FULL ERROR:", error);
+      } catch (error: any) {
+        console.error("🔥 FULL ERROR:", error);
 
-      res.status(500).json({
-        message: error?.message,
-        stack: error?.stack,
-      });
-    }
-  });
+        res.status(500).json({
+          message: error?.message,
+          stack: error?.stack,
+        });
+      }
+    },
+  );
   // Student custom test generation endpoint
-  app.post("/api/student/generate-custom-test", requireStudentAuth, async (req, res) => {
-    try {
-      const {
-        subject,
-        classLevel,
-        difficulty,
-        syllabus,
-        numQuestions,
-        testType,
-        subjectLanguage,
-        scienceCategory,
-        medium,
-        testLanguage,
-        gptModel,
-        board,
-        mode,
-      } = req.body;
+  app.post(
+    "/api/student/generate-custom-test",
+    requireStudentAuth,
+    async (req, res) => {
+      try {
+        const {
+          subject,
+          classLevel,
+          difficulty,
+          syllabus,
+          numQuestions,
+          testType,
+          subjectLanguage,
+          scienceCategory,
+          medium,
+          testLanguage,
+          gptModel,
+          board,
+          mode,
+        } = req.body;
 
-      const studentId = String(
-        req.body.userId || req.body.studentId || "",
-      ).trim();
-      const studentProfile = studentId
-        ? await storage.getStudentProfile(studentId)
-        : undefined;
+        const studentId = String(
+          req.body.userId || req.body.studentId || "",
+        ).trim();
+        const studentProfile = studentId
+          ? await storage.getStudentProfile(studentId)
+          : undefined;
 
-      const resolvedClassLevel = Number(
-        studentProfile?.classLevel ?? classLevel,
-      );
-      const resolvedBoard =
-        String(studentProfile?.board ?? board ?? "").trim() || "CBSE";
-      const resolvedTestLanguage = normalizeTestLanguage(
-        testLanguage ?? medium ?? req.body.language ?? "english",
-      );
-      const resolvedSubjectLanguage = String(
-        subjectLanguage ?? req.body.subjectLanguage ?? "",
-      ).trim();
+        const resolvedClassLevel = Number(
+          studentProfile?.classLevel ?? classLevel,
+        );
+        const resolvedBoard =
+          String(studentProfile?.board ?? board ?? "").trim() || "CBSE";
+        const resolvedTestLanguage = normalizeTestLanguage(
+          testLanguage ?? medium ?? req.body.language ?? "english",
+        );
+        const resolvedSubjectLanguage = String(
+          subjectLanguage ?? req.body.subjectLanguage ?? "",
+        ).trim();
 
-      console.log(
-        `[STUDENT CUSTOM TEST] Generating ${numQuestions} ${difficulty} questions for ${subject} (${resolvedBoard} board, ${resolvedTestLanguage} test language)`,
-      );
+        console.log(
+          `[STUDENT CUSTOM TEST] Generating ${numQuestions} ${difficulty} questions for ${subject} (${resolvedBoard} board, ${resolvedTestLanguage} test language)`,
+        );
 
-      // Parse topics from comma-separated syllabus input
-      const topics = syllabus
-        .split(",")
-        .map((topic: string) => topic.trim())
-        .filter((topic: string) => topic.length > 0)
-        .slice(0, 4);
+        // Parse topics from comma-separated syllabus input
+        const topics = syllabus
+          .split(",")
+          .map((topic: string) => topic.trim())
+          .filter((topic: string) => topic.length > 0)
+          .slice(0, 4);
 
-      if (topics.length === 0) {
-        return res
-          .status(400)
-          .json({ error: "At least one topic is required" });
-      }
+        if (topics.length === 0) {
+          return res
+            .status(400)
+            .json({ error: "At least one topic is required" });
+        }
 
-      const topicValidationError = getCustomTopicValidationError({
-        classLevel: resolvedClassLevel,
-        subject,
-        topics,
-      });
+        const topicValidationError = getCustomTopicValidationError({
+          classLevel: resolvedClassLevel,
+          subject,
+          topics,
+        });
 
-      if (topicValidationError) {
-        return res.status(400).json({ error: topicValidationError });
-      }
+        if (topicValidationError) {
+          return res.status(400).json({ error: topicValidationError });
+        }
 
-      // Create a temporary test session for the student
-      const testId = `student-${Date.now()}-${Math.random().toString(36).substring(7)}`;
+        // Create a temporary test session for the student
+        const testId = `student-${Date.now()}-${Math.random().toString(36).substring(7)}`;
 
-      // Store test metadata in memory for this session
-      const testSession = {
-        id: testId,
-        subject,
-        classLevel: resolvedClassLevel,
-        difficulty,
-        topics,
-        numQuestions,
-        testType,
-        subjectLanguage: resolvedSubjectLanguage || null,
-        medium: resolvedTestLanguage,
-        testLanguage: resolvedTestLanguage,
-        scienceCategory,
-        gptModel: getModelForDifficulty(difficulty, gptModel),
-        board: resolvedBoard,
-        mode,
-        questions: [] as any[],
-        createdAt: new Date(),
-      };
-      const totalQuestions = parseInt(numQuestions, 10) || 0;
+        // Store test metadata in memory for this session
+        const testSession = {
+          id: testId,
+          subject,
+          classLevel: resolvedClassLevel,
+          difficulty,
+          topics,
+          numQuestions,
+          testType,
+          subjectLanguage: resolvedSubjectLanguage || null,
+          medium: resolvedTestLanguage,
+          testLanguage: resolvedTestLanguage,
+          scienceCategory,
+          gptModel: getModelForDifficulty(difficulty, gptModel),
+          board: resolvedBoard,
+          mode,
+          questions: [] as any[],
+          createdAt: new Date(),
+        };
+        const totalQuestions = parseInt(numQuestions, 10) || 0;
 
-      if (!totalQuestions || totalQuestions <= 0) {
-        return res.status(400).json({ error: "Invalid number of questions" });
-      }
+        if (!totalQuestions || totalQuestions <= 0) {
+          return res.status(400).json({ error: "Invalid number of questions" });
+        }
 
-      // Generate questions using the same logic as teacher tests
-      const scienceSubjects = [
-        "physics",
-        "chemistry",
-        "biology",
-        "general",
-        "science",
-        "mathematics",
-        "maths",
-        "english",
-        "hindi",
-        "computer",
-        "social_science",
-        "social science",
-        "social_studies",
-        "social studies",
-        "school_english",
-        "school_hindi",
-        "school_mathematics",
-        "school_science",
-        "school_social_science",
-        "school_computer",
-      ];
-      const isScience = scienceSubjects.includes(subject.toLowerCase());
-      const aiSubjectLabel = normalizeSchoolScienceSubjectKey(subject);
+        // Generate questions using the same logic as teacher tests
+        const scienceSubjects = [
+          "physics",
+          "chemistry",
+          "biology",
+          "general",
+          "science",
+          "mathematics",
+          "maths",
+          "english",
+          "hindi",
+          "computer",
+          "social_science",
+          "social science",
+          "social_studies",
+          "social studies",
+          "school_english",
+          "school_hindi",
+          "school_mathematics",
+          "school_science",
+          "school_social_science",
+          "school_computer",
+        ];
+        const isScience = scienceSubjects.includes(subject.toLowerCase());
+        const aiSubjectLabel = normalizeSchoolScienceSubjectKey(subject);
 
-      // Load past questions from previous tests for these topics to prevent repeats
-      const pastStudentTopicQuestions = await getPastQuestionsForTopics(
-        topics,
-        subject,
-        resolvedClassLevel,
-        null,
-        30,
-      );
+        // Load past questions from previous tests for these topics to prevent repeats
+        const pastStudentTopicQuestions = await getPastQuestionsForTopics(
+          topics,
+          subject,
+          resolvedClassLevel,
+          null,
+          30,
+        );
 
-      const generatedQuestionTexts = new Set<string>();
-      const generatedQuestionSkeletons = new Set<string>();
-      const questionEmbeddings: number[][] = [];
-      const previousQuestionsList: string[] = [...pastStudentTopicQuestions];
-      const SIMILARITY_THRESHOLD = 0.82;
+        const generatedQuestionTexts = new Set<string>();
+        const generatedQuestionSkeletons = new Set<string>();
+        const questionEmbeddings: number[][] = [];
+        const previousQuestionsList: string[] = [...pastStudentTopicQuestions];
+        const SIMILARITY_THRESHOLD = 0.82;
 
-      const maxAttemptsPerTopic = 8;
-      const maxTotalAttempts =
-        totalQuestions * topics.length * maxAttemptsPerTopic;
-      const perTopicFailures = new Map<string, number>();
-      let topicQueue = [...topics];
-      let totalAttempts = 0;
-      let generatedCount = 0;
+        const maxAttemptsPerTopic = 8;
+        const maxTotalAttempts =
+          totalQuestions * topics.length * maxAttemptsPerTopic;
+        const perTopicFailures = new Map<string, number>();
+        let topicQueue = [...topics];
+        let totalAttempts = 0;
+        let generatedCount = 0;
 
-      topics.forEach((topic: string) => perTopicFailures.set(topic, 0));
+        topics.forEach((topic: string) => perTopicFailures.set(topic, 0));
 
-      // 🔥 INSERT TEST ONCE (BEFORE LOOP)
-      // const studentId = req.body.studentId || "student-1";
+        // 🔥 INSERT TEST ONCE (BEFORE LOOP)
+        // const studentId = req.body.studentId || "student-1";
 
-      const testInsert = await pool.query(
-        `INSERT INTO mcq_tests 
+        const testInsert = await pool.query(
+          `INSERT INTO mcq_tests 
             (class_level, subject, difficulty, total_questions,medium, generated_by)
             VALUES ($1, $2, $3, $4, $5, $6)
             RETURNING id`,
-        [
-          resolvedClassLevel,
-          subject,
-          difficulty,
-          numQuestions,
-          resolvedTestLanguage,
-          studentId || null,
-        ],
-      );
+          [
+            resolvedClassLevel,
+            subject,
+            difficulty,
+            numQuestions,
+            resolvedTestLanguage,
+            studentId || null,
+          ],
+        );
 
-      const mcqTestId = testInsert.rows[0].id;
+        const mcqTestId = testInsert.rows[0].id;
 
-      const existingTexts = new Set<string>();
-      const existingQuestionSkeletons = new Set<string>();
-      const existingEmbeddings: number[][] = [];
+        const existingTexts = new Set<string>();
+        const existingQuestionSkeletons = new Set<string>();
+        const existingEmbeddings: number[][] = [];
 
-      // Pre-populate sets with historical questions from DB so new test won't duplicate them
-      for (const pastQ of pastStudentTopicQuestions) {
-        existingTexts.add(pastQ.trim().toLowerCase());
-        const skel = normalizeQuestionForComparison(pastQ);
-        if (skel) existingQuestionSkeletons.add(skel);
-      }
+        // Pre-populate sets with historical questions from DB so new test won't duplicate them
+        for (const pastQ of pastStudentTopicQuestions) {
+          existingTexts.add(pastQ.trim().toLowerCase());
+          const skel = normalizeQuestionForComparison(pastQ);
+          if (skel) existingQuestionSkeletons.add(skel);
+        }
 
-      let totalGenerated = 0;
-      let safetyCounter = 0;
-      const MAX_TOTAL_ATTEMPTS = numQuestions * 5;
-      const chunkSize = 10;
+        let totalGenerated = 0;
+        let safetyCounter = 0;
+        const MAX_TOTAL_ATTEMPTS = numQuestions * 5;
+        const chunkSize = 10;
 
-      async function generateChunk(requestedCount: number) {
-        const mediumInstruction =
-          resolvedTestLanguage === "hindi"
-            ? "Generate all questions strictly in Hindi language."
-            : "Generate all questions strictly in English language.";
+        async function generateChunk(requestedCount: number) {
+          const mediumInstruction =
+            resolvedTestLanguage === "hindi"
+              ? "Generate all questions strictly in Hindi language."
+              : "Generate all questions strictly in English language.";
 
-        // const response = await openai.chat.completions.create({
-        //   model: testSession.gptModel,
-        //   temperature: 0.8,
-        //   messages: [
-        //     {
-        let raw: string | undefined;
+          // const response = await openai.chat.completions.create({
+          //   model: testSession.gptModel,
+          //   temperature: 0.8,
+          //   messages: [
+          //     {
+          let raw: string | undefined;
 
-        const randomSeedToken = `${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
+          const randomSeedToken = `${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
 
-        if (testSession.gptModel?.startsWith("hf-")) {
-          // 🤗 HuggingFace
-          raw = await generateFromHF(`
+          if (testSession.gptModel?.startsWith("hf-")) {
+            // 🤗 HuggingFace
+            raw = await generateFromHF(`
           Generate ${requestedCount} unique MCQ questions.
 
           Subject language: ${resolvedSubjectLanguage || aiSubjectLabel}
@@ -3982,15 +4017,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
           Return strictly in JSON array format.
           `);
-        } else {
-          // 🤖 OpenAI
-          const modelForStudentCustom = testSession.gptModel || "gpt-4o";
-          const openaiPayload: any = {
-            model: modelForStudentCustom,
-            messages: [
-              {
-                role: "user",
-                content: `
+          } else {
+            // 🤖 OpenAI
+            const modelForStudentCustom = testSession.gptModel || "gpt-4o";
+            const openaiPayload: any = {
+              model: modelForStudentCustom,
+              messages: [
+                {
+                  role: "user",
+                  content: `
           Generate ${requestedCount} unique MCQ questions.
 
           Subject language: ${resolvedSubjectLanguage || aiSubjectLabel}
@@ -4030,211 +4065,230 @@ export async function registerRoutes(app: Express): Promise<Server> {
         - Prefer application, comparison, reasoning, example-based, or cause-effect questions
         - No explanation outside JSON
         `,
+                },
+              ],
+            };
+            if (!isReasoningOrFixedTempModel(modelForStudentCustom)) {
+              openaiPayload.temperature = 0.85;
+            }
+            const customGenStart = Date.now();
+            const response =
+              await openai.chat.completions.create(openaiPayload);
+            const customGenMs = Date.now() - customGenStart;
+            raw = response.choices?.[0]?.message?.content ?? undefined;
+            saveGeneratedTestOutput({
+              source: "student-custom",
+              subject,
+              classLevel: resolvedClassLevel,
+              difficulty,
+              language: resolvedTestLanguage,
+              questionCount: requestedCount,
+              modelRequested: modelForStudentCustom,
+              modelUsed: response.model || modelForStudentCustom,
+              generationTimeMs: customGenMs,
+              tokenUsage: {
+                promptTokens: response.usage?.prompt_tokens ?? 0,
+                completionTokens: response.usage?.completion_tokens ?? 0,
+                totalTokens: response.usage?.total_tokens ?? 0,
               },
-            ],
-          };
-          if (!isReasoningOrFixedTempModel(modelForStudentCustom)) {
-            openaiPayload.temperature = 0.85;
+              input: openaiPayload,
+              rawModelOutput: raw,
+              parsedResult: (() => {
+                try {
+                  return JSON.parse(
+                    (raw || "")
+                      .replace(/```json/g, "")
+                      .replace(/```/g, "")
+                      .trim(),
+                  );
+                } catch {
+                  return null;
+                }
+              })(),
+            });
           }
-          const customGenStart = Date.now();
-          const response = await openai.chat.completions.create(openaiPayload);
-          const customGenMs = Date.now() - customGenStart;
-          raw = response.choices?.[0]?.message?.content ?? undefined;
-          saveGeneratedTestOutput({
-            source: "student-custom",
-            subject,
-            classLevel: resolvedClassLevel,
-            difficulty,
-            language: resolvedTestLanguage,
-            questionCount: requestedCount,
-            modelRequested: modelForStudentCustom,
-            modelUsed: response.model || modelForStudentCustom,
-            generationTimeMs: customGenMs,
-            tokenUsage: {
-              promptTokens: response.usage?.prompt_tokens ?? 0,
-              completionTokens: response.usage?.completion_tokens ?? 0,
-              totalTokens: response.usage?.total_tokens ?? 0,
-            },
-            input: openaiPayload,
-            rawModelOutput: raw,
-            parsedResult: (() => {
-              try {
-                return JSON.parse((raw || "").replace(/```json/g, "").replace(/```/g, "").trim());
-              } catch {
-                return null;
+          if (!raw) throw new Error("Empty AI response");
+
+          const clean = raw
+            .replace(/```json/g, "")
+            .replace(/```/g, "")
+            .trim();
+          const questions = JSON.parse(clean);
+
+          let saved = 0;
+
+          for (const q of questions) {
+            const text = q.question.trim().toLowerCase();
+            const skeleton = normalizeQuestionForComparison(q.question);
+
+            const verification = await verifyAnswer(
+              q.question,
+              q.correctAnswer,
+              "language",
+              testSession.gptModel,
+            );
+
+            if (!verification.isValid) {
+              console.log("❌ Invalid answer detected");
+              continue;
+            }
+
+            if (existingTexts.has(text)) continue;
+            if (skeleton && existingQuestionSkeletons.has(skeleton)) continue;
+
+            const embedding = await getEmbedding(q.question);
+            let isSemanticDuplicate = false;
+            for (const existingEmbedding of existingEmbeddings) {
+              const similarity = cosineSimilarity(embedding, existingEmbedding);
+              if (similarity >= SIMILARITY_THRESHOLD) {
+                isSemanticDuplicate = true;
+                break;
               }
-            })(),
+            }
+
+            if (isSemanticDuplicate) continue;
+
+            await saveMCQ(
+              q.question,
+              q.options || [],
+              q.correctAnswer.trim(),
+              mcqTestId,
+            );
+
+            existingTexts.add(text);
+            existingQuestionSkeletons.add(skeleton);
+            existingEmbeddings.push(embedding);
+            testSession.questions.push(q);
+            previousQuestionsList.push(q.question);
+
+            saved++;
+            totalGenerated++;
+
+            console.log(`✅ Progress: ${totalGenerated}/${numQuestions}`);
+          }
+
+          return saved;
+        }
+
+        // ================================
+        // CONTROLLER
+        // ================================
+
+        let remaining = totalQuestions;
+
+        while (remaining > 0 && safetyCounter < MAX_TOTAL_ATTEMPTS) {
+          const currentChunk = Math.min(chunkSize, remaining);
+
+          console.log(`🚀 Generating chunk of ${currentChunk}`);
+
+          const generatedNow = await generateChunk(currentChunk);
+
+          remaining -= generatedNow;
+          safetyCounter++;
+        }
+
+        if (totalGenerated < numQuestions) {
+          console.error("❌ Could not reach required question count");
+
+          return res.status(500).json({
+            error: `Only ${totalGenerated}/${numQuestions} questions generated`,
           });
         }
-        if (!raw) throw new Error("Empty AI response");
 
-        const clean = raw
-          .replace(/```json/g, "")
-          .replace(/```/g, "")
-          .trim();
-        const questions = JSON.parse(clean);
+        console.log("🎉 All questions generated successfully");
 
-        let saved = 0;
+        return res.status(200).json({
+          testId: testSession.id,
+          questions: testSession.questions,
+          questionsGenerated: totalGenerated,
+        });
+      } catch (error: any) {
+        console.error("FULL ERROR:", error);
 
-        for (const q of questions) {
-          const text = q.question.trim().toLowerCase();
-          const skeleton = normalizeQuestionForComparison(q.question);
-
-          const verification = await verifyAnswer(
-            q.question,
-            q.correctAnswer,
-            "language",
-            testSession.gptModel,
-          );
-
-          if (!verification.isValid) {
-            console.log("❌ Invalid answer detected");
-            continue;
-          }
-
-          if (existingTexts.has(text)) continue;
-          if (skeleton && existingQuestionSkeletons.has(skeleton)) continue;
-
-          const embedding = await getEmbedding(q.question);
-          let isSemanticDuplicate = false;
-          for (const existingEmbedding of existingEmbeddings) {
-            const similarity = cosineSimilarity(embedding, existingEmbedding);
-            if (similarity >= SIMILARITY_THRESHOLD) {
-              isSemanticDuplicate = true;
-              break;
-            }
-          }
-
-          if (isSemanticDuplicate) continue;
-
-          await saveMCQ(
-            q.question,
-            q.options || [],
-            q.correctAnswer.trim(),
-            mcqTestId,
-          );
-
-          existingTexts.add(text);
-          existingQuestionSkeletons.add(skeleton);
-          existingEmbeddings.push(embedding);
-          testSession.questions.push(q);
-          previousQuestionsList.push(q.question);
-
-          saved++;
-          totalGenerated++;
-
-          console.log(`✅ Progress: ${totalGenerated}/${numQuestions}`);
-        }
-
-        return saved;
-      }
-
-      // ================================
-      // CONTROLLER
-      // ================================
-
-      let remaining = totalQuestions;
-
-      while (remaining > 0 && safetyCounter < MAX_TOTAL_ATTEMPTS) {
-        const currentChunk = Math.min(chunkSize, remaining);
-
-        console.log(`🚀 Generating chunk of ${currentChunk}`);
-
-        const generatedNow = await generateChunk(currentChunk);
-
-        remaining -= generatedNow;
-        safetyCounter++;
-      }
-
-      if (totalGenerated < numQuestions) {
-        console.error("❌ Could not reach required question count");
-
-        return res.status(500).json({
-          error: `Only ${totalGenerated}/${numQuestions} questions generated`,
+        res.status(500).json({
+          error: error?.message || "Server error",
+          stack: error?.stack,
         });
       }
+    },
+  );
 
-      console.log("🎉 All questions generated successfully");
+  app.get(
+    "/api/teacher/:teacherId/tests/:testId",
+    requireTeacherAuth,
+    async (req, res) => {
+      try {
+        const { teacherId, testId } = req.params;
 
-      return res.status(200).json({
-        testId: testSession.id,
-        questions: testSession.questions,
-        questionsGenerated: totalGenerated,
-      });
-    } catch (error: any) {
-      console.error("FULL ERROR:", error);
+        const test = await storage.getCustomTest(testId);
 
-      res.status(500).json({
-        error: error?.message || "Server error",
-        stack: error?.stack,
-      });
-    }
-  });
+        if (!test) {
+          return res.status(404).json({ error: "Test not found" });
+        }
 
-  app.get("/api/teacher/:teacherId/tests/:testId", requireTeacherAuth, async (req, res) => {
-    try {
-      const { teacherId, testId } = req.params;
+        const questions = await storage.getCustomQuestions(testId);
+        const submissions =
+          await storage.getCustomTestSubmissionsByTestId(testId);
 
-      const test = await storage.getCustomTest(testId);
-
-      if (!test) {
-        return res.status(404).json({ error: "Test not found" });
-      }
-
-      const questions = await storage.getCustomQuestions(testId);
-      const submissions =
-        await storage.getCustomTestSubmissionsByTestId(testId);
-
-      const parsedQuestions = questions.map((q) => ({
-        ...q,
-        options: q.options ? JSON.parse(q.options) : null,
-      }));
-
-      const completedSubmissions = submissions
-        .filter((submission: any) => submission.end_time || submission.endTime)
-        .map((submission: any) => ({
-          ...submission,
-          studentName:
-            submission.student_name ?? submission.studentName ?? "Anonymous",
-          score: submission.score ?? 0,
-          totalQuestions:
-            submission.total_questions ?? submission.totalQuestions ?? 0,
-          startTime: submission.start_time ?? submission.startTime,
-          endTime: submission.end_time ?? submission.endTime,
-          timeTakenSeconds:
-            submission.time_taken_seconds ?? submission.timeTakenSeconds ?? 0,
-          submissionType:
-            submission.submission_type ?? submission.submissionType ?? "manual",
+        const parsedQuestions = questions.map((q) => ({
+          ...q,
+          options: q.options ? JSON.parse(q.options) : null,
         }));
 
-      res.json({
-        test: serializeCustomTest({
-          ...test,
-          numQuestions: questions.length,
-        }),
-        questions: parsedQuestions,
-        submissions: completedSubmissions,
-      });
-    } catch (error) {
-      console.error("Error fetching test questions:", error);
+        const completedSubmissions = submissions
+          .filter(
+            (submission: any) => submission.end_time || submission.endTime,
+          )
+          .map((submission: any) => ({
+            ...submission,
+            studentName:
+              submission.student_name ?? submission.studentName ?? "Anonymous",
+            score: submission.score ?? 0,
+            totalQuestions:
+              submission.total_questions ?? submission.totalQuestions ?? 0,
+            startTime: submission.start_time ?? submission.startTime,
+            endTime: submission.end_time ?? submission.endTime,
+            timeTakenSeconds:
+              submission.time_taken_seconds ?? submission.timeTakenSeconds ?? 0,
+            submissionType:
+              submission.submission_type ??
+              submission.submissionType ??
+              "manual",
+          }));
 
-      res.status(500).json({
-        error: "Failed to fetch test questions",
-      });
-    }
-  });
-  app.get("/api/teacher/:teacherId/tests", requireTeacherAuth, async (req, res) => {
-    try {
-      const { teacherId } = req.params;
+        res.json({
+          test: serializeCustomTest({
+            ...test,
+            numQuestions: questions.length,
+          }),
+          questions: parsedQuestions,
+          submissions: completedSubmissions,
+        });
+      } catch (error) {
+        console.error("Error fetching test questions:", error);
 
-      const tests = await storage.getCustomTestsByTeacher(teacherId);
+        res.status(500).json({
+          error: "Failed to fetch test questions",
+        });
+      }
+    },
+  );
+  app.get(
+    "/api/teacher/:teacherId/tests",
+    requireTeacherAuth,
+    async (req, res) => {
+      try {
+        const { teacherId } = req.params;
 
-      res.json(tests.map(serializeCustomTest));
-    } catch (error) {
-      console.error("Error fetching teacher tests:", error);
-      res.status(500).json({ error: "Failed to fetch tests" });
-    }
-  });
+        const tests = await storage.getCustomTestsByTeacher(teacherId);
+
+        res.json(tests.map(serializeCustomTest));
+      } catch (error) {
+        console.error("Error fetching teacher tests:", error);
+        res.status(500).json({ error: "Failed to fetch tests" });
+      }
+    },
+  );
 
   const handleManualEditQuestion = async (req: Request, res: Response) => {
     try {
@@ -4610,40 +4664,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
   );
 
   // Get custom test by share code (for students)
-  app.get("/api/custom-test/:shareCode", requireStudentAuth, async (req, res) => {
-    try {
-      const { shareCode } = req.params;
+  app.get(
+    "/api/custom-test/:shareCode",
+    requireStudentAuth,
+    async (req, res) => {
+      try {
+        const { shareCode } = req.params;
 
-      const test = await storage.getCustomTestByShareCode(shareCode);
+        const test = await storage.getCustomTestByShareCode(shareCode);
 
-      if (!test) {
-        return res.status(404).json({ error: "Test not found" });
+        if (!test) {
+          return res.status(404).json({ error: "Test not found" });
+        }
+
+        const questions = await storage.getCustomQuestions(test.id);
+
+        // Don't send correct answers to students
+        const questionsForStudent = questions.map((q: any) => ({
+          id: q.id,
+          questionNumber: q.questionNumber ?? q.question_number,
+          question: q.question,
+          questionType: q.questionType ?? q.question_type ?? "mcq",
+          options: q.options
+            ? typeof q.options === "string"
+              ? JSON.parse(q.options)
+              : q.options
+            : null,
+        }));
+
+        res.json({
+          test: serializeCustomTest(test),
+          questions: questionsForStudent,
+        });
+      } catch (error) {
+        console.error("Error fetching custom test:", error);
+        res.status(500).json({ error: "Failed to fetch test" });
       }
-
-      const questions = await storage.getCustomQuestions(test.id);
-
-      // Don't send correct answers to students
-      const questionsForStudent = questions.map((q: any) => ({
-        id: q.id,
-        questionNumber: q.questionNumber ?? q.question_number,
-        question: q.question,
-        questionType: q.questionType ?? q.question_type ?? "mcq",
-        options: q.options
-          ? typeof q.options === "string"
-            ? JSON.parse(q.options)
-            : q.options
-          : null,
-      }));
-
-      res.json({
-        test: serializeCustomTest(test),
-        questions: questionsForStudent,
-      });
-    } catch (error) {
-      console.error("Error fetching custom test:", error);
-      res.status(500).json({ error: "Failed to fetch test" });
-    }
-  });
+    },
+  );
 
   // Start a timed custom test session
   app.post("/api/custom-test/start", requireStudentAuth, async (req, res) => {
@@ -4674,7 +4732,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const matchesStudent = (submission: any) => {
         const subStudentId = submission.student_id ?? submission.studentId;
-        if (resolvedStudentId && subStudentId && subStudentId === resolvedStudentId) {
+        if (
+          resolvedStudentId &&
+          subStudentId &&
+          subStudentId === resolvedStudentId
+        ) {
           return true;
         }
         const subName = (
@@ -4693,9 +4755,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
           matchesStudent(submission) &&
           Boolean(
             submission.end_time ||
-              submission.endTime ||
-              submission.submission_type ||
-              submission.submissionType,
+            submission.endTime ||
+            submission.submission_type ||
+            submission.submissionType,
           ),
       );
 
@@ -4758,62 +4820,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Submit answer for custom test question
-  app.post("/api/custom-test/evaluate", requireStudentAuth, async (req, res) => {
-    try {
-      const { testId, questionId, studentAnswer, submissionId } = req.body;
-      console.log("[CUSTOM TEST][EVALUATE] payload:", {
-        testId,
-        questionId,
-        studentAnswer,
-      });
+  app.post(
+    "/api/custom-test/evaluate",
+    requireStudentAuth,
+    async (req, res) => {
+      try {
+        const { testId, questionId, studentAnswer, submissionId } = req.body;
+        console.log("[CUSTOM TEST][EVALUATE] payload:", {
+          testId,
+          questionId,
+          studentAnswer,
+        });
 
-      const test = await storage.getCustomTest(testId);
-      if (!test) {
-        return res.status(404).json({ error: "Test not found" });
-      }
-
-      const questions = await storage.getCustomQuestions(testId);
-      const question = findQuestionById(questions, questionId);
-
-      if (!question) {
-        return res.status(404).json({ error: "Question not found" });
-      }
-
-      const evaluation = await evaluateCustomTestQuestion(
-        test,
-        question,
-        studentAnswer,
-      );
-
-      if (submissionId && questionId) {
-        try {
-          const existingSub = await storage.getCustomTestSubmission(submissionId);
-          if (existingSub && !(existingSub as any).end_time && !existingSub.endTime) {
-            const currentAnswers = normalizeSubmissionAnswers(existingSub.answers);
-            currentAnswers[questionId.toString()] = (studentAnswer ?? "").toString();
-            await storage.updateCustomTestSubmission(submissionId, {
-              answers: JSON.stringify(currentAnswers),
-            });
-          }
-        } catch (saveErr) {
-          console.warn("[CUSTOM TEST][EVALUATE] Failed to persist partial answer:", saveErr);
+        const test = await storage.getCustomTest(testId);
+        if (!test) {
+          return res.status(404).json({ error: "Test not found" });
         }
-      }
-      console.log("[CUSTOM TEST][EVALUATE] result:", {
-        questionId,
-        questionType: question.questionType,
-        correctOption: question.correctOption,
-        correctAnswer: question.correctAnswer,
-        studentAnswer,
-        isCorrect: evaluation.isCorrect,
-      });
 
-      res.json(evaluation);
-    } catch (error) {
-      console.error("Error evaluating answer:", error);
-      res.status(500).json({ error: "Failed to evaluate answer" });
-    }
-  });
+        const questions = await storage.getCustomQuestions(testId);
+        const question = findQuestionById(questions, questionId);
+
+        if (!question) {
+          return res.status(404).json({ error: "Question not found" });
+        }
+
+        const evaluation = await evaluateCustomTestQuestion(
+          test,
+          question,
+          studentAnswer,
+        );
+
+        if (submissionId && questionId) {
+          try {
+            const existingSub =
+              await storage.getCustomTestSubmission(submissionId);
+            if (
+              existingSub &&
+              !(existingSub as any).end_time &&
+              !existingSub.endTime
+            ) {
+              const currentAnswers = normalizeSubmissionAnswers(
+                existingSub.answers,
+              );
+              currentAnswers[questionId.toString()] = (
+                studentAnswer ?? ""
+              ).toString();
+              await storage.updateCustomTestSubmission(submissionId, {
+                answers: JSON.stringify(currentAnswers),
+              });
+            }
+          } catch (saveErr) {
+            console.warn(
+              "[CUSTOM TEST][EVALUATE] Failed to persist partial answer:",
+              saveErr,
+            );
+          }
+        }
+        console.log("[CUSTOM TEST][EVALUATE] result:", {
+          questionId,
+          questionType: question.questionType,
+          correctOption: question.correctOption,
+          correctAnswer: question.correctAnswer,
+          studentAnswer,
+          isCorrect: evaluation.isCorrect,
+        });
+
+        res.json(evaluation);
+      } catch (error) {
+        console.error("Error evaluating answer:", error);
+        res.status(500).json({ error: "Failed to evaluate answer" });
+      }
+    },
+  );
 
   // Final timed test submission for manual/auto submit
   app.post("/api/custom-test/submit", requireStudentAuth, async (req, res) => {
@@ -4937,170 +5015,189 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/test/start", async (req, res) => {
+    try {
+      console.log("REQ BODY:", req.body); // 🔥 debug
+
+      const {
+        mode,
+        language,
+        testLanguage,
+        scienceCategory,
+        classLevel, // ✅ FIXED (no more class:)
+        class: legacyClass,
+        difficulty,
+        medium,
+        selectedMedium,
+        subjectLanguage,
+        languagePreference,
+        chapter,
+        chapterId,
+        testLength,
+        testType,
+        curriculumSelection,
+        syllabus,
+        supplementarySyllabusNotes,
+      } = req.body;
+
+      let validatedCurriculumSelection: CurriculumSelection | null = null;
+      if (curriculumSelection !== undefined && curriculumSelection !== null) {
+        const validation = validateCurriculumSelection(curriculumSelection);
+        if (!validation.valid) {
+          return res.status(400).json({ error: validation.error });
+        }
+        validatedCurriculumSelection = validation.data;
+      }
+
+      const resolvedClassLevel = Number(classLevel ?? legacyClass);
+      const safeClassLevel =
+        Number.isFinite(resolvedClassLevel) && resolvedClassLevel > 0
+          ? resolvedClassLevel
+          : 6;
+
+      const resolvedChapter = Number(
+        (chapter as any)?.id ?? chapter ?? chapterId,
+      );
+      const safeChapter =
+        Number.isFinite(resolvedChapter) && resolvedChapter > 0
+          ? resolvedChapter
+          : 1;
+
+      const safeDifficulty = difficulty || "easy";
+
+      const normalizeLanguage = (value?: string | null) => {
+        const lang = (value || "").toString().trim().toLowerCase();
+        if (["hi", "hin", "hindi"].includes(lang)) return "hindi";
+        if (["en", "eng", "english"].includes(lang)) return "english";
+        return lang || null;
+      };
+
+      const resolvedTestLanguage =
+        normalizeLanguage(testLanguage) ??
+        normalizeLanguage(language) ??
+        normalizeLanguage(selectedMedium) ??
+        normalizeLanguage(medium) ??
+        normalizeLanguage(languagePreference) ??
+        "english";
+
+      // const resolvedMode = mode;
+      const resolvedMode = mode ?? req.body?.selectedMode ?? req.body?.testMode;
+
+      const resolvedSubjectLanguage =
+        normalizeLanguage(subjectLanguage) ??
+        (resolvedMode === "language"
+          ? (normalizeLanguage(req.body?.subject) ??
+            normalizeLanguage(req.body?.selectedSubjectLanguage) ??
+            (typeof language === "string" ? language.toLowerCase() : null))
+          : null);
+
+      console.log(
+        `[TEST START] mode=${resolvedMode}, language=${resolvedTestLanguage}, subjectLanguage=${resolvedSubjectLanguage}, scienceCategory=${scienceCategory}, class=${safeClassLevel}, difficulty=${safeDifficulty}`,
+      );
+
+      // ✅ SAFETY CHECK
+      if (!resolvedMode) {
+        return res.status(400).json({
+          error: "Missing required fields",
+        });
+      }
+
+      const session = await storage.createTestSession({
+        // mode,
+        mode: resolvedMode,
+
+        // ✅ fallback fix
+        language: resolvedTestLanguage,
+        subjectLanguage: resolvedSubjectLanguage,
+
+        scienceCategory:
+          resolvedMode === "science"
+            ? (scienceCategory ?? "physics") // 🔥 important
+            : null,
+
+        classLevel: safeClassLevel,
+        difficulty: safeDifficulty,
+
+        testType: testType || "mcq-only",
+        chapter: safeChapter,
+        testLength: Number(testLength) || 10,
+
+        currentQuestion: 0,
+        totalScore: 0,
+        correctAnswers: 0,
+        conversationHistory: "[]",
+      });
+
+      // 🚀 BATCH QUESTION GENERATION: Generate all questions upfront in 1 single shot
+      let batchQuestions: any[] = [];
+      let batchResult: any = null;
       try {
-        console.log("REQ BODY:", req.body); // 🔥 debug
+        const subjectKey =
+          resolvedMode === "science"
+            ? resolveChapterSubjectKey(session.scienceCategory || "general")
+            : (
+                resolvedSubjectLanguage ||
+                resolvedTestLanguage ||
+                "french"
+              ).toLowerCase();
 
-        const {
-          mode,
-          language,
-          testLanguage,
-          scienceCategory,
-          classLevel, // ✅ FIXED (no more class:)
-          class: legacyClass,
-          difficulty,
-          medium,
-          selectedMedium,
-          subjectLanguage,
-          languagePreference,
-          chapter,
-          chapterId,
-          testLength,
-          testType,
-          curriculumSelection,
-          syllabus,
-          supplementarySyllabusNotes,
-        } = req.body;
+        const chapters = CHAPTERS[subjectKey] || [];
+        const chapterObj = chapters.find((c) => c.id === session.chapter);
+        const chapterTitle =
+          session.language === "hindi"
+            ? chapterObj?.title?.hindi || chapterObj?.title?.english
+            : chapterObj?.title?.english || chapterObj?.title?.hindi;
 
-        let validatedCurriculumSelection: CurriculumSelection | null = null;
-        if (curriculumSelection !== undefined && curriculumSelection !== null) {
-          const validation = validateCurriculumSelection(curriculumSelection);
-          if (!validation.valid) {
-            return res.status(400).json({ error: validation.error });
-          }
-          validatedCurriculumSelection = validation.data;
-        }
-
-        const resolvedClassLevel = Number(classLevel ?? legacyClass);
-        const safeClassLevel =
-          Number.isFinite(resolvedClassLevel) && resolvedClassLevel > 0
-            ? resolvedClassLevel
-            : 6;
-
-        const resolvedChapter = Number(
-          (chapter as any)?.id ?? chapter ?? chapterId,
-        );
-        const safeChapter =
-          Number.isFinite(resolvedChapter) && resolvedChapter > 0
-            ? resolvedChapter
-            : 1;
-
-        const safeDifficulty = difficulty || "easy";
-
-        const normalizeLanguage = (value?: string | null) => {
-          const lang = (value || "").toString().trim().toLowerCase();
-          if (["hi", "hin", "hindi"].includes(lang)) return "hindi";
-          if (["en", "eng", "english"].includes(lang)) return "english";
-          return lang || null;
-        };
-
-        const resolvedTestLanguage =
-          normalizeLanguage(testLanguage) ??
-          normalizeLanguage(language) ??
-          normalizeLanguage(selectedMedium) ??
-          normalizeLanguage(medium) ??
-          normalizeLanguage(languagePreference) ??
-          "english";
-
-        // const resolvedMode = mode;
-        const resolvedMode = mode ?? req.body?.selectedMode ?? req.body?.testMode;
-
-        const resolvedSubjectLanguage =
-          normalizeLanguage(subjectLanguage) ??
-          (resolvedMode === "language"
-            ? normalizeLanguage(req.body?.subject) ??
-              normalizeLanguage(req.body?.selectedSubjectLanguage) ??
-              (typeof language === "string" ? language.toLowerCase() : null)
-            : null);
-
-        console.log(
-          `[TEST START] mode=${resolvedMode}, language=${resolvedTestLanguage}, subjectLanguage=${resolvedSubjectLanguage}, scienceCategory=${scienceCategory}, class=${safeClassLevel}, difficulty=${safeDifficulty}`,
-        );
-
-        // ✅ SAFETY CHECK
-        if (!resolvedMode) {
-          return res.status(400).json({
-            error: "Missing required fields",
-          });
-        }
-
-        const session = await storage.createTestSession({
-          // mode,
-          mode: resolvedMode,
-
-          // ✅ fallback fix
+        batchResult = await generateTestQuestionsBatch({
+          scienceCategory: session.scienceCategory ?? undefined,
+          subject:
+            session.scienceCategory ||
+            resolvedSubjectLanguage ||
+            session.language ||
+            "science",
           language: resolvedTestLanguage,
-          subjectLanguage: resolvedSubjectLanguage,
-
-          scienceCategory:
-            resolvedMode === "science"
-              ? (scienceCategory ?? "physics") // 🔥 important
-              : null,
-
           classLevel: safeClassLevel,
           difficulty: safeDifficulty,
-
-          testType: testType || "mcq-only",
-          chapter: safeChapter,
+          chapterTitle: chapterTitle || req.body?.topic,
           testLength: Number(testLength) || 10,
-
-          currentQuestion: 0,
-          totalScore: 0,
-          correctAnswers: 0,
-          conversationHistory: "[]",
+          gptModel: getModelForDifficulty(safeDifficulty, req.body?.gptModel),
+          curriculumSelection: validatedCurriculumSelection,
+          supplementarySyllabusNotes:
+            supplementarySyllabusNotes ?? syllabus ?? null,
         });
 
-        // 🚀 BATCH QUESTION GENERATION: Generate all questions upfront in 1 single shot
-        let batchQuestions: any[] = [];
-        let batchResult: any = null;
-        try {
-          const subjectKey =
-            resolvedMode === "science"
-              ? resolveChapterSubjectKey(session.scienceCategory || "general")
-              : (resolvedSubjectLanguage || resolvedTestLanguage || "french").toLowerCase();
+        batchQuestions = Array.isArray(batchResult)
+          ? batchResult
+          : batchResult?.questions || [];
+        const promptTokens = batchResult?.promptTokens || 0;
+        const completionTokens = batchResult?.completionTokens || 0;
+        const totalTokens =
+          batchResult?.totalTokens || promptTokens + completionTokens;
+        const generationTimeMs = batchResult?.generationTimeMs || 0;
+        const modelUsed =
+          batchResult?.modelUsed ||
+          getModelForDifficulty(safeDifficulty, req.body?.gptModel);
 
-          const chapters = CHAPTERS[subjectKey] || [];
-          const chapterObj = chapters.find((c) => c.id === session.chapter);
-          const chapterTitle =
-            session.language === "hindi"
-              ? (chapterObj?.title?.hindi || chapterObj?.title?.english)
-              : (chapterObj?.title?.english || chapterObj?.title?.hindi);
-
-          batchResult = await generateTestQuestionsBatch({
-            scienceCategory: session.scienceCategory ?? undefined,
-            subject: session.scienceCategory || resolvedSubjectLanguage || session.language || "science",
-            language: resolvedTestLanguage,
-            classLevel: safeClassLevel,
-            difficulty: safeDifficulty,
-            chapterTitle: chapterTitle || req.body?.topic,
-            testLength: Number(testLength) || 10,
-            gptModel: getModelForDifficulty(safeDifficulty, req.body?.gptModel),
-            curriculumSelection: validatedCurriculumSelection,
-            supplementarySyllabusNotes: supplementarySyllabusNotes ?? syllabus ?? null,
+        if (batchQuestions.length > 0) {
+          await storage.updateTestSession(session.id, {
+            conversationHistory: JSON.stringify(batchQuestions),
+            testLength: batchQuestions.length,
+            promptTokens,
+            completionTokens,
+            totalTokens,
+            generationTimeMs,
+            modelUsed,
           });
+          console.log(
+            `[TEST START BATCH] Generated ${batchQuestions.length} questions upfront for session ${session.id} in ${generationTimeMs}ms (${(generationTimeMs / 1000).toFixed(1)}s)`,
+          );
+          console.log(
+            `📊 [AI USAGE LOG] Model: ${modelUsed} | Input Tokens: ${promptTokens} | Output Tokens: ${completionTokens} | Total Tokens: ${totalTokens} | Generation Time: ${generationTimeMs}ms (${(generationTimeMs / 1000).toFixed(1)}s)`,
+          );
 
-          batchQuestions = Array.isArray(batchResult) ? batchResult : (batchResult?.questions || []);
-          const promptTokens = batchResult?.promptTokens || 0;
-          const completionTokens = batchResult?.completionTokens || 0;
-          const totalTokens = batchResult?.totalTokens || (promptTokens + completionTokens);
-          const generationTimeMs = batchResult?.generationTimeMs || 0;
-          const modelUsed = batchResult?.modelUsed || getModelForDifficulty(safeDifficulty, req.body?.gptModel);
-
-          if (batchQuestions.length > 0) {
-            await storage.updateTestSession(session.id, {
-              conversationHistory: JSON.stringify(batchQuestions),
-              testLength: batchQuestions.length,
-              promptTokens,
-              completionTokens,
-              totalTokens,
-              generationTimeMs,
-              modelUsed,
-            });
-            console.log(`[TEST START BATCH] Generated ${batchQuestions.length} questions upfront for session ${session.id} in ${generationTimeMs}ms (${(generationTimeMs / 1000).toFixed(1)}s)`);
-            console.log(`📊 [AI USAGE LOG] Model: ${modelUsed} | Input Tokens: ${promptTokens} | Output Tokens: ${completionTokens} | Total Tokens: ${totalTokens} | Generation Time: ${generationTimeMs}ms (${(generationTimeMs / 1000).toFixed(1)}s)`);
-
-            // 💾 IMMEDIATELY SAVE QUESTIONS TO DATABASE (generated_tests & generated_test_questions)
-            try {
-              const formattedQuestions = batchQuestions.map((q: any, idx: number) => {
+          // 💾 IMMEDIATELY SAVE QUESTIONS TO DATABASE (generated_tests & generated_test_questions)
+          try {
+            const formattedQuestions = batchQuestions.map(
+              (q: any, idx: number) => {
                 const parsed = parseQuestionOptionsAndAnswers(q);
                 return {
                   questionNumber: idx + 1,
@@ -5113,15 +5210,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   correctAnswer: parsed.correctAnswer,
                   explanation: q.explanation || "",
                 };
-              });
+              },
+            );
 
-              await storage.createGeneratedTest({
+            await storage.createGeneratedTest(
+              {
                 id: session.id,
-                studentId: String(req.body?.studentId || (req as any).user?.uid || (req as any).user?.id || "student-anonymous"),
-                studentName: String(req.body?.studentName || (req as any).user?.displayName || "Student"),
-                studentEmail: req.body?.studentEmail || (req as any).user?.email || null,
+                studentId: String(
+                  req.body?.studentId ||
+                    (req as any).user?.uid ||
+                    (req as any).user?.id ||
+                    "student-anonymous",
+                ),
+                studentName: String(
+                  req.body?.studentName ||
+                    (req as any).user?.displayName ||
+                    "Student",
+                ),
+                studentEmail:
+                  req.body?.studentEmail || (req as any).user?.email || null,
                 classLevel: safeClassLevel,
-                subject: session.scienceCategory || resolvedSubjectLanguage || session.language || "science",
+                subject:
+                  session.scienceCategory ||
+                  resolvedSubjectLanguage ||
+                  session.language ||
+                  "science",
                 chapterTopic: chapterTitle || req.body?.topic || "General",
                 medium: resolvedTestLanguage,
                 board: "CBSE",
@@ -5134,34 +5247,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 totalTokens,
                 generationTimeMs,
                 modelUsed,
-              } as any, formattedQuestions);
-              console.log(`💾 [DB SAVED] Successfully stored ${formattedQuestions.length} questions, token usage (in: ${promptTokens}, out: ${completionTokens}), and time (${generationTimeMs}ms) in DB for session ${session.id}`);
-            } catch (dbErr: any) {
-              console.error("⚠️ [DB SAVE ERROR] Failed to store generated questions in generated_test_questions:", dbErr?.message || dbErr);
-            }
+              } as any,
+              formattedQuestions,
+            );
+            console.log(
+              `💾 [DB SAVED] Successfully stored ${formattedQuestions.length} questions, token usage (in: ${promptTokens}, out: ${completionTokens}), and time (${generationTimeMs}ms) in DB for session ${session.id}`,
+            );
+          } catch (dbErr: any) {
+            console.error(
+              "⚠️ [DB SAVE ERROR] Failed to store generated questions in generated_test_questions:",
+              dbErr?.message || dbErr,
+            );
           }
-        } catch (batchErr) {
-          console.error("[TEST START BATCH] Error generating batch questions:", batchErr);
         }
-
-        console.log(
-          `[SESSION CREATED] mode=${session.mode}, language=${session.language}, subjectLanguage=${session.subjectLanguage}, scienceCategory=${session.scienceCategory}`,
+      } catch (batchErr) {
+        console.error(
+          "[TEST START BATCH] Error generating batch questions:",
+          batchErr,
         );
-
-        res.json({
-          ...session,
-          questions: batchQuestions,
-          promptTokens: batchResult?.promptTokens || 0,
-          completionTokens: batchResult?.completionTokens || 0,
-          totalTokens: batchResult?.totalTokens || 0,
-          generationTimeMs: batchResult?.generationTimeMs || 0,
-          modelUsed: batchResult?.modelUsed || getModelForDifficulty(safeDifficulty, req.body?.gptModel),
-        });
-      } catch (error) {
-        console.error("Error starting test:", error);
-        res.status(500).json({ error: "Failed to start test" });
       }
-    });
+
+      console.log(
+        `[SESSION CREATED] mode=${session.mode}, language=${session.language}, subjectLanguage=${session.subjectLanguage}, scienceCategory=${session.scienceCategory}`,
+      );
+
+      res.json({
+        ...session,
+        questions: batchQuestions,
+        promptTokens: batchResult?.promptTokens || 0,
+        completionTokens: batchResult?.completionTokens || 0,
+        totalTokens: batchResult?.totalTokens || 0,
+        generationTimeMs: batchResult?.generationTimeMs || 0,
+        modelUsed:
+          batchResult?.modelUsed ||
+          getModelForDifficulty(safeDifficulty, req.body?.gptModel),
+      });
+    } catch (error) {
+      console.error("Error starting test:", error);
+      res.status(500).json({ error: "Failed to start test" });
+    }
+  });
 
   app.post("/api/test/:sessionId/question", async (req, res) => {
     try {
@@ -5754,102 +5879,110 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/student-score-history", requireStudentAuth, async (req, res) => {
-    try {
-      const userId = String(req.query.userId || "").trim();
-      if (!userId) {
-        return res.status(400).json({ error: "userId is required" });
+  app.get(
+    "/api/student-score-history",
+    requireStudentAuth,
+    async (req, res) => {
+      try {
+        const userId = String(req.query.userId || "").trim();
+        if (!userId) {
+          return res.status(400).json({ error: "userId is required" });
+        }
+
+        const history = await storage.getStudentScoreHistory(userId);
+        res.json(history);
+      } catch (error: any) {
+        console.error("[SCORE HISTORY GET ERROR]", error.message);
+        res.status(500).json({ error: "Failed to fetch score history" });
       }
+    },
+  );
 
-      const history = await storage.getStudentScoreHistory(userId);
-      res.json(history);
-    } catch (error: any) {
-      console.error("[SCORE HISTORY GET ERROR]", error.message);
-      res.status(500).json({ error: "Failed to fetch score history" });
-    }
-  });
+  app.post(
+    "/api/student-score-history",
+    requireStudentAuth,
+    async (req, res) => {
+      try {
+        const {
+          id,
+          userId,
+          userEmail,
+          subject,
+          mode,
+          difficulty,
+          language,
+          score,
+          maxScore,
+          percentage,
+          totalQuestions,
+          correctAnswers,
+          classLevel,
+          insights,
+        } = req.body || {};
 
-  app.post("/api/student-score-history", requireStudentAuth, async (req, res) => {
-    try {
-      const {
-        id,
-        userId,
-        userEmail,
-        subject,
-        mode,
-        difficulty,
-        language,
-        score,
-        maxScore,
-        percentage,
-        totalQuestions,
-        correctAnswers,
-        classLevel,
-        insights,
-      } = req.body || {};
+        if (!userId || !subject) {
+          return res
+            .status(400)
+            .json({ error: "userId and subject are required" });
+        }
 
-      if (!userId || !subject) {
-        return res
-          .status(400)
-          .json({ error: "userId and subject are required" });
+        let parsedInsights = insights;
+        if (typeof parsedInsights === "string") {
+          try {
+            parsedInsights = JSON.parse(parsedInsights);
+          } catch {}
+        }
+
+        const rawClass =
+          classLevel ??
+          req.body?.class_level ??
+          req.body?.class ??
+          parsedInsights?.classLevel ??
+          parsedInsights?.questionPaper?.classLevel ??
+          null;
+        const parsedClass =
+          rawClass != null &&
+          !Number.isNaN(Number(rawClass)) &&
+          Number(rawClass) > 0
+            ? Number(rawClass)
+            : null;
+
+        const entry = await storage.upsertStudentScoreHistory({
+          id,
+          userId,
+          userEmail,
+          subject,
+          mode,
+          difficulty,
+          language: language || "english",
+          classLevel: parsedClass,
+          score: Number(score) || 0,
+          maxScore: Number(maxScore) || 0,
+          percentage: Number(percentage) || 0,
+          totalQuestions: Number(totalQuestions) || 0,
+          correctAnswers: Number(correctAnswers) || 0,
+          insights: parsedInsights ?? {},
+        } as any);
+
+        // Auto save to generated_tests & generated_test_questions centrally
+        autoSaveScoreHistoryToGeneratedTests({
+          userId,
+          userEmail,
+          subject,
+          mode,
+          difficulty,
+          language,
+          classLevel: parsedClass,
+          insights: parsedInsights,
+        });
+
+        res.json(entry);
+      } catch (error: any) {
+        console.error("[SCORE HISTORY SAVE ERROR]", error.message);
+        res.status(500).json({ error: "Failed to save score history" });
       }
-
-      let parsedInsights = insights;
-      if (typeof parsedInsights === "string") {
-        try {
-          parsedInsights = JSON.parse(parsedInsights);
-        } catch {}
-      }
-
-      const rawClass =
-        classLevel ??
-        req.body?.class_level ??
-        req.body?.class ??
-        parsedInsights?.classLevel ??
-        parsedInsights?.questionPaper?.classLevel ??
-        null;
-      const parsedClass =
-        rawClass != null &&
-        !Number.isNaN(Number(rawClass)) &&
-        Number(rawClass) > 0
-          ? Number(rawClass)
-          : null;
-
-      const entry = await storage.upsertStudentScoreHistory({
-        id,
-        userId,
-        userEmail,
-        subject,
-        mode,
-        difficulty,
-        language: language || "english",
-        classLevel: parsedClass,
-        score: Number(score) || 0,
-        maxScore: Number(maxScore) || 0,
-        percentage: Number(percentage) || 0,
-        totalQuestions: Number(totalQuestions) || 0,
-        correctAnswers: Number(correctAnswers) || 0,
-        insights: parsedInsights ?? {},
-      } as any);
-
-      // Auto save to generated_tests & generated_test_questions centrally
-      autoSaveScoreHistoryToGeneratedTests({
-        userId,
-        userEmail,
-        subject,
-        mode,
-        difficulty,
-        language,
-        classLevel: parsedClass,
-        insights: parsedInsights,
-      });
-
-      res.json(entry);
-    } catch (error: any) {
-      console.error("[SCORE HISTORY SAVE ERROR]", error.message);
-      res.status(500).json({ error: "Failed to save score history" });
-    }
-  });
+    },
+  );
 
   function cleanOptionText(text: string): string {
     return String(text || "")
@@ -6018,20 +6151,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   }
 
-  app.delete("/api/student-score-history", requireStudentAuth, async (req, res) => {
-    try {
-      const userId = String(req.query.userId || req.body?.userId || "").trim();
-      if (!userId) {
-        return res.status(400).json({ error: "userId is required" });
-      }
+  app.delete(
+    "/api/student-score-history",
+    requireStudentAuth,
+    async (req, res) => {
+      try {
+        const userId = String(
+          req.query.userId || req.body?.userId || "",
+        ).trim();
+        if (!userId) {
+          return res.status(400).json({ error: "userId is required" });
+        }
 
-      await storage.deleteStudentScoreHistory(userId);
-      res.json({ success: true });
-    } catch (error: any) {
-      console.error("[SCORE HISTORY DELETE ERROR]", error.message);
-      res.status(500).json({ error: "Failed to reset score history" });
-    }
-  });
+        await storage.deleteStudentScoreHistory(userId);
+        res.json({ success: true });
+      } catch (error: any) {
+        console.error("[SCORE HISTORY DELETE ERROR]", error.message);
+        res.status(500).json({ error: "Failed to reset score history" });
+      }
+    },
+  );
 
   const handleGetStudentProfile = async (req: Request, res: Response) => {
     try {
@@ -6145,8 +6284,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/student-profile", requireStudentAuth, handleGetStudentProfile);
   app.get("/api/student/profile", requireStudentAuth, handleGetStudentProfile);
-  app.post("/api/student-profile", requireStudentAuth, handlePostStudentProfile);
-  app.post("/api/student/profile", requireStudentAuth, handlePostStudentProfile);
+  app.post(
+    "/api/student-profile",
+    requireStudentAuth,
+    handlePostStudentProfile,
+  );
+  app.post(
+    "/api/student/profile",
+    requireStudentAuth,
+    handlePostStudentProfile,
+  );
 
   const httpServer = createServer(app);
   return httpServer;

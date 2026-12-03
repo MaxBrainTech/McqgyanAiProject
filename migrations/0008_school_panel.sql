@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS schools (
+  id VARCHAR(64) PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  school_code VARCHAR(64) NOT NULL UNIQUE,
+  school_name VARCHAR(255) NOT NULL,
+  username VARCHAR(100) NOT NULL UNIQUE,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  board VARCHAR(100) DEFAULT 'CBSE',
+  phone VARCHAR(30),
+  address TEXT,
+  city VARCHAR(120),
+  state VARCHAR(120),
+  country VARCHAR(120) DEFAULT 'India',
+  default_language VARCHAR(30) DEFAULT 'english',
+  table_prefix VARCHAR(80) NOT NULL UNIQUE,
+  is_approved BOOLEAN NOT NULL DEFAULT FALSE,
+  approved_at TIMESTAMP NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);

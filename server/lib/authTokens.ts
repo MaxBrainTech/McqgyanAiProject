@@ -41,7 +41,7 @@ export type AuthTokenPayload =
  */
 export function signToken<T extends Record<string, any>>(
   payload: T,
-  expiresInSeconds: number = 7 * 24 * 3600 // default 7 days
+  expiresInSeconds: number = 7 * 24 * 3600, // default 7 days
 ): string {
   const header = {
     alg: "HS256",
@@ -55,8 +55,12 @@ export function signToken<T extends Record<string, any>>(
     exp: now + expiresInSeconds,
   };
 
-  const encodedHeader = Buffer.from(JSON.stringify(header)).toString("base64url");
-  const encodedPayload = Buffer.from(JSON.stringify(fullPayload)).toString("base64url");
+  const encodedHeader = Buffer.from(JSON.stringify(header)).toString(
+    "base64url",
+  );
+  const encodedPayload = Buffer.from(JSON.stringify(fullPayload)).toString(
+    "base64url",
+  );
 
   const signature = crypto
     .createHmac("sha256", JWT_SECRET)
@@ -69,7 +73,9 @@ export function signToken<T extends Record<string, any>>(
 /**
  * Verifies and decodes a signed JWT string. Returns null if invalid or expired.
  */
-export function verifyToken<T = AuthTokenPayload>(token: string | null | undefined): T | null {
+export function verifyToken<T = AuthTokenPayload>(
+  token: string | null | undefined,
+): T | null {
   if (!token || typeof token !== "string") {
     return null;
   }
@@ -98,7 +104,9 @@ export function verifyToken<T = AuthTokenPayload>(token: string | null | undefin
       return null;
     }
 
-    const payloadJson = Buffer.from(encodedPayload, "base64url").toString("utf-8");
+    const payloadJson = Buffer.from(encodedPayload, "base64url").toString(
+      "utf-8",
+    );
     const payload = JSON.parse(payloadJson);
 
     const now = Math.floor(Date.now() / 1000);
@@ -153,7 +161,7 @@ export function generateAdminToken(email: string): string {
       role: "admin",
       email,
     },
-    24 * 3600 // 24 hours
+    24 * 3600, // 24 hours
   );
 }
 
@@ -212,7 +220,9 @@ export function encryptToken(jwtToken: string): string {
  * Safely decrypts an AES-256-GCM encrypted token string.
  * Returns null if tampered, malformed, or decryption fails.
  */
-export function decryptToken(encryptedValue: string | null | undefined): string | null {
+export function decryptToken(
+  encryptedValue: string | null | undefined,
+): string | null {
   if (!encryptedValue || typeof encryptedValue !== "string") {
     return null;
   }
@@ -266,7 +276,10 @@ export function parseCookie(req: Request, name: string): string | null {
 /**
  * Reads an HttpOnly cookie and decrypts it via AES-256-GCM if encrypted.
  */
-export function parseEncryptedCookie(req: Request, name: string): string | null {
+export function parseEncryptedCookie(
+  req: Request,
+  name: string,
+): string | null {
   const rawCookie = parseCookie(req, name);
   if (!rawCookie) {
     return null;
@@ -284,7 +297,7 @@ export function parseEncryptedCookie(req: Request, name: string): string | null 
 export function setAuthCookie(
   res: Response,
   token: string,
-  maxAgeSeconds: number = 7 * 24 * 3600 // 7 days default
+  maxAgeSeconds: number = 7 * 24 * 3600, // 7 days default
 ) {
   const isProduction = process.env.NODE_ENV === "production";
   const encryptedToken = encryptToken(token);
@@ -316,7 +329,7 @@ export function clearAuthCookie(res: Response) {
 export function setAdminCookie(
   res: Response,
   token: string,
-  maxAgeSeconds: number = 24 * 3600 // 24 hours
+  maxAgeSeconds: number = 24 * 3600, // 24 hours
 ) {
   const isProduction = process.env.NODE_ENV === "production";
   const encryptedToken = encryptToken(token);
@@ -385,7 +398,11 @@ export const extractBearerToken = extractAuthToken;
 /**
  * Express middleware to protect Teacher endpoints.
  */
-export function requireTeacherAuth(req: Request, res: Response, next: NextFunction) {
+export function requireTeacherAuth(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
   const token = extractBearerToken(req);
 
   if (!token) {
@@ -419,7 +436,11 @@ export function requireTeacherAuth(req: Request, res: Response, next: NextFuncti
 /**
  * Express middleware to protect Student endpoints.
  */
-export function requireStudentAuth(req: Request, res: Response, next: NextFunction) {
+export function requireStudentAuth(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
   const token = extractBearerToken(req);
 
   if (!token) {
@@ -440,9 +461,15 @@ export function requireStudentAuth(req: Request, res: Response, next: NextFuncti
   const targetUserId =
     req.params.userId ||
     (typeof req.query.userId === "string" ? req.query.userId.trim() : null) ||
-    (req.body && typeof req.body.userId === "string" ? req.body.userId.trim() : null) ||
-    (req.body && typeof req.body.studentId === "string" ? req.body.studentId.trim() : null) ||
-    (typeof req.headers["x-user-id"] === "string" ? (req.headers["x-user-id"] as string).trim() : null);
+    (req.body && typeof req.body.userId === "string"
+      ? req.body.userId.trim()
+      : null) ||
+    (req.body && typeof req.body.studentId === "string"
+      ? req.body.studentId.trim()
+      : null) ||
+    (typeof req.headers["x-user-id"] === "string"
+      ? (req.headers["x-user-id"] as string).trim()
+      : null);
 
   if (targetUserId && decoded.userId !== targetUserId) {
     return res.status(403).json({
@@ -462,7 +489,11 @@ export function requireStudentAuth(req: Request, res: Response, next: NextFuncti
 /**
  * Express middleware to protect Admin endpoints via JWT Token OR Session.
  */
-export function requireAdminAuth(req: Request, res: Response, next: NextFunction) {
+export function requireAdminAuth(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
   // 1. Check Encrypted HttpOnly Admin Cookie first
   const adminCookie = parseEncryptedCookie(req, ADMIN_COOKIE_NAME);
   if (adminCookie) {
@@ -491,4 +522,60 @@ export function requireAdminAuth(req: Request, res: Response, next: NextFunction
   return res.status(401).json({
     error: "Admin authentication required. Please login as admin.",
   });
+}
+
+export interface SchoolTokenPayload {
+  role: "school";
+  id: string;
+  email: string;
+  username: string;
+  schoolName: string;
+  tablePrefix: string;
+  iat: number;
+  exp: number;
+}
+
+// Add SchoolTokenPayload to AuthTokenPayload union:
+// export type AuthTokenPayload = TeacherTokenPayload | StudentTokenPayload | AdminTokenPayload | SchoolTokenPayload;
+
+export function generateSchoolToken(school: {
+  id: string | number;
+  email: string;
+  username: string;
+  schoolName: string;
+  tablePrefix: string;
+}): string {
+  return signToken({
+    role: "school",
+    id: String(school.id),
+    email: school.email,
+    username: school.username,
+    schoolName: school.schoolName,
+    tablePrefix: school.tablePrefix,
+  });
+}
+
+export function requireSchoolAuth(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  const token = extractBearerToken(req);
+
+  if (!token) {
+    return res.status(401).json({
+      error: "School authentication token required. Please login again.",
+    });
+  }
+
+  const decoded = verifyToken<SchoolTokenPayload>(token);
+
+  if (!decoded || decoded.role !== "school" || !decoded.tablePrefix) {
+    return res.status(401).json({
+      error: "Invalid or expired school token. Please login again.",
+    });
+  }
+
+  (req as any).school = decoded;
+  next();
 }

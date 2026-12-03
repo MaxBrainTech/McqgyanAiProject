@@ -8,6 +8,7 @@ import {
   clearAuthSession,
   getStoredAuthRole,
   getStoredTeacherId,
+  getStoredSchoolId,
   authFetch,
   ensureStudentToken,
   type AuthRole,
@@ -16,6 +17,7 @@ import {
 function getSessionRole(): AuthRole | null {
   const storedRole = getStoredAuthRole();
   if (storedRole) return storedRole;
+  if (getStoredSchoolId()) return "school";
   return getStoredTeacherId() ? "teacher" : null;
 }
 
@@ -102,11 +104,7 @@ export function TeacherRouteGuard({ children }: { children: React.ReactNode }) {
 
   if (status === "approval") {
     return (
-      <Navigate
-        to="/teacher-approval-pending"
-        replace
-        state={{ teacher }}
-      />
+      <Navigate to="/teacher-approval-pending" replace state={{ teacher }} />
     );
   }
 
@@ -122,6 +120,9 @@ export function StudentProfileRouteGuard({
 
   if (role === "teacher") {
     return <Navigate to="/teacher-dashboard" replace />;
+  }
+  if (role === "school") {
+    return <Navigate to="/school-dashboard" replace />;
   }
 
   return <>{children}</>;
@@ -171,6 +172,9 @@ export function StudentRouteGuard({ children }: { children: React.ReactNode }) {
   if (role === "teacher") {
     return <Navigate to="/teacher-dashboard" replace />;
   }
+  if (role === "school") {
+    return <Navigate to="/school-dashboard" replace />;
+  }
 
   if (status === "checking") {
     return (
@@ -181,13 +185,62 @@ export function StudentRouteGuard({ children }: { children: React.ReactNode }) {
   }
 
   if (status === "auth") {
+    return <Navigate to="/student-login" state={{ from: location }} replace />;
+  }
+
+  return <>{children}</>;
+}
+
+export function SchoolRouteGuard({ children }: { children: React.ReactNode }) {
+  const role = getSessionRole();
+  const location = useLocation();
+  const [status, setStatus] = useState<"checking" | "allowed" | "auth">(
+    "checking",
+  );
+
+  useEffect(() => {
+    const schoolId = getStoredSchoolId();
+
+    if (role !== "school" || !schoolId) {
+      setStatus("auth");
+      return;
+    }
+
+    let cancelled = false;
+    setStatus("checking");
+
+    (async () => {
+      try {
+        const res = await authFetch("/api/school/profile");
+        if (!res.ok) {
+          throw new Error("School authentication invalid");
+        }
+        if (!cancelled) {
+          setStatus("allowed");
+        }
+      } catch {
+        if (!cancelled) {
+          clearAuthSession();
+          setStatus("auth");
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [location.pathname, role]);
+
+  if (status === "checking") {
     return (
-      <Navigate
-        to="/student-login"
-        state={{ from: location }}
-        replace
-      />
+      <div className="flex min-h-[60vh] items-center justify-center px-4 text-center text-sm text-muted-foreground">
+        Loading school workspace...
+      </div>
     );
+  }
+
+  if (status === "auth" || role !== "school") {
+    return <Navigate to="/school-login" replace />;
   }
 
   return <>{children}</>;

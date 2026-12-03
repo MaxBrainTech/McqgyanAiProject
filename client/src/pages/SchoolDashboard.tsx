@@ -1,0 +1,1955 @@
+import { useState, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import {
+  Building2,
+  Users,
+  GraduationCap,
+  Sparkles,
+  Settings,
+  LogOut,
+  Plus,
+  Search,
+  BookOpen,
+  Clock3,
+  Eye,
+  Download,
+  Copy,
+  Check,
+  MessageCircle,
+  Loader2,
+  ChevronDown,
+  ChevronUp,
+  Save,
+  UserPlus,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
+import { authFetch, clearAuthSession } from "@/lib/authSession";
+import { queryClient } from "@/lib/queryClient";
+import { generateQuizPdf } from "@/lib/pdfGenerator";
+import { getLocalizedText, getSubjectLabel } from "@/lib/quizText";
+import { getClientAppUrl } from "@/lib/appUrl";
+import {
+  findCurriculumSubject,
+  getChapterTopics,
+  getSubjectTextbook,
+  type CurriculumSelection,
+} from "@shared/curriculum";
+
+const SUBJECTS = [
+  { value: "Mathematics", label: "Mathematics" },
+  { value: "Science", label: "Science" },
+  { value: "Social_Studies", label: "Social Science" },
+  { value: "English", label: "English" },
+  { value: "Hindi", label: "Hindi" },
+  { value: "Spanish", label: "Spanish" },
+];
+
+const testSchema = z.object({
+  title: z.string().min(3, "Title must be at least 3 characters"),
+  subject: z.string().min(1, "Subject is required"),
+  language: z.enum(["english", "hindi"]),
+  classLevel: z.number().min(6).max(10),
+  difficulty: z.enum(["easy", "medium", "hard", "custom"]),
+  durationMinutes: z.coerce
+    .number()
+    .refine((v) => [10, 15, 30, 60, 90].includes(v), {
+      message: "Select a valid duration",
+    }),
+  topic1: z.string().optional(),
+  topic2: z.string().optional(),
+  numQuestions: z.number().min(5).max(50),
+  testType: z.enum(["mcq", "open-ended", "mixed"]),
+  gptModel: z.enum(["gpt-4o", "gpt-4o-mini", "gpt-6.1-sol"]),
+  instructions: z.string().optional(),
+});
+
+type TestForm = z.infer<typeof testSchema>;
+
+export default function SchoolDashboard() {
+  const { t, i18n } = useTranslation();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+
+  const [activeTab, setActiveTab] = useState<
+    "tests" | "teachers" | "students" | "settings"
+  >("tests");
+
+  // --- SCHOOL PROFILE ---
+  const { data: profile, isLoading: isProfileLoading } = useQuery<any>({
+    queryKey: ["/api/school/profile"],
+    queryFn: async () => {
+      const res = await authFetch("/api/school/profile");
+      if (!res.ok) throw new Error("Failed to load school profile");
+      return res.json();
+    },
+  });
+
+  const [profileForm, setProfileForm] = useState({
+    schoolName: "",
+    board: "CBSE",
+    phone: "",
+    address: "",
+    city: "",
+    state: "",
+    country: "India",
+    principalName: "",
+    defaultLanguage: "english",
+  });
+
+  useEffect(() => {
+    if (profile) {
+      setProfileForm({
+        schoolName: profile.school_name || "",
+        board: profile.board || "CBSE",
+        phone: profile.phone || "",
+        address: profile.address || "",
+        city: profile.city || "",
+        state: profile.state || "",
+        country: profile.country || "India",
+        principalName: profile.principal_name || "",
+        defaultLanguage: profile.default_language || "english",
+      });
+    }
+  }, [profile]);
+
+  const updateProfileMutation = useMutation({
+    mutationFn: async () => {
+      const res = await authFetch("/api/school/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(profileForm),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Failed to save profile");
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/school/profile"] });
+      toast({
+        title: "School Profile Saved",
+        description: "School settings have been updated.",
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        variant: "destructive",
+        title: "Update Failed",
+        description: err?.message || "Could not update profile",
+      });
+    },
+  });
+
+  // --- TEACHERS (LIST & ADD ONLY — NO DELETE) ---
+  const { data: teachers = [], isLoading: isTeachersLoading } = useQuery<any[]>(
+    {
+      queryKey: ["/api/school/teachers"],
+      queryFn: async () => {
+        const res = await authFetch("/api/school/teachers");
+        if (!res.ok) throw new Error("Failed to fetch teachers");
+        return res.json();
+      },
+    },
+  );
+
+  const [teacherSearch, setTeacherSearch] = useState("");
+  const [newTeacher, setNewTeacher] = useState({
+    fullName: "",
+    email: "",
+    username: "",
+    subject: "",
+    classRange: "6-10",
+    phone: "",
+  });
+
+  const addTeacherMutation = useMutation({
+    mutationFn: async () => {
+      const res = await authFetch("/api/school/teachers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newTeacher),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Failed to add teacher");
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/school/teachers"] });
+      setNewTeacher({
+        fullName: "",
+        email: "",
+        username: "",
+        subject: "",
+        classRange: "6-10",
+        phone: "",
+      });
+      toast({
+        title: "Teacher Added",
+        description: "Teacher has been added to your school roster.",
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        variant: "destructive",
+        title: "Could Not Add Teacher",
+        description: err?.message || "Error adding teacher",
+      });
+    },
+  });
+
+  // --- STUDENTS (LIST & ADD ONLY — NO DELETE) ---
+  const { data: students = [], isLoading: isStudentsLoading } = useQuery<any[]>(
+    {
+      queryKey: ["/api/school/students"],
+      queryFn: async () => {
+        const res = await authFetch("/api/school/students");
+        if (!res.ok) throw new Error("Failed to fetch students");
+        return res.json();
+      },
+    },
+  );
+
+  const [studentSearch, setStudentSearch] = useState("");
+  const [newStudent, setNewStudent] = useState({
+    fullName: "",
+    email: "",
+    rollNumber: "",
+    classLevel: "9",
+    section: "A",
+    medium: "english",
+  });
+
+  const addStudentMutation = useMutation({
+    mutationFn: async () => {
+      const res = await authFetch("/api/school/students", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...newStudent,
+          classLevel: Number(newStudent.classLevel) || 9,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Failed to add student");
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/school/students"] });
+      setNewStudent({
+        fullName: "",
+        email: "",
+        rollNumber: "",
+        classLevel: "9",
+        section: "A",
+        medium: "english",
+      });
+      toast({
+        title: "Student Added",
+        description: "Student has been added to your school roster.",
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        variant: "destructive",
+        title: "Could Not Add Student",
+        description: err?.message || "Error adding student",
+      });
+    },
+  });
+
+  // --- TESTS (MIRRORS TEACHER DASHBOARD) ---
+  const [showTestForm, setShowTestForm] = useState(false);
+  const [selectedTestId, setSelectedTestId] = useState<string | null>(null);
+  const [showQuestionsDialog, setShowQuestionsDialog] = useState(false);
+  const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
+  const [testSearch, setTestSearch] = useState("");
+
+  const { data: tests = [], isLoading: isTestsLoading } = useQuery<any[]>({
+    queryKey: ["/api/school/tests"],
+    queryFn: async () => {
+      const res = await authFetch("/api/school/tests");
+      if (!res.ok) throw new Error("Failed to fetch school tests");
+      return res.json();
+    },
+  });
+
+  const { data: testDetails } = useQuery<any>({
+    queryKey: [`/api/school/tests/${selectedTestId}`],
+    enabled: Boolean(selectedTestId),
+    queryFn: async () => {
+      const res = await authFetch(`/api/school/tests/${selectedTestId}`);
+      if (!res.ok) throw new Error("Failed to fetch test details");
+      return res.json();
+    },
+  });
+
+  const preferredLanguage =
+    profile?.default_language === "hindi" ||
+    (i18n.language && i18n.language.toLowerCase().startsWith("hi"))
+      ? "hindi"
+      : "english";
+
+  const form = useForm<TestForm>({
+    resolver: zodResolver(testSchema),
+    defaultValues: {
+      title: "",
+      subject: "",
+      language: preferredLanguage,
+      classLevel: 9,
+      difficulty: "medium",
+      durationMinutes: 30,
+      topic1: "",
+      topic2: "",
+      numQuestions: 10,
+      testType: "mcq",
+      gptModel: "gpt-4o",
+      instructions: "",
+    },
+  });
+
+  const formPreview = useWatch({ control: form.control });
+  const [selectedTopicsByChapter, setSelectedTopicsByChapter] = useState<
+    Record<number, string[]>
+  >({});
+  const [expandedChapters, setExpandedChapters] = useState<number[]>([]);
+  const [chapterSearch, setChapterSearch] = useState("");
+  const [customEasyPct, setCustomEasyPct] = useState<number>(30);
+  const [customMediumPct, setCustomMediumPct] = useState<number>(40);
+  const [customHardPct, setCustomHardPct] = useState<number>(30);
+
+  const previewClassLevel = formPreview?.classLevel ?? 9;
+  const curriculumSubject = useMemo(
+    () => findCurriculumSubject(previewClassLevel, formPreview?.subject),
+    [previewClassLevel, formPreview?.subject],
+  );
+
+  const selectedCurriculumTopics = useMemo(() => {
+    if (!curriculumSubject) return [];
+    return curriculumSubject.chapters.flatMap(
+      (ch) => selectedTopicsByChapter[ch.chapter_no] ?? [],
+    );
+  }, [curriculumSubject, selectedTopicsByChapter]);
+
+  useEffect(() => {
+    setSelectedTopicsByChapter({});
+    setExpandedChapters([]);
+    setChapterSearch("");
+  }, [previewClassLevel, formPreview?.subject]);
+
+  const generateTestMutation = useMutation({
+    mutationFn: async (data: TestForm) => {
+      if (data.difficulty === "custom") {
+        const totalPct = Math.round(
+          Number(customEasyPct) +
+            Number(customMediumPct) +
+            Number(customHardPct),
+        );
+        if (totalPct !== 100) {
+          throw new Error(
+            `Custom difficulty percentages must total 100% (currently ${totalPct}%).`,
+          );
+        }
+      }
+
+      if (!curriculumSubject) {
+        throw new Error("Please select a valid Class (6–10) and Subject.");
+      }
+
+      const selectedCoverage = curriculumSubject.chapters.flatMap((chapter) => {
+        const selectedTopics =
+          selectedTopicsByChapter[chapter.chapter_no] ?? [];
+        return selectedTopics.length ? [{ chapter, selectedTopics }] : [];
+      });
+
+      if (selectedCoverage.length === 0) {
+        throw new Error("Please select at least one chapter or subtopic.");
+      }
+
+      const curriculumSelection: CurriculumSelection = {
+        board: "CBSE",
+        classLevel: data.classLevel,
+        subject: curriculumSubject.subject,
+        selectedChapters: selectedCoverage.map(
+          ({ chapter, selectedTopics }) => ({
+            chapterNumber: chapter.chapter_no,
+            chapterTitle: chapter.title,
+            chapterTopics: getChapterTopics(chapter),
+            selectedTopics,
+          }),
+        ),
+      };
+
+      const optionalTopics = [data.topic1, data.topic2]
+        .map((tp) => tp?.trim() || "")
+        .filter(Boolean);
+
+      const topics = [
+        ...selectedCoverage.flatMap(({ selectedTopics }) => selectedTopics),
+        ...optionalTopics,
+      ].join(", ");
+
+      const payload = {
+        title: data.title,
+        subject: data.subject,
+        language: data.language,
+        classLevel: data.classLevel,
+        difficulty: data.difficulty,
+        ...(data.difficulty === "custom"
+          ? {
+              customDifficultyPercentages: {
+                easy: Number(customEasyPct),
+                medium: Number(customMediumPct),
+                hard: Number(customHardPct),
+              },
+            }
+          : {}),
+        durationMinutes: data.durationMinutes,
+        syllabus: topics,
+        optionalTopics,
+        curriculumSelection,
+        numQuestions: data.numQuestions,
+        testType: data.testType,
+        gptModel: data.gptModel,
+        instructions: data.instructions,
+      };
+
+      const res = await authFetch("/api/school/generate-test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result = await res.json();
+      if (!res.ok) {
+        throw new Error(result?.error || "Failed to generate school test");
+      }
+      return result;
+    },
+    onSuccess: (result: any) => {
+      toast({
+        title: "School Test Generated!",
+        description: `Created ${result.questionsGenerated} questions. Share code: ${result.test.shareCode}`,
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/school/tests"] });
+      form.reset();
+      setSelectedTopicsByChapter({});
+      setShowTestForm(false);
+      setSelectedTestId(result.test.id);
+      setShowQuestionsDialog(true);
+    },
+    onError: (err: any) => {
+      toast({
+        variant: "destructive",
+        title: "Generation Failed",
+        description: err?.message || "Could not generate test",
+      });
+    },
+  });
+
+  async function downloadQuestionPaper(testId: string) {
+    try {
+      const res = await authFetch(`/api/school/tests/${testId}`);
+      if (!res.ok) throw new Error("Failed to fetch test data");
+      const data = await res.json();
+      const lang = (
+        data.test.language ||
+        preferredLanguage ||
+        "english"
+      ).toLowerCase();
+
+      await generateQuizPdf({
+        title: data.test.title || "Question Paper",
+        subject: getSubjectLabel(data.test.subject, t),
+        classLevel: data.test.classLevel || "—",
+        difficulty: String(
+          t(`difficulty.${data.test.difficulty}`, data.test.difficulty),
+        ),
+        language: lang,
+        shareCode: data.test.shareCode || "NA",
+        fileName: `${(data.test.title || "school-test").replace(/[\\/:*?"<>|]+/g, "-")}.pdf`,
+        labels: {
+          appName: profile?.school_name || "MCQGyaan AI",
+          questionPaper: t("question_paper_title"),
+          answerSheet: t("download_answer_sheet"),
+          subject: t("result_subject"),
+          class: t("class"),
+          difficulty: t("difficulty_label"),
+          totalQuestions: t("total_questions"),
+          shareCode: t("share_code"),
+          questions: t("questions"),
+          question: t("question"),
+          options: t("teacherDashboard.options"),
+          correctAnswer: t("correct_answer"),
+          explanation: t("explanation"),
+          yourAnswer: t("your_answer"),
+          notAnswered: t("not_answered"),
+          page: t("page"),
+          of: t("of"),
+          generatedBy: t("generated_by"),
+          company: profile?.school_name || "MCQGyaan AI",
+          website: getClientAppUrl(),
+          correct: t("correct"),
+          incorrect: t("incorrect"),
+          score: t("score"),
+          percentage: t("percentage"),
+        },
+        questions: (data.questions || []).map((q: any) => ({
+          question: q.question,
+          options: Array.isArray(q.options) ? q.options : [],
+          correctAnswer: getLocalizedText(
+            q.correctAnswer || q.correctOption,
+            lang,
+          ),
+          explanation: q.explanation,
+        })),
+      });
+    } catch (err: any) {
+      toast({
+        variant: "destructive",
+        title: "PDF Error",
+        description: err?.message || "Failed to generate PDF",
+      });
+    }
+  }
+
+  function handleLogout() {
+    clearAuthSession();
+    navigate("/school-login", { replace: true });
+  }
+
+  const filteredTeachers = teachers.filter(
+    (tch) =>
+      (tch.full_name || "")
+        .toLowerCase()
+        .includes(teacherSearch.toLowerCase()) ||
+      (tch.email || "").toLowerCase().includes(teacherSearch.toLowerCase()) ||
+      (tch.subject || "").toLowerCase().includes(teacherSearch.toLowerCase()),
+  );
+
+  const filteredStudents = students.filter(
+    (stu) =>
+      (stu.full_name || "")
+        .toLowerCase()
+        .includes(studentSearch.toLowerCase()) ||
+      (stu.roll_number || "")
+        .toLowerCase()
+        .includes(studentSearch.toLowerCase()) ||
+      String(stu.class_level || "").includes(studentSearch),
+  );
+
+  const filteredTests = tests.filter(
+    (tst) =>
+      (tst.title || "").toLowerCase().includes(testSearch.toLowerCase()) ||
+      (tst.subject || "").toLowerCase().includes(testSearch.toLowerCase()) ||
+      (tst.shareCode || "").toLowerCase().includes(testSearch.toLowerCase()),
+  );
+
+  if (isProfileLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50/70 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-30 backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200 dark:border-slate-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md">
+              <Building2 className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-extrabold text-base sm:text-lg tracking-tight">
+                  {profile?.school_name || "School Admin Panel"}
+                </span>
+                <Badge className="bg-blue-50 text-blue-700 border-blue-200 text-[10px] uppercase">
+                  {profile?.board || "CBSE"}
+                </Badge>
+              </div>
+              <p className="text-[11px] text-slate-500 hidden sm:block">
+                Isolated School Workspace • {profile?.email}
+              </p>
+            </div>
+          </div>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleLogout}
+            className="text-slate-600 hover:text-red-600 hover:bg-red-50 rounded-xl"
+          >
+            <LogOut className="h-4 w-4 sm:mr-2" />
+            <span className="hidden sm:inline">Logout</span>
+          </Button>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        {/* Summary Stats */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Card className="rounded-2xl border-slate-200 dark:border-slate-800">
+            <CardContent className="p-5 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-bold uppercase text-slate-400">
+                  School Tests
+                </p>
+                <p className="text-3xl font-black mt-1">{tests.length}</p>
+              </div>
+              <div className="p-3 rounded-2xl bg-blue-50 text-blue-600">
+                <Sparkles className="h-5 w-5" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-2xl border-slate-200 dark:border-slate-800">
+            <CardContent className="p-5 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-bold uppercase text-slate-400">
+                  Teachers
+                </p>
+                <p className="text-3xl font-black mt-1">{teachers.length}</p>
+              </div>
+              <div className="p-3 rounded-2xl bg-indigo-50 text-indigo-600">
+                <GraduationCap className="h-5 w-5" />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-2xl border-slate-200 dark:border-slate-800">
+            <CardContent className="p-5 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-bold uppercase text-slate-400">
+                  Students
+                </p>
+                <p className="text-3xl font-black mt-1">{students.length}</p>
+              </div>
+              <div className="p-3 rounded-2xl bg-emerald-50 text-emerald-600">
+                <Users className="h-5 w-5" />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Navigation Tabs */}
+        <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <Button
+            variant={activeTab === "tests" ? "default" : "ghost"}
+            size="sm"
+            onClick={() => setActiveTab("tests")}
+            className="rounded-xl font-bold text-xs"
+          >
+            <BookOpen className="h-4 w-4 mr-1.5" />
+            Test Generation ({tests.length})
+          </Button>
+          <Button
+            variant={activeTab === "teachers" ? "default" : "ghost"}
+            size="sm"
+            onClick={() => setActiveTab("teachers")}
+            className="rounded-xl font-bold text-xs"
+          >
+            <GraduationCap className="h-4 w-4 mr-1.5" />
+            Teachers ({teachers.length})
+          </Button>
+          <Button
+            variant={activeTab === "students" ? "default" : "ghost"}
+            size="sm"
+            onClick={() => setActiveTab("students")}
+            className="rounded-xl font-bold text-xs"
+          >
+            <Users className="h-4 w-4 mr-1.5" />
+            Students ({students.length})
+          </Button>
+          <Button
+            variant={activeTab === "settings" ? "default" : "ghost"}
+            size="sm"
+            onClick={() => setActiveTab("settings")}
+            className="rounded-xl font-bold text-xs"
+          >
+            <Settings className="h-4 w-4 mr-1.5" />
+            School Profile & Settings
+          </Button>
+        </div>
+
+        {/* --- TAB 1: TEST GENERATION --- */}
+        {activeTab === "tests" && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-extrabold">School Custom Tests</h2>
+                <p className="text-xs text-slate-500">
+                  Generate CBSE curriculum assessments saved exclusively to your
+                  school's database tables.
+                </p>
+              </div>
+              {!showTestForm && (
+                <Button
+                  onClick={() => setShowTestForm(true)}
+                  className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-bold"
+                >
+                  <Plus className="h-4 w-4 mr-1.5" />
+                  Create School Test
+                </Button>
+              )}
+            </div>
+
+            {showTestForm && (
+              <Card className="rounded-3xl border-blue-100 dark:border-slate-800 shadow-lg">
+                <CardHeader className="border-b border-slate-100 dark:border-slate-800">
+                  <CardTitle className="text-lg font-extrabold">
+                    Create Custom School Test
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    Select Class (6–10), Subject, Difficulty mix, and CBSE
+                    chapters/subtopics.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="p-6">
+                  <Form {...form}>
+                    <form
+                      onSubmit={form.handleSubmit((data) =>
+                        generateTestMutation.mutate(data),
+                      )}
+                      className="space-y-5"
+                    >
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <FormField
+                          control={form.control}
+                          name="title"
+                          render={({ field }) => (
+                            <FormItem className="lg:col-span-2">
+                              <FormLabel className="text-xs font-bold">
+                                Test Title
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  placeholder="e.g., Mid-Term Mathematics Assessment"
+                                  className="rounded-xl"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="subject"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs font-bold">
+                                Subject
+                              </FormLabel>
+                              <Select
+                                onValueChange={field.onChange}
+                                value={field.value}
+                              >
+                                <FormControl>
+                                  <SelectTrigger className="rounded-xl">
+                                    <SelectValue placeholder="Select Subject" />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {SUBJECTS.map((s) => (
+                                    <SelectItem key={s.value} value={s.value}>
+                                      {s.label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="classLevel"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs font-bold">
+                                Class Standard
+                              </FormLabel>
+                              <Select
+                                onValueChange={(v) =>
+                                  field.onChange(parseInt(v, 10))
+                                }
+                                value={field.value.toString()}
+                              >
+                                <FormControl>
+                                  <SelectTrigger className="rounded-xl">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {[6, 7, 8, 9, 10].map((cls) => (
+                                    <SelectItem
+                                      key={cls}
+                                      value={cls.toString()}
+                                    >
+                                      Class {cls}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="difficulty"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs font-bold">
+                                Difficulty
+                              </FormLabel>
+                              <Select
+                                onValueChange={field.onChange}
+                                value={field.value}
+                              >
+                                <FormControl>
+                                  <SelectTrigger className="rounded-xl">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="easy">
+                                    Easy (80% E / 10% M / 10% H)
+                                  </SelectItem>
+                                  <SelectItem value="medium">
+                                    Medium (35% E / 50% M / 15% H)
+                                  </SelectItem>
+                                  <SelectItem value="hard">
+                                    Hard (35% E / 15% M / 50% H)
+                                  </SelectItem>
+                                  <SelectItem value="custom">
+                                    Custom (Set % Mix)
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="durationMinutes"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs font-bold">
+                                Duration
+                              </FormLabel>
+                              <Select
+                                onValueChange={(v) =>
+                                  field.onChange(parseInt(v, 10))
+                                }
+                                value={field.value.toString()}
+                              >
+                                <FormControl>
+                                  <SelectTrigger className="rounded-xl">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {[10, 15, 30, 60, 90].map((m) => (
+                                    <SelectItem key={m} value={m.toString()}>
+                                      {m} mins
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="numQuestions"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs font-bold">
+                                Questions (5–50)
+                              </FormLabel>
+                              <FormControl>
+                                <Input
+                                  type="number"
+                                  min={5}
+                                  max={50}
+                                  className="rounded-xl"
+                                  {...field}
+                                  onChange={(e) =>
+                                    field.onChange(
+                                      parseInt(e.target.value, 10) || 10,
+                                    )
+                                  }
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="language"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs font-bold">
+                                Language
+                              </FormLabel>
+                              <Select
+                                onValueChange={field.onChange}
+                                value={field.value}
+                              >
+                                <FormControl>
+                                  <SelectTrigger className="rounded-xl">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value="english">
+                                    English
+                                  </SelectItem>
+                                  <SelectItem value="hindi">Hindi</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      {formPreview?.difficulty === "custom" && (
+                        <div className="p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 space-y-3">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold uppercase text-indigo-900 dark:text-indigo-200">
+                              Custom Difficulty Percentage Mix
+                            </span>
+                            <Badge
+                              variant={
+                                Math.round(
+                                  customEasyPct +
+                                    customMediumPct +
+                                    customHardPct,
+                                ) === 100
+                                  ? "default"
+                                  : "destructive"
+                              }
+                            >
+                              Total:{" "}
+                              {Math.round(
+                                customEasyPct + customMediumPct + customHardPct,
+                              )}
+                              %
+                            </Badge>
+                          </div>
+                          <div className="grid grid-cols-3 gap-3">
+                            {[
+                              {
+                                label: "Easy (%)",
+                                val: customEasyPct,
+                                set: setCustomEasyPct,
+                              },
+                              {
+                                label: "Medium (%)",
+                                val: customMediumPct,
+                                set: setCustomMediumPct,
+                              },
+                              {
+                                label: "Hard (%)",
+                                val: customHardPct,
+                                set: setCustomHardPct,
+                              },
+                            ].map((item) => (
+                              <div key={item.label}>
+                                <label className="text-xs font-semibold block mb-1">
+                                  {item.label}
+                                </label>
+                                <Select
+                                  value={item.val.toString()}
+                                  onValueChange={(v) => item.set(Number(v))}
+                                >
+                                  <SelectTrigger className="rounded-xl bg-white dark:bg-slate-900">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {[
+                                      0, 10, 20, 30, 40, 50, 60, 70, 80, 90,
+                                      100,
+                                    ].map((pct) => (
+                                      <SelectItem
+                                        key={pct}
+                                        value={pct.toString()}
+                                      >
+                                        {pct}%
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Chapters & Subtopics */}
+                      <div className="space-y-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="text-sm font-bold">
+                              CBSE Chapters & Subtopics (
+                              {selectedCurriculumTopics.length} selected)
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {curriculumSubject
+                                ? `NCERT Textbook: ${getSubjectTextbook(curriculumSubject)}`
+                                : "Select Class (6–10) and Subject above."}
+                            </p>
+                          </div>
+                          {curriculumSubject && (
+                            <Input
+                              value={chapterSearch}
+                              onChange={(e) => setChapterSearch(e.target.value)}
+                              placeholder="Search chapters..."
+                              className="w-full sm:w-56 h-8 text-xs rounded-xl bg-white dark:bg-slate-900"
+                            />
+                          )}
+                        </div>
+
+                        {curriculumSubject && (
+                          <div className="max-h-72 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-2.5 pr-1">
+                            {curriculumSubject.chapters
+                              .filter((ch) => {
+                                const q = chapterSearch.trim().toLowerCase();
+                                if (!q) return true;
+                                return (
+                                  ch.title.toLowerCase().includes(q) ||
+                                  getChapterTopics(ch).some((tp) =>
+                                    tp.toLowerCase().includes(q),
+                                  )
+                                );
+                              })
+                              .map((chapter) => {
+                                const chTopics = getChapterTopics(chapter);
+                                const selectedList =
+                                  selectedTopicsByChapter[chapter.chapter_no] ??
+                                  [];
+                                const allSelected =
+                                  chTopics.length > 0 &&
+                                  selectedList.length === chTopics.length;
+                                const isExpanded = expandedChapters.includes(
+                                  chapter.chapter_no,
+                                );
+
+                                return (
+                                  <div
+                                    key={chapter.chapter_no}
+                                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3"
+                                  >
+                                    <div className="flex items-start justify-between gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setExpandedChapters((prev) =>
+                                            prev.includes(chapter.chapter_no)
+                                              ? prev.filter(
+                                                  (id) =>
+                                                    id !== chapter.chapter_no,
+                                                )
+                                              : [...prev, chapter.chapter_no],
+                                          )
+                                        }
+                                        className="flex items-start gap-2 text-left flex-1"
+                                      >
+                                        {isExpanded ? (
+                                          <ChevronUp className="h-4 w-4 mt-0.5 shrink-0" />
+                                        ) : (
+                                          <ChevronDown className="h-4 w-4 mt-0.5 shrink-0" />
+                                        )}
+                                        <div>
+                                          <span className="text-[10px] font-bold uppercase text-slate-400">
+                                            Ch {chapter.chapter_no}
+                                          </span>
+                                          <p className="text-xs font-bold">
+                                            {chapter.title}
+                                          </p>
+                                        </div>
+                                      </button>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        variant={
+                                          allSelected ? "default" : "outline"
+                                        }
+                                        className="h-7 text-[11px] px-2 rounded-lg"
+                                        onClick={() =>
+                                          setSelectedTopicsByChapter(
+                                            (prev) => ({
+                                              ...prev,
+                                              [chapter.chapter_no]: allSelected
+                                                ? []
+                                                : [...chTopics],
+                                            }),
+                                          )
+                                        }
+                                      >
+                                        {allSelected ? "Clear" : "Select All"}
+                                      </Button>
+                                    </div>
+
+                                    {isExpanded && (
+                                      <div className="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1">
+                                        {chTopics.map((topicName) => {
+                                          const checked =
+                                            selectedList.includes(topicName);
+                                          return (
+                                            <label
+                                              key={topicName}
+                                              className="flex items-start gap-2 text-xs py-1 cursor-pointer"
+                                            >
+                                              <Checkbox
+                                                checked={checked}
+                                                onCheckedChange={() =>
+                                                  setSelectedTopicsByChapter(
+                                                    (prev) => {
+                                                      const curr =
+                                                        prev[
+                                                          chapter.chapter_no
+                                                        ] ?? [];
+                                                      const next =
+                                                        curr.includes(topicName)
+                                                          ? curr.filter(
+                                                              (x) =>
+                                                                x !== topicName,
+                                                            )
+                                                          : [
+                                                              ...curr,
+                                                              topicName,
+                                                            ];
+                                                      return {
+                                                        ...prev,
+                                                        [chapter.chapter_no]:
+                                                          next,
+                                                      };
+                                                    },
+                                                  )
+                                                }
+                                              />
+                                              <span>{topicName}</span>
+                                            </label>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                          </div>
+                        )}
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                          <FormField
+                            control={form.control}
+                            name="topic1"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormControl>
+                                  <Input
+                                    placeholder="Optional Focus Topic 1"
+                                    className="rounded-xl bg-white dark:bg-slate-900"
+                                    {...field}
+                                  />
+                                </FormControl>
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={form.control}
+                            name="topic2"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormControl>
+                                  <Input
+                                    placeholder="Optional Focus Topic 2"
+                                    className="rounded-xl bg-white dark:bg-slate-900"
+                                    {...field}
+                                  />
+                                </FormControl>
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                      </div>
+
+                      <FormField
+                        control={form.control}
+                        name="instructions"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold">
+                              Instructions (Optional)
+                            </FormLabel>
+                            <FormControl>
+                              <Textarea
+                                placeholder="Any special instructions for question generation..."
+                                className="rounded-xl"
+                                {...field}
+                              />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+
+                      <div className="flex items-center gap-3">
+                        <Button
+                          type="submit"
+                          disabled={generateTestMutation.isPending}
+                          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold"
+                        >
+                          {generateTestMutation.isPending ? (
+                            <>
+                              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                              Generating Test...
+                            </>
+                          ) : (
+                            <>
+                              <Sparkles className="h-4 w-4 mr-2" />
+                              Generate Test
+                            </>
+                          )}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setShowTestForm(false)}
+                          className="rounded-xl"
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    </form>
+                  </Form>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Generated Tests List */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="relative w-full sm:w-72">
+                <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Input
+                  value={testSearch}
+                  onChange={(e) => setTestSearch(e.target.value)}
+                  placeholder="Search tests or share code..."
+                  className="pl-9 rounded-xl h-9 text-xs bg-white dark:bg-slate-900"
+                />
+              </div>
+            </div>
+
+            {isTestsLoading ? (
+              <div className="p-8 text-center">
+                <Loader2 className="h-6 w-6 animate-spin mx-auto text-blue-600" />
+              </div>
+            ) : filteredTests.length === 0 ? (
+              <Card className="rounded-2xl p-8 text-center text-xs text-slate-500">
+                No school tests generated yet. Click "Create School Test" to
+                begin.
+              </Card>
+            ) : (
+              <div className="grid gap-4">
+                {filteredTests.map((tst) => (
+                  <Card
+                    key={tst.id}
+                    className="rounded-2xl border-slate-200 dark:border-slate-800"
+                  >
+                    <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="font-bold text-base">{tst.title}</h3>
+                          <Badge variant="secondary" className="text-[10px]">
+                            {tst.subject} • Class {tst.classLevel}
+                          </Badge>
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] capitalize"
+                          >
+                            {tst.difficulty}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-slate-500 flex items-center gap-3">
+                          <span>{tst.numQuestions} Questions</span>
+                          <span className="flex items-center gap-1">
+                            <Clock3 className="h-3 w-3" /> {tst.durationMinutes}{" "}
+                            mins
+                          </span>
+                          {tst.shareCode && (
+                            <span className="font-mono font-bold text-slate-700 dark:text-slate-300">
+                              Code: {tst.shareCode}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedTestId(tst.id);
+                            setShowQuestionsDialog(true);
+                          }}
+                          className="rounded-xl text-xs"
+                        >
+                          <Eye className="h-3.5 w-3.5 mr-1" />
+                          View
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => downloadQuestionPaper(tst.id)}
+                          className="rounded-xl text-xs"
+                        >
+                          <Download className="h-3.5 w-3.5 mr-1" />
+                          PDF
+                        </Button>
+                        {tst.shareCode && (
+                          <>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={async () => {
+                                await navigator.clipboard.writeText(
+                                  tst.shareCode,
+                                );
+                                setCopiedCodeId(tst.id);
+                                setTimeout(() => setCopiedCodeId(null), 2000);
+                                toast({
+                                  title: "Copied",
+                                  description: `Share code ${tst.shareCode} copied`,
+                                });
+                              }}
+                              className="rounded-xl text-xs"
+                            >
+                              {copiedCodeId === tst.id ? (
+                                <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5 mr-1" />
+                              )}
+                              Copy Code
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                const msg = `School Test: ${tst.title}\nShare Code: ${tst.shareCode}`;
+                                window.open(
+                                  `https://wa.me/?text=${encodeURIComponent(msg)}`,
+                                  "_blank",
+                                );
+                              }}
+                              className="rounded-xl text-xs text-green-600"
+                            >
+                              <MessageCircle className="h-3.5 w-3.5 mr-1" />
+                              WhatsApp
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* --- TAB 2: TEACHERS (ADD & LIST ONLY — NO DELETE) --- */}
+        {activeTab === "teachers" && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <Card className="rounded-3xl border-slate-200 dark:border-slate-800 h-fit">
+              <CardHeader>
+                <CardTitle className="text-base font-extrabold flex items-center gap-2">
+                  <UserPlus className="h-4 w-4 text-blue-600" />
+                  Add Teacher
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  Add faculty members to this school's roster.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    addTeacherMutation.mutate();
+                  }}
+                  className="space-y-3"
+                >
+                  <div className="space-y-1">
+                    <Label className="text-xs font-bold">Full Name *</Label>
+                    <Input
+                      required
+                      value={newTeacher.fullName}
+                      onChange={(e) =>
+                        setNewTeacher({
+                          ...newTeacher,
+                          fullName: e.target.value,
+                        })
+                      }
+                      placeholder="Teacher full name"
+                      className="rounded-xl"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs font-bold">Email *</Label>
+                    <Input
+                      required
+                      type="email"
+                      value={newTeacher.email}
+                      onChange={(e) =>
+                        setNewTeacher({ ...newTeacher, email: e.target.value })
+                      }
+                      placeholder="teacher@school.edu.in"
+                      className="rounded-xl"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs font-bold">Subject</Label>
+                    <Input
+                      value={newTeacher.subject}
+                      onChange={(e) =>
+                        setNewTeacher({
+                          ...newTeacher,
+                          subject: e.target.value,
+                        })
+                      }
+                      placeholder="e.g., Mathematics, Science"
+                      className="rounded-xl"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold">Classes</Label>
+                      <Input
+                        value={newTeacher.classRange}
+                        onChange={(e) =>
+                          setNewTeacher({
+                            ...newTeacher,
+                            classRange: e.target.value,
+                          })
+                        }
+                        placeholder="e.g., 6-10"
+                        className="rounded-xl"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold">Phone</Label>
+                      <Input
+                        value={newTeacher.phone}
+                        onChange={(e) =>
+                          setNewTeacher({
+                            ...newTeacher,
+                            phone: e.target.value,
+                          })
+                        }
+                        placeholder="Phone"
+                        className="rounded-xl"
+                      />
+                    </div>
+                  </div>
+                  <Button
+                    type="submit"
+                    disabled={addTeacherMutation.isPending}
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold"
+                  >
+                    {addTeacherMutation.isPending ? "Adding..." : "Add Teacher"}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+
+            <div className="lg:col-span-2 space-y-4">
+              <div className="relative">
+                <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Input
+                  value={teacherSearch}
+                  onChange={(e) => setTeacherSearch(e.target.value)}
+                  placeholder="Search school teachers..."
+                  className="pl-9 rounded-xl bg-white dark:bg-slate-900"
+                />
+              </div>
+
+              {isTeachersLoading ? (
+                <Loader2 className="h-6 w-6 animate-spin mx-auto text-blue-600" />
+              ) : filteredTeachers.length === 0 ? (
+                <Card className="rounded-2xl p-8 text-center text-xs text-slate-500">
+                  No teachers added yet.
+                </Card>
+              ) : (
+                <div className="grid gap-3">
+                  {filteredTeachers.map((tch) => (
+                    <Card key={tch.id} className="rounded-2xl">
+                      <CardContent className="p-4 flex items-center justify-between gap-3">
+                        <div>
+                          <p className="font-bold text-sm">{tch.full_name}</p>
+                          <p className="text-xs text-slate-500">
+                            {tch.email} {tch.subject ? `• ${tch.subject}` : ""}{" "}
+                            {tch.class_range
+                              ? `• Classes ${tch.class_range}`
+                              : ""}
+                          </p>
+                        </div>
+                        <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px]">
+                          {tch.status || "active"}
+                        </Badge>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* --- TAB 3: STUDENTS (ADD & LIST ONLY — NO DELETE) --- */}
+        {activeTab === "students" && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <Card className="rounded-3xl border-slate-200 dark:border-slate-800 h-fit">
+              <CardHeader>
+                <CardTitle className="text-base font-extrabold flex items-center gap-2">
+                  <UserPlus className="h-4 w-4 text-emerald-600" />
+                  Add Student
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  Enroll students into this school's isolated student table.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    addStudentMutation.mutate();
+                  }}
+                  className="space-y-3"
+                >
+                  <div className="space-y-1">
+                    <Label className="text-xs font-bold">
+                      Student Full Name *
+                    </Label>
+                    <Input
+                      required
+                      value={newStudent.fullName}
+                      onChange={(e) =>
+                        setNewStudent({
+                          ...newStudent,
+                          fullName: e.target.value,
+                        })
+                      }
+                      placeholder="Student full name"
+                      className="rounded-xl"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold">Roll Number</Label>
+                      <Input
+                        value={newStudent.rollNumber}
+                        onChange={(e) =>
+                          setNewStudent({
+                            ...newStudent,
+                            rollNumber: e.target.value,
+                          })
+                        }
+                        placeholder="e.g., 104"
+                        className="rounded-xl"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold">Class</Label>
+                      <Select
+                        value={newStudent.classLevel}
+                        onValueChange={(v) =>
+                          setNewStudent({ ...newStudent, classLevel: v })
+                        }
+                      >
+                        <SelectTrigger className="rounded-xl">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {[6, 7, 8, 9, 10].map((c) => (
+                            <SelectItem key={c} value={String(c)}>
+                              Class {c}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold">Section</Label>
+                      <Input
+                        value={newStudent.section}
+                        onChange={(e) =>
+                          setNewStudent({
+                            ...newStudent,
+                            section: e.target.value,
+                          })
+                        }
+                        placeholder="e.g., A"
+                        className="rounded-xl"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold">Medium</Label>
+                      <Select
+                        value={newStudent.medium}
+                        onValueChange={(v) =>
+                          setNewStudent({ ...newStudent, medium: v })
+                        }
+                      >
+                        <SelectTrigger className="rounded-xl">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="english">English</SelectItem>
+                          <SelectItem value="hindi">Hindi</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs font-bold">
+                      Email (Optional)
+                    </Label>
+                    <Input
+                      type="email"
+                      value={newStudent.email}
+                      onChange={(e) =>
+                        setNewStudent({ ...newStudent, email: e.target.value })
+                      }
+                      placeholder="student@email.com"
+                      className="rounded-xl"
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    disabled={addStudentMutation.isPending}
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold"
+                  >
+                    {addStudentMutation.isPending ? "Adding..." : "Add Student"}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+
+            <div className="lg:col-span-2 space-y-4">
+              <div className="relative">
+                <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Input
+                  value={studentSearch}
+                  onChange={(e) => setStudentSearch(e.target.value)}
+                  placeholder="Search school students by name, roll no, or class..."
+                  className="pl-9 rounded-xl bg-white dark:bg-slate-900"
+                />
+              </div>
+
+              {isStudentsLoading ? (
+                <Loader2 className="h-6 w-6 animate-spin mx-auto text-emerald-600" />
+              ) : filteredStudents.length === 0 ? (
+                <Card className="rounded-2xl p-8 text-center text-xs text-slate-500">
+                  No students added yet.
+                </Card>
+              ) : (
+                <div className="grid gap-3">
+                  {filteredStudents.map((stu) => (
+                    <Card key={stu.id} className="rounded-2xl">
+                      <CardContent className="p-4 flex items-center justify-between gap-3">
+                        <div>
+                          <p className="font-bold text-sm">{stu.full_name}</p>
+                          <p className="text-xs text-slate-500">
+                            Class {stu.class_level}
+                            {stu.section ? `-${stu.section}` : ""}{" "}
+                            {stu.roll_number
+                              ? `• Roll #${stu.roll_number}`
+                              : ""}{" "}
+                            • {stu.medium === "hindi" ? "Hindi" : "English"}{" "}
+                            Medium
+                          </p>
+                        </div>
+                        <Badge variant="secondary" className="text-[10px]">
+                          {stu.status || "active"}
+                        </Badge>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* --- TAB 4: SCHOOL PROFILE & SETTINGS --- */}
+        {activeTab === "settings" && (
+          <Card className="rounded-3xl border-slate-200 dark:border-slate-800 max-w-3xl">
+            <CardHeader>
+              <CardTitle className="text-lg font-extrabold">
+                School Profile & Settings
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Manage your institution's profile stored in your dedicated
+                school profile table.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  updateProfileMutation.mutate();
+                }}
+                className="space-y-4"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label className="text-xs font-bold">School Name *</Label>
+                    <Input
+                      required
+                      value={profileForm.schoolName}
+                      onChange={(e) =>
+                        setProfileForm({
+                          ...profileForm,
+                          schoolName: e.target.value,
+                        })
+                      }
+                      className="rounded-xl"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-bold">Principal Name</Label>
+                    <Input
+                      value={profileForm.principalName}
+                      onChange={(e) =>
+                        setProfileForm({
+                          ...profileForm,
+                          principalName: e.target.value,
+                        })
+                      }
+                      placeholder="Principal full name"
+                      className="rounded-xl"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-bold">Board</Label>
+                    <Select
+                      value={profileForm.board}
+                      onValueChange={(v) =>
+                        setProfileForm({ ...profileForm, board: v })
+                      }
+                    >
+                      <SelectTrigger className="rounded-xl">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="CBSE">CBSE</SelectItem>
+                        <SelectItem value="ICSE">ICSE</SelectItem>
+                        <SelectItem value="State Board">State Board</SelectItem>
+                        <SelectItem value="IB">IB</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-bold">Phone</Label>
+                    <Input
+                      value={profileForm.phone}
+                      onChange={(e) =>
+                        setProfileForm({
+                          ...profileForm,
+                          phone: e.target.value,
+                        })
+                      }
+                      className="rounded-xl"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-bold">
+                      Default Test Language
+                    </Label>
+                    <Select
+                      value={profileForm.defaultLanguage}
+                      onValueChange={(v) =>
+                        setProfileForm({ ...profileForm, defaultLanguage: v })
+                      }
+                    >
+                      <SelectTrigger className="rounded-xl">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="english">English</SelectItem>
+                        <SelectItem value="hindi">Hindi</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-bold">City</Label>
+                    <Input
+                      value={profileForm.city}
+                      onChange={(e) =>
+                        setProfileForm({ ...profileForm, city: e.target.value })
+                      }
+                      className="rounded-xl"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-bold">State</Label>
+                    <Input
+                      value={profileForm.state}
+                      onChange={(e) =>
+                        setProfileForm({
+                          ...profileForm,
+                          state: e.target.value,
+                        })
+                      }
+                      className="rounded-xl"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label className="text-xs font-bold">Address</Label>
+                    <Textarea
+                      value={profileForm.address}
+                      onChange={(e) =>
+                        setProfileForm({
+                          ...profileForm,
+                          address: e.target.value,
+                        })
+                      }
+                      rows={2}
+                      className="rounded-xl"
+                    />
+                  </div>
+                </div>
+
+                <Button
+                  type="submit"
+                  disabled={updateProfileMutation.isPending}
+                  className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold"
+                >
+                  <Save className="h-4 w-4 mr-1.5" />
+                  {updateProfileMutation.isPending
+                    ? "Saving..."
+                    : "Save School Settings"}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        )}
+      </main>
+
+      {/* Questions Preview Dialog */}
+      <Dialog open={showQuestionsDialog} onOpenChange={setShowQuestionsDialog}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto rounded-3xl p-6">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-extrabold">
+              {testDetails?.test?.title || "Test Questions"}
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              {testDetails?.test?.subject} • Class{" "}
+              {testDetails?.test?.classLevel} •{" "}
+              {testDetails?.test?.durationMinutes} mins • Code:{" "}
+              {testDetails?.test?.shareCode}
+            </DialogDescription>
+          </DialogHeader>
+
+          {testDetails?.questions ? (
+            <div className="space-y-4 pt-2">
+              {testDetails.questions.map((q: any, idx: number) => (
+                <Card key={q.id} className="rounded-2xl">
+                  <CardContent className="p-4 space-y-2 text-xs">
+                    <p className="font-bold text-sm">
+                      Q{idx + 1}. {q.question}
+                    </p>
+                    {Array.isArray(q.options) && q.options.length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {q.options.map((opt: string, oIdx: number) => (
+                          <div
+                            key={oIdx}
+                            className="p-2 rounded-xl border bg-slate-50 dark:bg-slate-900"
+                          >
+                            {opt}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <p className="text-emerald-700 dark:text-emerald-300 font-semibold">
+                      Correct Answer: {q.correctAnswer}
+                    </p>
+                    {q.explanation && (
+                      <p className="text-slate-500">
+                        Explanation: {q.explanation}
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <div className="p-8 text-center">
+              <Loader2 className="h-6 w-6 animate-spin mx-auto text-blue-600" />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

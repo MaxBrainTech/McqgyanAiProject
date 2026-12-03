@@ -37,6 +37,7 @@ import {
   TeacherRouteGuard,
   StudentProfileRouteGuard,
   StudentRouteGuard,
+  SchoolRouteGuard,
 } from "@/components/RoleRouteGuards";
 import TeacherVerificationPending from "@/pages/TeacherVerificationPending";
 import TeacherApprovalPending from "@/pages/TeacherApprovalPending";
@@ -45,6 +46,8 @@ import AdminDashboard from "@/pages/AdminDashboard";
 import AdminTeacherDetails from "@/pages/AdminTeacherDetails";
 import AdminStudentDetails from "@/pages/AdminStudentDetails";
 import { AdminRouteGuard } from "@/components/AdminRouteGuard";
+import SchoolAuth from "@/pages/SchoolAuth";
+import SchoolDashboard from "@/pages/SchoolDashboard";
 
 // <Route path="/signup" element={<Signup />} />
 
@@ -65,6 +68,8 @@ function isCustomTestActiveInStorage() {
 function AppShell() {
   const location = useLocation();
   const isAdminRoute = location.pathname.startsWith("/admin");
+  const isSchoolDashboardRoute =
+    location.pathname.startsWith("/school-dashboard");
   const [isCustomTestActive, setIsCustomTestActive] = useState(() =>
     isCustomTestActiveInStorage(),
   );
@@ -89,7 +94,7 @@ function AppShell() {
 
   return (
     <div className="min-h-screen flex flex-col overflow-x-hidden bg-background">
-      {!isAdminRoute && <Header />}
+      {!isAdminRoute && !isSchoolDashboardRoute && <Header />}
 
       <main className="flex-1 w-full overflow-x-hidden">
         <Routes>
@@ -100,14 +105,8 @@ function AppShell() {
           <Route path="/contact" element={<Contact />} />
           <Route path="/login" element={<LoginChoice />} />
           <Route path="/student-login" element={<Login />} />
-          <Route
-            path="/student/forgot-password"
-            element={<ForgotPassword />}
-          />
-          <Route
-            path="/student/reset-password"
-            element={<ResetPassword />}
-          />
+          <Route path="/student/forgot-password" element={<ForgotPassword />} />
+          <Route path="/student/reset-password" element={<ResetPassword />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/about-us" element={<AboutUs />} />
 
@@ -138,6 +137,17 @@ function AppShell() {
             }
           />
 
+          {/* School page */}
+          <Route path="/school-login" element={<SchoolAuth />} />
+          <Route
+            path="/school-dashboard"
+            element={
+              <SchoolRouteGuard>
+                <SchoolDashboard />
+              </SchoolRouteGuard>
+            }
+          />
+
           {/* Legal Pages */}
           <Route path="/terms" element={<TermsAndConditions />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
@@ -147,14 +157,8 @@ function AppShell() {
           {/* MCQ System Pages */}
           <Route path="/test" element={<TestPage />} />
           <Route path="/teacher-auth" element={<TeacherAuth />} />
-          <Route
-            path="/teacher/forgot-password"
-            element={<ForgotPassword />}
-          />
-          <Route
-            path="/teacher/reset-password"
-            element={<ResetPassword />}
-          />
+          <Route path="/teacher/forgot-password" element={<ForgotPassword />} />
+          <Route path="/teacher/reset-password" element={<ResetPassword />} />
           <Route
             path="/teacher-dashboard"
             element={
@@ -179,10 +183,7 @@ function AppShell() {
               </StudentRouteGuard>
             }
           />
-          <Route
-            path="/answer-evaluator"
-            element={<AnswerSheetEvaluator />}
-          />
+          <Route path="/answer-evaluator" element={<AnswerSheetEvaluator />} />
           <Route
             path="/profile"
             element={
