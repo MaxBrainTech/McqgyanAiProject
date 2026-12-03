@@ -92,7 +92,7 @@ export default function LeaderboardCard({ entries, activeClassLevel }: Leaderboa
             </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4">
+          <div className="mt-5 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <Card className="group relative overflow-hidden rounded-3xl border border-blue-200/80 bg-white/95 p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900/80 sm:p-5">
               <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-500 to-sky-400" />
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">

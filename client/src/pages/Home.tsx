@@ -1531,7 +1531,7 @@ export default function Home() {
 
             {/* Leaderboard Section */}
             {leaderboard.length > 0 && (
-              <div className="max-w-2xl mx-auto mt-12">
+              <div className="max-w-4xl mx-auto mt-10">
                 <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
                   <div className="flex items-center gap-2">
                     <Trophy className="w-5 h-5 text-primary" />
