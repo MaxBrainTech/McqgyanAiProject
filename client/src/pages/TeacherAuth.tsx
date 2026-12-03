@@ -260,7 +260,7 @@ const passwordValidation = getPasswordValidation(registerPassword || "");
 
     <Card
       className="
-        rounded-[1.75rem]
+        rounded-2xl
         border border-blue-200/70
         bg-white/90
         backdrop-blur-xl
@@ -270,19 +270,19 @@ const passwordValidation = getPasswordValidation(registerPassword || "");
       "
     >
 
-        <CardHeader className="text-center">
+        <CardHeader className="pt-4 pb-2 text-center">
 
-          <div className="flex justify-center mb-4">
-            <div className="h-16 w-16 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-              <GraduationCap className="h-8 w-8 text-white" />
+          <div className="flex justify-center mb-2">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-md shadow-blue-500/25">
+              <GraduationCap className="h-5 w-5 text-white" />
             </div>
           </div>
 
-          <CardTitle className="text-2xl">
+          <CardTitle className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-slate-50">
             {t("teacherAuth.portal")}
           </CardTitle>
 
-          <CardDescription>
+          <CardDescription className="mt-0.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
             {isLogin
               ? t("teacherAuth.loginDescription")
               : t("teacherAuth.registerDescription")}
@@ -290,7 +290,7 @@ const passwordValidation = getPasswordValidation(registerPassword || "");
 
         </CardHeader>
 
-        <CardContent>
+        <CardContent className="space-y-2.5 px-5 pb-4">
 
           {/* LOGIN FORM */}
 
@@ -298,19 +298,20 @@ const passwordValidation = getPasswordValidation(registerPassword || "");
 
             <Form {...loginForm}>
 
-              <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-4">
+              <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-2.5">
 
                 <FormField
                   control={loginForm.control}
                   name="username"
                   render={({ field, fieldState }) => (
-                    <FormItem>
+                    <FormItem className="space-y-1">
 
-                      <FormLabel>{t("teacherAuth.username")}</FormLabel>
+                      <FormLabel className="text-xs sm:text-sm font-semibold">{t("teacherAuth.username")}</FormLabel>
 
                       <FormControl>
                         <Input
                           placeholder={t("teacherAuth.enterUsername")}
+                          className="h-9 rounded-xl"
                           {...field}
                         />
                       </FormControl>
@@ -328,9 +329,9 @@ const passwordValidation = getPasswordValidation(registerPassword || "");
                   name="password"
                   render={({ field, fieldState }) => (
 
-                    <FormItem>
+                    <FormItem className="space-y-1">
 
-                      <FormLabel>{t("teacherAuth.password")}</FormLabel>
+                      <FormLabel className="text-xs sm:text-sm font-semibold">{t("teacherAuth.password")}</FormLabel>
 
                       <FormControl>
 
@@ -339,6 +340,7 @@ const passwordValidation = getPasswordValidation(registerPassword || "");
                           <Input
                             type={showLoginPassword ? "text" : "password"}
                             placeholder={t("teacherAuth.enterPassword")}
+                            className="h-9 rounded-xl pr-10"
                             {...field}
                           />
 
@@ -347,7 +349,7 @@ const passwordValidation = getPasswordValidation(registerPassword || "");
                             onClick={() => setShowLoginPassword(!showLoginPassword)}
                             className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500"
                           >
-                            {showLoginPassword ? <EyeOff size={18}/> : <Eye size={18}/>}
+                            {showLoginPassword ? <EyeOff size={16}/> : <Eye size={16}/>}
                           </button>
 
                         </div>
@@ -366,13 +368,13 @@ const passwordValidation = getPasswordValidation(registerPassword || "");
                   <button
                     type="button"
                     onClick={() => navigate("/teacher/forgot-password")}
-                    className="text-sm text-blue-600 hover:underline"
+                    className="text-xs text-blue-600 hover:underline"
                   >
                     {t("teacher_forgot_password")}
                   </button>
                 </div>
 
-                <Button type="submit" className="w-full">
+                <Button type="submit" className="h-10 w-full rounded-xl bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 font-semibold text-white shadow-md shadow-blue-500/25">
                   {t("teacherAuth.login")}
                 </Button>
                 <SignInWithGoogle role="teacher" />
@@ -548,11 +550,13 @@ const passwordValidation = getPasswordValidation(registerPassword || "");
 
           )}
 
-          <div className="mt-4 text-center">
+          <div className="mt-2 text-center">
 
             <Button
               variant="ghost"
+              size="sm"
               onClick={() => setIsLogin(!isLogin)}
+              className="text-xs sm:text-sm"
             >
 
               {isLogin
