@@ -59,8 +59,6 @@ export default function LoginPage() {
 
   return (
   <AuthBackground>
-    <div className="relative min-h-[calc(100vh-68px)] flex items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 via-blue-50 to-violet-50 px-4 py-2 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-
     <div className="relative z-10 mx-auto w-full max-w-md">
 
       <Card
@@ -163,7 +161,6 @@ export default function LoginPage() {
           </CardContent>
         </Card>
       </div>
-    </div>
   </AuthBackground>
   );
 }
