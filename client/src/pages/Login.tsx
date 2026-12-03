@@ -59,14 +59,12 @@ export default function LoginPage() {
 
   return (
   <AuthBackground>
-    <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-slate-50 via-blue-50 to-violet-50 px-4 py-10 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-
-    
+    <div className="relative min-h-[calc(100vh-68px)] flex items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 via-blue-50 to-violet-50 px-4 py-2 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
 
     <div className="relative z-10 mx-auto w-full max-w-md">
 
       <Card
-        className="relative overflow-hidden rounded-[1.75rem]
+        className="relative overflow-hidden rounded-2xl
         border border-blue-200/70
         bg-white/90
         backdrop-blur-xl
@@ -74,22 +72,22 @@ export default function LoginPage() {
         dark:border-blue-900/30
         dark:bg-slate-950/80"
       >
-          <CardHeader className="pt-8 text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500 to-indigo-600 shadow-lg shadow-blue-500/30">
-              <GraduationCap className="h-8 w-8 text-white" />
+          <CardHeader className="pt-4 pb-2 text-center">
+            <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 shadow-md shadow-blue-500/25">
+              <GraduationCap className="h-5 w-5 text-white" />
             </div>
-            <CardTitle className={`font-black text-slate-900 dark:text-slate-50 ${isHindi ? "text-3xl" : "text-2xl sm:text-3xl"}`}>
+            <CardTitle className={`font-semibold text-slate-900 dark:text-slate-50 ${isHindi ? "text-xl" : "text-xl sm:text-2xl"}`}>
               {t("loginPage.title")}
             </CardTitle>
-            <CardDescription className="mt-2 text-slate-600 dark:text-slate-300">
+            <CardDescription className="mt-0.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
               {t("loginPage.studentLoginDesc")}
             </CardDescription>
           </CardHeader>
 
-          <CardContent className="space-y-4 px-6 pb-8">
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <CardContent className="space-y-2.5 px-5 pb-4">
+            <form onSubmit={handleSubmit} className="space-y-2.5">
+              <div className="space-y-1">
+                <label className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">
                   {t("loginPage.email")}
                 </label>
                 <Input
@@ -98,12 +96,12 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="h-12 rounded-xl border-slate-200 bg-slate-50 text-slate-900 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50 dark:placeholder:text-slate-400 dark:focus:bg-slate-950"
+                  className="h-9 rounded-xl border-slate-200 bg-slate-50 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50 dark:placeholder:text-slate-400 dark:focus:bg-slate-950"
                 />
               </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <div className="space-y-1">
+                <label className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">
                   {t("loginPage.password")}
                 </label>
                 <div className="relative">
@@ -113,7 +111,7 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="h-12 rounded-xl border-slate-200 bg-slate-50 pr-10 text-slate-900 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50 dark:placeholder:text-slate-400 dark:focus:bg-slate-950"
+                    className="h-9 rounded-xl border-slate-200 bg-slate-50 pr-10 text-sm text-slate-900 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50 dark:placeholder:text-slate-400 dark:focus:bg-slate-950"
                   />
                   <button
                     type="button"
@@ -129,27 +127,27 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => navigate("/student/forgot-password")}
-                  className="text-sm text-blue-600 hover:underline"
+                  className="text-xs text-blue-600 hover:underline"
                 >
                   {t("forgot_password")}
                 </button>
               </div>
 
               {error ? (
-                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200">
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-200">
                   {error}
                 </div>
               ) : null}
 
               <Button
                 type="submit"
-                className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 font-semibold text-white shadow-lg shadow-blue-500/30 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl"
+                className="h-10 w-full rounded-xl bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-600 font-semibold text-white shadow-md shadow-blue-500/25 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg"
                 disabled={loading}
               >
                 {loading ? t("loginPage.loading") : t("loginPage.button")}
               </Button>
 
-              <p className="text-center text-sm text-slate-700 dark:text-slate-300">
+              <p className="text-center text-xs sm:text-sm text-slate-700 dark:text-slate-300">
                 {t("loginPage.noAccount")}{" "}
                 <button
                   type="button"
@@ -160,25 +158,7 @@ export default function LoginPage() {
                 </button>
               </p>
 
-              <div className="flex items-center gap-3 py-1">
-                <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-                <span className="text-xs uppercase tracking-[0.25em] text-slate-500 dark:text-slate-400">
-                  {t("loginPage.orContinue")}
-                </span>
-                <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
-              </div>
-
               <SignInWithGoogle role="student" />
-
-              <div className="pt-2 text-center">
-                {/* <button
-                  type="button"
-                  onClick={() => navigate("/teacher-auth")}
-                  className="text-sm font-semibold text-slate-700 hover:text-primary hover:underline dark:text-slate-300"
-                >
-                  {t("loginPage.teacherLogin")}
-                </button> */}
-              </div>
             </form>
           </CardContent>
         </Card>
