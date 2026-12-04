@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
   ArrowRight,
@@ -60,6 +61,7 @@ export default function SmartMockTestSetup({
   onBack,
 }: SmartMockTestSetupProps) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const supportedDefaultClass =
     syllabusCatalog.classes.find((c) => c.class === initialClassLevel)?.class ?? 6;
@@ -205,7 +207,7 @@ export default function SmartMockTestSetup({
     if (!trimmed) return;
 
     if (customTopics.length >= 6) {
-      setLocalError("You can add up to 6 custom topics per test.");
+      setLocalError(t("smartSetup.errMaxTopics"));
       return;
     }
 
@@ -261,9 +263,7 @@ export default function SmartMockTestSetup({
     }
 
     if (!selectedCoverage.length && finalCustomTopics.length === 0) {
-      setLocalError(
-        "Select at least one pre-defined chapter/topic or enter a custom topic to build your practice set.",
-      );
+      setLocalError(t("smartSetup.errNoSelection"));
       return;
     }
 
@@ -324,7 +324,7 @@ export default function SmartMockTestSetup({
           className="rounded-xl border-slate-200 dark:border-slate-700"
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Modes
+          {t("smartSetup.backToModes")}
         </Button>
 
         <div className="space-y-2">
@@ -332,13 +332,13 @@ export default function SmartMockTestSetup({
             variant="secondary"
             className="bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800 font-semibold"
           >
-            CBSE syllabus · {syllabusCatalog.academic_session}
+            {t("smartSetup.cbseSyllabus")} · {syllabusCatalog.academic_session}
           </Badge>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Practice with purpose.
+            {t("smartSetup.heroTitle")}
           </h1>
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl">
-            Choose one or more chapters and topics. Your AI-generated test stays focused on the syllabus you selected.
+            {t("smartSetup.heroSubtitle")}
           </p>
         </div>
       </div>
@@ -347,7 +347,7 @@ export default function SmartMockTestSetup({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch" aria-label="How practice works">
         <Card className="lg:col-span-8 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm space-y-4">
           <h3 className="text-base font-bold text-slate-900 dark:text-white">
-            A simple rhythm
+            {t("smartSetup.rhythmTitle")}
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -357,10 +357,10 @@ export default function SmartMockTestSetup({
               </span>
               <div>
                 <strong className="text-sm font-semibold text-slate-900 dark:text-white block">
-                  Check your profile & subject
+                  {t("smartSetup.step1Title")}
                 </strong>
                 <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Pick a subject for your class.
+                  {t("smartSetup.step1Desc")}
                 </span>
               </div>
             </div>
@@ -371,10 +371,10 @@ export default function SmartMockTestSetup({
               </span>
               <div>
                 <strong className="text-sm font-semibold text-slate-900 dark:text-white block">
-                  Choose chapters and topics
+                  {t("smartSetup.step2Title")}
                 </strong>
                 <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Select chapters, subheadings, or custom topics.
+                  {t("smartSetup.step2Desc")}
                 </span>
               </div>
             </div>
@@ -385,10 +385,10 @@ export default function SmartMockTestSetup({
               </span>
               <div>
                 <strong className="text-sm font-semibold text-slate-900 dark:text-white block">
-                  Practice with a timer
+                  {t("smartSetup.step3Title")}
                 </strong>
                 <span className="text-xs text-slate-500 dark:text-slate-400">
-                  Answer one question at a time and review your score.
+                  {t("smartSetup.step3Desc")}
                 </span>
               </div>
             </div>
@@ -398,10 +398,10 @@ export default function SmartMockTestSetup({
         <Card className="lg:col-span-4 p-5 rounded-2xl border border-indigo-200/80 dark:border-indigo-900 bg-gradient-to-br from-blue-50/80 to-purple-50/80 dark:from-blue-950/30 dark:to-purple-950/30 flex flex-col justify-center space-y-2">
           <div className="flex items-center gap-2 text-sm font-bold text-indigo-800 dark:text-indigo-300">
             <Lightbulb size={16} />
-            Progress over pressure
+            {t("smartSetup.progressTitle")}
           </div>
           <p className="text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            This is a practice space. Every answer is a chance to understand something a little better.
+            {t("smartSetup.progressDesc")}
           </p>
         </Card>
       </div>
@@ -414,10 +414,10 @@ export default function SmartMockTestSetup({
             <div className="flex items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div>
                 <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                  Set up your practice
+                  {t("smartSetup.setupTitle")}
                 </h2>
                 <p className="text-sm text-slate-500 dark:text-slate-400">
-                  Choose what you want to work on today.
+                  {t("smartSetup.setupSubtitle")}
                 </p>
               </div>
               <Badge variant="outline" className="font-mono text-xs px-2.5 py-1">
@@ -435,10 +435,10 @@ export default function SmartMockTestSetup({
                     </span>
                     <div>
                       <p className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                        Your Academic Profile
+                        {t("smartSetup.profileTitle")}
                       </p>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Board, Class & Medium are loaded from your profile
+                        {t("smartSetup.profileSubtitle")}
                       </p>
                     </div>
                   </div>
@@ -458,14 +458,14 @@ export default function SmartMockTestSetup({
                     className="h-9 rounded-xl border-blue-200 dark:border-blue-800 bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/50 gap-1.5 font-semibold"
                   >
                     <Pencil className="h-3.5 w-3.5" />
-                    Edit Profile
+                    {t("smartSetup.editProfile")}
                   </Button>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5">
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
-                      Board
+                      {t("smartSetup.board")}
                     </span>
                     <span
                       className="text-sm font-bold text-slate-900 dark:text-white"
@@ -477,25 +477,25 @@ export default function SmartMockTestSetup({
 
                   <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5">
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
-                      Class
+                      {t("smartSetup.classLabel")}
                     </span>
                     <span
                       className="text-sm font-bold text-slate-900 dark:text-white"
                       data-testid="text-profile-class"
                     >
-                      Class {selectedClass.class}
+                      {t("smartSetup.classLabel")} {selectedClass.class}
                     </span>
                   </div>
 
                   <div className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5">
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">
-                      Medium
+                      {t("smartSetup.medium")}
                     </span>
                     <span
                       className="text-sm font-bold text-slate-900 dark:text-white"
                       data-testid="text-profile-medium"
                     >
-                      {resolvedMedium === "hindi" ? "Hindi (हिंदी)" : "English"}
+                      {resolvedMedium === "hindi" ? t("language_hindi") : t("language_english")}
                     </span>
                   </div>
                 </div>
@@ -505,7 +505,7 @@ export default function SmartMockTestSetup({
               <div className="lg:col-span-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-4 flex flex-col justify-between gap-2">
                 <label className="space-y-2 block">
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
-                    Subject
+                    {t("smartSetup.subject")}
                   </span>
                   <select
                     className="w-full h-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -521,7 +521,7 @@ export default function SmartMockTestSetup({
                   </select>
                 </label>
                 <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
-                  Textbook: {textbook}
+                  {t("smartSetup.textbook")}: {textbook}
                 </p>
               </div>
             </div>
@@ -530,7 +530,7 @@ export default function SmartMockTestSetup({
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                  Choose chapters and topics
+                  {t("smartSetup.chooseChapters")}
                 </span>
                 <Badge
                   variant="secondary"
@@ -538,9 +538,9 @@ export default function SmartMockTestSetup({
                   data-testid="text-selected-coverage"
                 >
                   {selectedChapterCount}{" "}
-                  {selectedChapterCount === 1 ? "chapter" : "chapters"} ·{" "}
+                  {selectedChapterCount === 1 ? t("smartSetup.chapter") : t("smartSetup.chapters")} ·{" "}
                   {selectedTopicCount}{" "}
-                  {selectedTopicCount === 1 ? "topic" : "topics"}
+                  {selectedTopicCount === 1 ? t("smartSetup.topic") : t("smartSetup.topics")}
                 </Badge>
               </div>
 
@@ -554,8 +554,8 @@ export default function SmartMockTestSetup({
                   type="search"
                   value={chapterSearch}
                   onChange={(event) => setChapterSearch(event.target.value)}
-                  placeholder="Search chapters by name or number"
-                  aria-label="Search chapters"
+                  placeholder={t("smartSetup.searchChapters")}
+                  aria-label={t("smartSetup.searchChapters")}
                   data-testid="input-chapter-search"
                   className="pl-9 rounded-xl border-slate-200 dark:border-slate-700"
                 />
@@ -606,14 +606,14 @@ export default function SmartMockTestSetup({
                           />
                           <span className="flex flex-col min-w-0">
                             <strong className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                              Chapter {chapter.chapter_no} · {chapter.title}
+                              {t("smartSetup.chapter")} {chapter.chapter_no} · {chapter.title}
                             </strong>
                             <small className="text-xs text-slate-500 dark:text-slate-400">
                               {allSelected
-                                ? `All ${chapterTopics.length} ${chapterTopics.length === 1 ? "topic" : "topics"} selected`
+                                ? `${chapterTopics.length}/${chapterTopics.length} ${t("smartSetup.selected")}`
                                 : partiallySelected
-                                  ? `${selectedTopics.length} of ${chapterTopics.length} topics selected`
-                                  : `${chapterTopics.length} ${chapterTopics.length === 1 ? "topic" : "topics"}`}
+                                  ? `${selectedTopics.length}/${chapterTopics.length} ${t("smartSetup.selected")}`
+                                  : `${chapterTopics.length} ${chapterTopics.length === 1 ? t("smartSetup.topic") : t("smartSetup.topics")}`}
                             </small>
                           </span>
                         </label>
@@ -628,7 +628,7 @@ export default function SmartMockTestSetup({
                           data-testid={`toggle-chapter-topics-${chapter.chapter_no}`}
                           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 shrink-0"
                         >
-                          {isExpanded ? "Hide topics" : "Choose topics"}
+                          {isExpanded ? t("smartSetup.hideTopics") : t("smartSetup.chooseTopics")}
                           <ChevronDown
                             size={14}
                             className={`transition-transform ${isExpanded ? "rotate-180" : ""}`}
@@ -658,7 +658,7 @@ export default function SmartMockTestSetup({
                               data-testid={`select-all-topics-${chapter.chapter_no}`}
                               className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                             />
-                            <span>Select all topics in this chapter</span>
+                            <span>{t("smartSetup.selectAllTopics")}</span>
                           </label>
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -682,10 +682,10 @@ export default function SmartMockTestSetup({
                                   </strong>
                                   <small className="text-[11px] text-slate-400">
                                     {hasSubtopics
-                                      ? `Subtopic ${index + 1}`
+                                      ? `${t("smartSetup.subtopic")} ${index + 1}`
                                       : hasReadings
-                                        ? `Reading ${index + 1}`
-                                        : "Chapter focus"}
+                                        ? `${t("smartSetup.reading")} ${index + 1}`
+                                        : t("smartSetup.topic")}
                                   </small>
                                 </span>
                               </label>
@@ -698,14 +698,14 @@ export default function SmartMockTestSetup({
                 })}
 
                 {!filteredChapters.length && (
-                  <p className="text-center py-6 text-sm text-slate-500">
-                    No chapters match “{chapterSearch}”. Try another search.
+                  <p className="text-center py-6 text-sm text-slate-500 md:col-span-2">
+                    {t("smartSetup.noChaptersMatch")}
                   </p>
                 )}
               </div>
 
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Select a chapter to include all its topics, or open “Choose topics” to pick only the subheadings you want.
+                {t("smartSetup.chaptersHint")}
               </p>
             </div>
 
@@ -715,7 +715,7 @@ export default function SmartMockTestSetup({
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-purple-600 dark:text-purple-400" />
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                    Custom Topics (Optional)
+                    {t("smartSetup.customTopicsTitle")}
                   </span>
                 </div>
                 {customTopics.length > 0 && (
@@ -723,7 +723,7 @@ export default function SmartMockTestSetup({
                     variant="secondary"
                     className="bg-purple-100 text-purple-800 border border-purple-200 dark:bg-purple-900/40 dark:text-purple-200 dark:border-purple-800 text-xs font-semibold"
                   >
-                    {customTopics.length} custom {customTopics.length === 1 ? "topic" : "topics"}
+                    {customTopics.length} {customTopics.length === 1 ? t("smartSetup.topic") : t("smartSetup.topics")}
                   </Badge>
                 )}
               </div>
@@ -739,7 +739,7 @@ export default function SmartMockTestSetup({
                       handleAddCustomTopic();
                     }
                   }}
-                  placeholder="Enter your own topic (e.g., Fractions, Newton's Laws, Photosynthesis)"
+                  placeholder={t("smartSetup.customTopicPlaceholder")}
                   data-testid="input-custom-topic"
                   className="rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 flex-1"
                 />
@@ -752,7 +752,7 @@ export default function SmartMockTestSetup({
                   className="rounded-xl border-purple-300 dark:border-purple-700 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/40 shrink-0 font-semibold"
                 >
                   <Plus className="mr-1.5 h-4 w-4" />
-                  Add Topic
+                  {t("smartSetup.addTopic")}
                 </Button>
               </div>
 
@@ -779,7 +779,7 @@ export default function SmartMockTestSetup({
               )}
 
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Want to practice something specific? Add your own custom topics here — use them alone or alongside pre-defined chapters.
+                {t("smartSetup.customTopicsHint")}
               </p>
             </div>
 
@@ -787,7 +787,7 @@ export default function SmartMockTestSetup({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div className="space-y-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
-                  Difficulty
+                  {t("smartSetup.difficulty")}
                 </span>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Choose difficulty">
                   {(["easy", "medium", "hard", "mixed"] as const).map((level) => (
@@ -803,7 +803,7 @@ export default function SmartMockTestSetup({
                           : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-300"
                       }`}
                     >
-                      {level}
+                      {t(level)}
                     </button>
                   ))}
                 </div>
@@ -811,7 +811,7 @@ export default function SmartMockTestSetup({
 
               <div className="space-y-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
-                  Number of questions
+                  {t("smartSetup.numQuestions")}
                 </span>
                 <div className="grid grid-cols-3 gap-2" role="group" aria-label="Choose number of questions">
                   {([10, 20, 30] as const).map((count) => (
@@ -827,7 +827,7 @@ export default function SmartMockTestSetup({
                           : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-300"
                       }`}
                     >
-                      {count} Qs
+                      {count} {t("smartSetup.qsSuffix")}
                     </button>
                   ))}
                 </div>
@@ -836,7 +836,7 @@ export default function SmartMockTestSetup({
                   data-testid="text-test-duration"
                 >
                   <Clock3 size={13} aria-hidden="true" />
-                  {questionCount} minutes total · 1 minute per question
+                  {t("smartSetup.timerHint", { count: questionCount })}
                 </p>
               </div>
             </div>
@@ -858,7 +858,7 @@ export default function SmartMockTestSetup({
                   className="text-xs font-semibold underline"
                   data-testid="button-dismiss-error"
                 >
-                  Dismiss
+                  {t("smartSetup.dismiss")}
                 </button>
               </div>
             )}
@@ -868,7 +868,7 @@ export default function SmartMockTestSetup({
               <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <ShieldCheck size={16} className="text-blue-600 shrink-0" />
                 <span>
-                  Generates on the next screen with live timer & instant AI feedback.
+                  {t("smartSetup.footerNote")}
                 </span>
               </div>
 
@@ -877,7 +877,7 @@ export default function SmartMockTestSetup({
                 data-testid="button-generate-test"
                 className="h-11 px-6 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold shadow-md"
               >
-                Build my practice test
+                {t("smartSetup.buildTest")}
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </div>

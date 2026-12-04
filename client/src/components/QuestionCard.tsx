@@ -161,7 +161,7 @@ export default function QuestionCard({
                 }`}
               >
                 <Bookmark className={`w-3.5 h-3.5 ${isMarkedForReview ? "fill-current" : ""}`} />
-                <span>{isMarkedForReview ? "Marked" : "Mark for Review"}</span>
+                <span>{isMarkedForReview ? t("testUi.marked") : t("testUi.markForReview")}</span>
               </Button>
             )}
 
@@ -214,7 +214,7 @@ export default function QuestionCard({
               </div>
               {compact && (
                 <span className="hidden sm:inline text-[11px] text-muted-foreground">
-                  Tip: Press A–D or 1–4, then Enter
+                  {t("testUi.shortcutTip")}
                 </span>
               )}
             </div>
@@ -329,7 +329,7 @@ export default function QuestionCard({
               data-testid="button-prev-question"
             >
               <ChevronLeft className="w-4 h-4 mr-1" />
-              <span className="hidden sm:inline">Prev</span>
+              <span className="hidden sm:inline">{t("testUi.prev")}</span>
             </Button>
           )}
 
@@ -350,7 +350,7 @@ export default function QuestionCard({
               className={compact ? "h-10 px-3.5 rounded-xl shrink-0" : "h-11 px-4 rounded-xl shrink-0"}
               data-testid="button-skip-next"
             >
-              <span className="hidden sm:inline">Next</span>
+              <span className="hidden sm:inline">{t("testUi.next")}</span>
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
           )}
