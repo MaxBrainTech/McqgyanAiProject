@@ -948,7 +948,11 @@
     "teacherTitle": "Teacher Login",
     "teacherDesc": "Open the teacher dashboard to create and manage tests.",
     "teacherNote": "Use your teacher account to manage classes and quizzes.",
-    "teacherAction": "Continue as Teacher"
+    "teacherAction": "Continue as Teacher",
+    "schoolTitle": "School Login",
+    "schoolDesc": "Access your school's dashboard to manage teachers, tests, and student submissions.",
+    "schoolNote": "Use your approved school account to manage school activities.",
+    "schoolAction": "Continue as School"
   },
   "signup": {
     "passwordRequirements": "Please meet all password requirements.",

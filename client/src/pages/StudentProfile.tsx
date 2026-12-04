@@ -719,7 +719,7 @@ export default function StudentProfile() {
                   </CardHeader>
 
                   <CardContent className="p-5">
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                       <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
                         <div className="flex items-center gap-2 text-slate-500 mb-1">
                           <Trophy className="h-3.5 w-3.5 text-amber-500" />

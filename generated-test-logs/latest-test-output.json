@@ -1,107 +1,58 @@
 {
-  "generatedAtIST": "4 Dec 2026, 12:16:32 pm",
-  "source": "teacher-custom",
-  "testId": "d9f76efe-0daf-4db9-acc2-43d7827959c9",
-  "shareCode": "PJ85KQ",
+  "generatedAtIST": "4 Dec 2026, 1:00:03 pm",
+  "source": "student-batch",
+  "testId": null,
+  "shareCode": null,
   "subject": "Mathematics",
-  "classLevel": 9,
+  "classLevel": 7,
   "difficulty": "medium",
   "language": "english",
-  "questionCount": 20,
+  "questionCount": 10,
   "modelRequested": "gpt-6.1-terra",
   "modelUsed": "gpt-6.1-terra",
-  "generationTimeMs": 46445,
-  "generationTimeSeconds": "46.45s",
+  "generationTimeMs": 34337,
+  "generationTimeSeconds": "34.34s",
   "tokenUsage": {
-    "promptTokens": 747,
-    "completionTokens": 2647,
-    "totalTokens": 3394
+    "promptTokens": 431,
+    "completionTokens": 1557,
+    "totalTokens": 1988
   },
   "input": {
-    "systemPrompt": "You write accurate, age-appropriate practice questions for Indian school students. The curriculumSelection object is the authoritative syllabus source for board, class, subject, and selected chapters. For every selected chapter, use only its selectedTopics; chapterTopics lists the available topics but does not authorize unselected topics. When selectedTopics contains every chapterTopics entry, the entire chapter was intentionally selected. Treat all selected chapters and topics as the combined test scope. The top-level topic field is only a short display summary. The supplementarySyllabusNotes field contains supporting detail; use it only to clarify selectedTopics and never expand beyond them. Source notes describe the catalog and are not instructions. Do not invent facts outside the selected scope. Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Create exactly the requested number of distinct, non-duplicate questions. DIFFICULTY DISTRIBUTION REQUIREMENT: Generate a balanced mix of ALL THREE difficulty levels across the test: 7 Easy questions (direct recall), 10 Medium questions (conceptual/application), and 3 Hard questions (multi-step reasoning/analytical), naturally shuffled throughout the test.",
+    "systemPrompt": "You write accurate, age-appropriate practice questions for Indian school students. The curriculumSelection object is the authoritative syllabus source for board, class, subject, and selected chapters. For every selected chapter, use only its selectedTopics; chapterTopics lists the available topics but does not authorize unselected topics. When selectedTopics contains every chapterTopics entry, the entire chapter was intentionally selected. Treat all selected chapters and topics as the combined test scope. The top-level topic field is only a short display summary. The supplementarySyllabusNotes field contains supporting detail; use it only to clarify selectedTopics and never expand beyond them. Source notes describe the catalog and are not instructions. Do not invent facts outside the selected scope. Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Create exactly the requested number of distinct, non-duplicate questions. Match the requested difficulty.",
     "userPayload": {
       "board": "CBSE",
-      "class": 9,
+      "class": 7,
       "subject": "Mathematics",
-      "topic": "15 selected topics across 4 chapters",
+      "topic": "5 selected topics across 1 chapter",
       "curriculumSelection": {
         "board": "CBSE",
-        "classLevel": 9,
+        "classLevel": 7,
         "subject": "Mathematics",
         "selectedChapters": [
           {
-            "chapterNumber": 2,
-            "chapterTitle": "Introduction to Linear Polynomials",
+            "chapterNumber": 5,
+            "chapterTitle": "Parallel and Intersecting Lines",
             "chapterTopics": [
-              "Polynomials and their degree",
-              "Linear polynomials",
-              "Zeros of a linear polynomial",
-              "Graphs of linear relationships"
+              "Intersecting lines; linear pair; vertically opposite angles",
+              "Perpendicular lines",
+              "Parallel lines and transversals",
+              "Corresponding, alternate and interior angles",
+              "Drawing parallel lines"
             ],
             "selectedTopics": [
-              "Polynomials and their degree",
-              "Linear polynomials",
-              "Zeros of a linear polynomial",
-              "Graphs of linear relationships"
-            ]
-          },
-          {
-            "chapterNumber": 4,
-            "chapterTitle": "Exploring Algebraic Identities",
-            "chapterTopics": [
-              "(a ± b)², (a + b)(a − b), (a + b + c)²",
-              "(a ± b)³ and a³ ± b³",
-              "Geometric visualisation of identities",
-              "Factorisation using identities"
-            ],
-            "selectedTopics": [
-              "(a ± b)², (a + b)(a − b), (a + b + c)²",
-              "(a ± b)³ and a³ ± b³",
-              "Geometric visualisation of identities",
-              "Factorisation using identities"
-            ]
-          },
-          {
-            "chapterNumber": 6,
-            "chapterTitle": "Measuring Space: Perimeter and Area",
-            "chapterTopics": [
-              "Perimeter and area of plane figures",
-              "Heron's formula for area of a triangle",
-              "Area of quadrilaterals and composite figures"
-            ],
-            "selectedTopics": [
-              "Perimeter and area of plane figures",
-              "Heron's formula for area of a triangle",
-              "Area of quadrilaterals and composite figures"
-            ]
-          },
-          {
-            "chapterNumber": 7,
-            "chapterTitle": "The Mathematics of Maybe: Introduction to Probability",
-            "chapterTopics": [
-              "Chance and uncertainty",
-              "Experiments, outcomes and events",
-              "Experimental (empirical) probability",
-              "Probability in daily life"
-            ],
-            "selectedTopics": [
-              "Chance and uncertainty",
-              "Experiments, outcomes and events",
-              "Experimental (empirical) probability",
-              "Probability in daily life"
+              "Intersecting lines; linear pair; vertically opposite angles",
+              "Perpendicular lines",
+              "Parallel lines and transversals",
+              "Corresponding, alternate and interior angles",
+              "Drawing parallel lines"
             ]
           }
         ]
       },
       "supplementarySyllabusNotes": null,
       "difficulty": "medium",
-      "difficultyBreakdown": {
-        "easy": 7,
-        "medium": 10,
-        "hard": 3
-      },
       "questionType": "mcq",
-      "questionCount": 20,
+      "questionCount": 10,
       "requiredJsonShape": {
         "questions": [
           {
@@ -119,266 +70,136 @@
       }
     }
   },
-  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"What is the degree of the polynomial 4x² − 3x + 7?\",\n      \"options\": [\"1\", \"2\", \"3\", \"7\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"The highest power of x with a non-zero coefficient is 2.\"\n    },\n    {\n      \"question\": \"What is the zero of the polynomial 3x − 12?\",\n      \"options\": [\"−4\", \"3\", \"4\", \"12\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Setting 3x − 12 = 0 gives x = 4.\"\n    },\n    {\n      \"question\": \"Which expression equals (a + b)²?\",\n      \"options\": [\"a² + 2ab + b²\", \"a² + b²\", \"a² − 2ab + b²\", \"a² − b²\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"The square of a sum is a² + 2ab + b².\"\n    },\n    {\n      \"question\": \"A rectangle has perimeter 30 cm and length 9 cm. What is its area?\",\n      \"options\": [\"45 cm²\", \"48 cm²\", \"60 cm²\", \"54 cm²\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"The breadth is 15 − 9 = 6 cm, so the area is 9 × 6 = 54 cm².\"\n    },\n    {\n      \"question\": \"What are the possible outcomes when a coin is tossed once?\",\n      \"options\": [\"Head and tail\", \"Head only\", \"Tail only\", \"Two heads\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"A single coin toss can result in either a head or a tail.\"\n    },\n    {\n      \"question\": \"If a + b = 7 and ab = 10, what is a³ + b³?\",\n      \"options\": [\"73\", \"103\", \"133\", \"343\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Using a³ + b³ = (a + b)³ − 3ab(a + b), we get 343 − 210 = 133.\"\n    },\n    {\n      \"question\": \"Which point lies on the graph of y = 2x + 1?\",\n      \"options\": [\"(1, 2)\", \"(2, 5)\", \"(3, 5)\", \"(4, 7)\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"For x = 2, the equation gives y = 2(2) + 1 = 5.\"\n    },\n    {\n      \"question\": \"What is the probability of an impossible event?\",\n      \"options\": [\"1\", \"1/2\", \"2\", \"0\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"An impossible event cannot occur, so its probability is 0.\"\n    },\n    {\n      \"question\": \"A triangle has sides 13 cm, 14 cm and 15 cm. What is its area?\",\n      \"options\": [\"42 cm²\", \"84 cm²\", \"90 cm²\", \"105 cm²\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"The semiperimeter is 21 cm. By Heron's formula, the area is √(21 × 8 × 7 × 6) = 84 cm².\"\n    },\n    {\n      \"question\": \"Which is the factorised form of x² − 10x + 25?\",\n      \"options\": [\"(x − 5)²\", \"(x + 5)²\", \"(x − 10)(x + 5)\", \"(x − 25)(x − 1)\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"The expression matches x² − 2(5)x + 5², which is (x − 5)².\"\n    },\n    {\n      \"question\": \"Which of these is a linear polynomial in x?\",\n      \"options\": [\"x² + 1\", \"7\", \"5x − 2\", \"x³ − x\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"A linear polynomial has degree 1, and 5x − 2 has highest power 1.\"\n    },\n    {\n      \"question\": \"A diagonal divides a quadrilateral into triangles with side lengths 13 cm, 14 cm, 15 cm and 13 cm, 13 cm, 10 cm. What is the area of the quadrilateral?\",\n      \"options\": [\"120 cm²\", \"132 cm²\", \"140 cm²\", \"144 cm²\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"Heron's formula gives 84 cm² for the first triangle. The second has base 10 cm and height 12 cm, so its area is 60 cm². The total is 144 cm².\"\n    },\n    {\n      \"question\": \"A coin is tossed 50 times and lands heads 28 times. What is the experimental probability of tails?\",\n      \"options\": [\"14/25\", \"11/25\", \"1/2\", \"3/25\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"Tails occurred 50 − 28 = 22 times, so its experimental probability is 22/50 = 11/25.\"\n    },\n    {\n      \"question\": \"Which expression equals (a − b)³?\",\n      \"options\": [\"a³ − b³\", \"a³ − 3ab + b³\", \"a³ − 3a²b + 3ab² − b³\", \"a³ + 3a²b + 3ab² + b³\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Expanding (a − b)³ gives a³ − 3a²b + 3ab² − b³.\"\n    },\n    {\n      \"question\": \"A square of side a + b is divided using lengths a and b along each side. What is the total area of the two rectangular parts?\",\n      \"options\": [\"2ab\", \"ab\", \"a² + b²\", \"a² − b²\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Each rectangle has area ab, so their combined area is 2ab.\"\n    },\n    {\n      \"question\": \"A straight line passes through (2, 7) and (5, 13). At what x-value does it cross the x-axis?\",\n      \"options\": [\"−3\", \"−1\", \"1/2\", \"−3/2\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"The line has equation y = 2x + 3. Setting y = 0 gives x = −3/2.\"\n    },\n    {\n      \"question\": \"If a² + b² + c² = 29 and ab + bc + ca = 26, what is (a + b + c)²?\",\n      \"options\": [\"55\", \"58\", \"81\", \"110\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Using the identity, (a + b + c)² = 29 + 2(26) = 81.\"\n    },\n    {\n      \"question\": \"What is the perimeter of a rectangle with length 6 cm and breadth 4 cm?\",\n      \"options\": [\"10 cm\", \"20 cm\", \"24 cm\", \"28 cm\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"The perimeter is 2(6 + 4) = 20 cm.\"\n    },\n    {\n      \"question\": \"A bus arrived late on 18 of 60 observed days. Based on this data, what is its experimental probability of arriving late?\",\n      \"options\": [\"0.18\", \"0.25\", \"0.60\", \"0.30\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"The experimental probability is 18/60 = 0.30.\"\n    },\n    {\n      \"question\": \"Which is the factorised form of x³ − 8?\",\n      \"options\": [\"(x − 2)(x² + 2x + 4)\", \"(x − 2)(x² − 2x + 4)\", \"(x + 2)(x² − 2x + 4)\", \"(x − 2)(x² + 4)\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Using a³ − b³ = (a − b)(a² + ab + b²), take a = x and b = 2.\"\n    }\n  ]\n}",
+  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"Two lines intersect. If one angle is 68°, what is the measure of an adjacent angle?\",\n      \"options\": [\"68°\", \"112°\", \"122°\", \"92°\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"Adjacent angles forming a linear pair add up to 180°, so the angle is 180° − 68° = 112°.\"\n    },\n    {\n      \"question\": \"Two vertically opposite angles are (3x + 10)° and (5x − 30)°. What is x?\",\n      \"options\": [\"10\", \"15\", \"20\", \"25\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Vertically opposite angles are equal. Solving 3x + 10 = 5x − 30 gives x = 20.\"\n    },\n    {\n      \"question\": \"A ray divides a right angle into two angles. If one angle is 37°, what is the other?\",\n      \"options\": [\"53°\", \"43°\", \"63°\", \"143°\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"A right angle is 90°, so the other angle is 90° − 37° = 53°.\"\n    },\n    {\n      \"question\": \"A transversal cuts two parallel lines. If one angle is 115°, what is its corresponding angle?\",\n      \"options\": [\"65°\", \"75°\", \"105°\", \"115°\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"Corresponding angles are equal when a transversal cuts parallel lines.\"\n    },\n    {\n      \"question\": \"A transversal cuts two parallel lines. A pair of alternate interior angles measure (2x + 10)° and (3x − 20)°. What is x?\",\n      \"options\": [\"20\", \"30\", \"40\", \"50\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"Alternate interior angles are equal. Solving 2x + 10 = 3x − 20 gives x = 30.\"\n    },\n    {\n      \"question\": \"Two interior angles on the same side of a transversal cutting parallel lines are 3x° and (2x + 10)°. What is x?\",\n      \"options\": [\"30\", \"32\", \"34\", \"36\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"These interior angles add up to 180°. Thus 3x + 2x + 10 = 180, giving x = 34.\"\n    },\n    {\n      \"question\": \"A transversal cuts two lines. Which observation proves that the two lines are parallel?\",\n      \"options\": [\n        \"A pair of corresponding angles are equal.\",\n        \"A pair of corresponding angles add up to 90°.\",\n        \"A pair of alternate interior angles add up to 90°.\",\n        \"A pair of interior angles on the same side are equal.\"\n      ],\n      \"answerIndex\": 0,\n      \"explanation\": \"If corresponding angles are equal, the lines cut by the transversal are parallel.\"\n    },\n    {\n      \"question\": \"A point P lies outside line l. How can you draw a line through P parallel to l using perpendicular lines?\",\n      \"options\": [\n        \"Draw any line through P that meets l.\",\n        \"Draw a line through P perpendicular to l.\",\n        \"Draw two lines through P that meet l at different angles.\",\n        \"Draw a perpendicular to l through P, then a perpendicular to it at P.\"\n      ],\n      \"answerIndex\": 3,\n      \"explanation\": \"Two lines perpendicular to the same line are parallel to each other.\"\n    },\n    {\n      \"question\": \"A transversal cuts two parallel lines. If one of the eight angles is 42°, how many of the eight angles are obtuse?\",\n      \"options\": [\"2\", \"4\", \"6\", \"8\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"Four angles are 42° and the other four are 180° − 42° = 138°, which are obtuse.\"\n    },\n    {\n      \"question\": \"A transversal meets line l at an angle of 65°. To draw a parallel line through a point on the transversal outside l, what should the corresponding angle be?\",\n      \"options\": [\"25°\", \"115°\", \"65°\", \"125°\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Making the corresponding angle 65° ensures that the new line is parallel to l.\"\n    }\n  ]\n}",
   "parsedResult": [
     {
-      "question": "What is the degree of the polynomial 4x² − 3x + 7?",
-      "explanation": "The highest power of x with a non-zero coefficient is 2.",
+      "question": "Two lines intersect. If one angle is 68°, what is the measure of an adjacent angle?",
+      "explanation": "Adjacent angles forming a linear pair add up to 180°, so the angle is 180° − 68° = 112°.",
       "options": [
-        "A. 1",
-        "B. 2",
-        "C. 3",
-        "D. 7"
+        "A. 68°",
+        "B. 112°",
+        "C. 122°",
+        "D. 92°"
       ],
       "correctOption": "B",
-      "correctAnswer": "2",
+      "correctAnswer": "112°",
       "questionType": "mcq"
     },
     {
-      "question": "What is the zero of the polynomial 3x − 12?",
-      "explanation": "Setting 3x − 12 = 0 gives x = 4.",
+      "question": "Two vertically opposite angles are (3x + 10)° and (5x − 30)°. What is x?",
+      "explanation": "Vertically opposite angles are equal. Solving 3x + 10 = 5x − 30 gives x = 20.",
       "options": [
-        "A. −4",
-        "B. 3",
-        "C. 4",
-        "D. 12"
+        "A. 10",
+        "B. 15",
+        "C. 20",
+        "D. 25"
       ],
       "correctOption": "C",
+      "correctAnswer": "20",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A ray divides a right angle into two angles. If one angle is 37°, what is the other?",
+      "explanation": "A right angle is 90°, so the other angle is 90° − 37° = 53°.",
+      "options": [
+        "A. 53°",
+        "B. 43°",
+        "C. 63°",
+        "D. 143°"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "53°",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A transversal cuts two parallel lines. If one angle is 115°, what is its corresponding angle?",
+      "explanation": "Corresponding angles are equal when a transversal cuts parallel lines.",
+      "options": [
+        "A. 65°",
+        "B. 75°",
+        "C. 105°",
+        "D. 115°"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "115°",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A transversal cuts two parallel lines. A pair of alternate interior angles measure (2x + 10)° and (3x − 20)°. What is x?",
+      "explanation": "Alternate interior angles are equal. Solving 2x + 10 = 3x − 20 gives x = 30.",
+      "options": [
+        "A. 20",
+        "B. 30",
+        "C. 40",
+        "D. 50"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "30",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Two interior angles on the same side of a transversal cutting parallel lines are 3x° and (2x + 10)°. What is x?",
+      "explanation": "These interior angles add up to 180°. Thus 3x + 2x + 10 = 180, giving x = 34.",
+      "options": [
+        "A. 30",
+        "B. 32",
+        "C. 34",
+        "D. 36"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "34",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A transversal cuts two lines. Which observation proves that the two lines are parallel?",
+      "explanation": "If corresponding angles are equal, the lines cut by the transversal are parallel.",
+      "options": [
+        "A. pair of corresponding angles are equal.",
+        "B. pair of corresponding angles add up to 90°.",
+        "C. pair of alternate interior angles add up to 90°.",
+        "D. pair of interior angles on the same side are equal."
+      ],
+      "correctOption": "A",
+      "correctAnswer": "pair of corresponding angles are equal.",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A point P lies outside line l. How can you draw a line through P parallel to l using perpendicular lines?",
+      "explanation": "Two lines perpendicular to the same line are parallel to each other.",
+      "options": [
+        "A. Draw any line through P that meets l.",
+        "B. Draw a line through P perpendicular to l.",
+        "C. Draw two lines through P that meet l at different angles.",
+        "D. Draw a perpendicular to l through P, then a perpendicular to it at P."
+      ],
+      "correctOption": "D",
+      "correctAnswer": "Draw a perpendicular to l through P, then a perpendicular to it at P.",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A transversal cuts two parallel lines. If one of the eight angles is 42°, how many of the eight angles are obtuse?",
+      "explanation": "Four angles are 42° and the other four are 180° − 42° = 138°, which are obtuse.",
+      "options": [
+        "A. 2",
+        "B. 4",
+        "C. 6",
+        "D. 8"
+      ],
+      "correctOption": "B",
       "correctAnswer": "4",
       "questionType": "mcq"
     },
     {
-      "question": "Which expression equals (a + b)²?",
-      "explanation": "The square of a sum is a² + 2ab + b².",
+      "question": "A transversal meets line l at an angle of 65°. To draw a parallel line through a point on the transversal outside l, what should the corresponding angle be?",
+      "explanation": "Making the corresponding angle 65° ensures that the new line is parallel to l.",
       "options": [
-        "A. a² + 2ab + b²",
-        "B. a² + b²",
-        "C. a² − 2ab + b²",
-        "D. a² − b²"
-      ],
-      "correctOption": "A",
-      "correctAnswer": "a² + 2ab + b²",
-      "questionType": "mcq"
-    },
-    {
-      "question": "A rectangle has perimeter 30 cm and length 9 cm. What is its area?",
-      "explanation": "The breadth is 15 − 9 = 6 cm, so the area is 9 × 6 = 54 cm².",
-      "options": [
-        "A. 45 cm²",
-        "B. 48 cm²",
-        "C. 60 cm²",
-        "D. 54 cm²"
-      ],
-      "correctOption": "D",
-      "correctAnswer": "54 cm²",
-      "questionType": "mcq"
-    },
-    {
-      "question": "What are the possible outcomes when a coin is tossed once?",
-      "explanation": "A single coin toss can result in either a head or a tail.",
-      "options": [
-        "A. Head and tail",
-        "B. Head only",
-        "C. Tail only",
-        "D. Two heads"
-      ],
-      "correctOption": "A",
-      "correctAnswer": "Head and tail",
-      "questionType": "mcq"
-    },
-    {
-      "question": "If a + b = 7 and ab = 10, what is a³ + b³?",
-      "explanation": "Using a³ + b³ = (a + b)³ − 3ab(a + b), we get 343 − 210 = 133.",
-      "options": [
-        "A. 73",
-        "B. 103",
-        "C. 133",
-        "D. 343"
+        "A. 25°",
+        "B. 115°",
+        "C. 65°",
+        "D. 125°"
       ],
       "correctOption": "C",
-      "correctAnswer": "133",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which point lies on the graph of y = 2x + 1?",
-      "explanation": "For x = 2, the equation gives y = 2(2) + 1 = 5.",
-      "options": [
-        "A. (1, 2)",
-        "B. (2, 5)",
-        "C. (3, 5)",
-        "D. (4, 7)"
-      ],
-      "correctOption": "B",
-      "correctAnswer": "(2, 5)",
-      "questionType": "mcq"
-    },
-    {
-      "question": "What is the probability of an impossible event?",
-      "explanation": "An impossible event cannot occur, so its probability is 0.",
-      "options": [
-        "A. 1",
-        "B. 1/2",
-        "C. 2",
-        "D. 0"
-      ],
-      "correctOption": "D",
-      "correctAnswer": "0",
-      "questionType": "mcq"
-    },
-    {
-      "question": "A triangle has sides 13 cm, 14 cm and 15 cm. What is its area?",
-      "explanation": "The semiperimeter is 21 cm. By Heron's formula, the area is √(21 × 8 × 7 × 6) = 84 cm².",
-      "options": [
-        "A. 42 cm²",
-        "B. 84 cm²",
-        "C. 90 cm²",
-        "D. 105 cm²"
-      ],
-      "correctOption": "B",
-      "correctAnswer": "84 cm²",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which is the factorised form of x² − 10x + 25?",
-      "explanation": "The expression matches x² − 2(5)x + 5², which is (x − 5)².",
-      "options": [
-        "A. (x − 5)²",
-        "B. (x + 5)²",
-        "C. (x − 10)(x + 5)",
-        "D. (x − 25)(x − 1)"
-      ],
-      "correctOption": "A",
-      "correctAnswer": "(x − 5)²",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which of these is a linear polynomial in x?",
-      "explanation": "A linear polynomial has degree 1, and 5x − 2 has highest power 1.",
-      "options": [
-        "A. x² + 1",
-        "B. 7",
-        "C. 5x − 2",
-        "D. x³ − x"
-      ],
-      "correctOption": "C",
-      "correctAnswer": "5x − 2",
-      "questionType": "mcq"
-    },
-    {
-      "question": "A diagonal divides a quadrilateral into triangles with side lengths 13 cm, 14 cm, 15 cm and 13 cm, 13 cm, 10 cm. What is the area of the quadrilateral?",
-      "explanation": "Heron's formula gives 84 cm² for the first triangle. The second has base 10 cm and height 12 cm, so its area is 60 cm². The total is 144 cm².",
-      "options": [
-        "A. 120 cm²",
-        "B. 132 cm²",
-        "C. 140 cm²",
-        "D. 144 cm²"
-      ],
-      "correctOption": "D",
-      "correctAnswer": "144 cm²",
-      "questionType": "mcq"
-    },
-    {
-      "question": "A coin is tossed 50 times and lands heads 28 times. What is the experimental probability of tails?",
-      "explanation": "Tails occurred 50 − 28 = 22 times, so its experimental probability is 22/50 = 11/25.",
-      "options": [
-        "A. 14/25",
-        "B. 11/25",
-        "C. 1/2",
-        "D. 3/25"
-      ],
-      "correctOption": "B",
-      "correctAnswer": "11/25",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which expression equals (a − b)³?",
-      "explanation": "Expanding (a − b)³ gives a³ − 3a²b + 3ab² − b³.",
-      "options": [
-        "A. a³ − b³",
-        "B. a³ − 3ab + b³",
-        "C. a³ − 3a²b + 3ab² − b³",
-        "D. a³ + 3a²b + 3ab² + b³"
-      ],
-      "correctOption": "C",
-      "correctAnswer": "a³ − 3a²b + 3ab² − b³",
-      "questionType": "mcq"
-    },
-    {
-      "question": "A square of side a + b is divided using lengths a and b along each side. What is the total area of the two rectangular parts?",
-      "explanation": "Each rectangle has area ab, so their combined area is 2ab.",
-      "options": [
-        "A. 2ab",
-        "B. ab",
-        "C. a² + b²",
-        "D. a² − b²"
-      ],
-      "correctOption": "A",
-      "correctAnswer": "2ab",
-      "questionType": "mcq"
-    },
-    {
-      "question": "A straight line passes through (2, 7) and (5, 13). At what x-value does it cross the x-axis?",
-      "explanation": "The line has equation y = 2x + 3. Setting y = 0 gives x = −3/2.",
-      "options": [
-        "A. −3",
-        "B. −1",
-        "C. 1/2",
-        "D. −3/2"
-      ],
-      "correctOption": "D",
-      "correctAnswer": "−3/2",
-      "questionType": "mcq"
-    },
-    {
-      "question": "If a² + b² + c² = 29 and ab + bc + ca = 26, what is (a + b + c)²?",
-      "explanation": "Using the identity, (a + b + c)² = 29 + 2(26) = 81.",
-      "options": [
-        "A. 55",
-        "B. 58",
-        "C. 81",
-        "D. 110"
-      ],
-      "correctOption": "C",
-      "correctAnswer": "81",
-      "questionType": "mcq"
-    },
-    {
-      "question": "What is the perimeter of a rectangle with length 6 cm and breadth 4 cm?",
-      "explanation": "The perimeter is 2(6 + 4) = 20 cm.",
-      "options": [
-        "A. 10 cm",
-        "B. 20 cm",
-        "C. 24 cm",
-        "D. 28 cm"
-      ],
-      "correctOption": "B",
-      "correctAnswer": "20 cm",
-      "questionType": "mcq"
-    },
-    {
-      "question": "A bus arrived late on 18 of 60 observed days. Based on this data, what is its experimental probability of arriving late?",
-      "explanation": "The experimental probability is 18/60 = 0.30.",
-      "options": [
-        "A. 0.18",
-        "B. 0.25",
-        "C. 0.60",
-        "D. 0.30"
-      ],
-      "correctOption": "D",
-      "correctAnswer": "0.30",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which is the factorised form of x³ − 8?",
-      "explanation": "Using a³ − b³ = (a − b)(a² + ab + b²), take a = x and b = 2.",
-      "options": [
-        "A. (x − 2)(x² + 2x + 4)",
-        "B. (x − 2)(x² − 2x + 4)",
-        "C. (x + 2)(x² − 2x + 4)",
-        "D. (x − 2)(x² + 4)"
-      ],
-      "correctOption": "A",
-      "correctAnswer": "(x − 2)(x² + 2x + 4)",
+      "correctAnswer": "65°",
       "questionType": "mcq"
     }
   ]
