@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, timestamp, serial, json, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, timestamp, serial, json, boolean, doublePrecision, uniqueIndex } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { index } from "drizzle-orm/pg-core";
@@ -339,4 +339,91 @@ export const insertGeneratedTestQuestionSchema = createInsertSchema(generatedTes
 
 export type InsertGeneratedTestQuestion = z.infer<typeof insertGeneratedTestQuestionSchema>;
 export type GeneratedTestQuestion = typeof generatedTestQuestions.$inferSelect;
+
+export const languageTutorSessions = pgTable(
+  "language_tutor_sessions",
+  {
+    id: varchar("id", { length: 64 }).primaryKey().default(sql`gen_random_uuid()::text`),
+    userId: text("user_id").notNull(),
+    userEmail: text("user_email"),
+    userName: text("user_name"),
+    language: varchar("language", { length: 32 }).notNull(),
+    modelId: varchar("model_id", { length: 64 }).notNull(),
+    abTestGroup: varchar("ab_test_group", { length: 32 }).notNull().default("default"),
+    promptVersion: varchar("prompt_version", { length: 64 }).notNull(),
+    pricingVersion: varchar("pricing_version", { length: 64 }).notNull(),
+    usdToInrRate: doublePrecision("usd_to_inr_rate").notNull().default(85.0),
+    plannedMinutes: integer("planned_minutes").notNull(),
+    startedAt: timestamp("started_at").notNull().defaultNow(),
+    endedAt: timestamp("ended_at"),
+    durationSeconds: integer("duration_seconds").notNull().default(0),
+    totalInputTokens: integer("total_input_tokens").notNull().default(0),
+    cachedInputTokens: integer("cached_input_tokens").notNull().default(0),
+    uncachedInputTokens: integer("uncached_input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    audioInputTokens: integer("audio_input_tokens").notNull().default(0),
+    cachedAudioInputTokens: integer("cached_audio_input_tokens").notNull().default(0),
+    audioOutputTokens: integer("audio_output_tokens").notNull().default(0),
+    textInputTokens: integer("text_input_tokens").notNull().default(0),
+    cachedTextInputTokens: integer("cached_text_input_tokens").notNull().default(0),
+    textOutputTokens: integer("text_output_tokens").notNull().default(0),
+    cacheHitPct: doublePrecision("cache_hit_pct").notNull().default(0),
+    estimatedCostUsd: doublePrecision("estimated_cost_usd").notNull().default(0),
+    estimatedCostInr: doublePrecision("estimated_cost_inr").notNull().default(0),
+    avgLatencyMs: integer("avg_latency_ms").notNull().default(0),
+    responseCount: integer("response_count").notNull().default(0),
+    status: varchar("status", { length: 32 }).notNull().default("active"),
+    disconnectReason: text("disconnect_reason"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    userStartedIdx: index("idx_lt_sessions_user_started").on(table.userId, table.startedAt),
+    modelIdx: index("idx_lt_sessions_model").on(table.modelId),
+    statusIdx: index("idx_lt_sessions_status").on(table.status),
+  }),
+);
+
+export type LanguageTutorSession = typeof languageTutorSessions.$inferSelect;
+
+export const languageTutorUsageEvents = pgTable(
+  "language_tutor_usage_events",
+  {
+    id: varchar("id", { length: 64 }).primaryKey().default(sql`gen_random_uuid()::text`),
+    sessionId: varchar("session_id", { length: 64 })
+      .notNull()
+      .references(() => languageTutorSessions.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    responseId: varchar("response_id", { length: 128 }).notNull(),
+    modelId: varchar("model_id", { length: 64 }).notNull(),
+    turnIndex: integer("turn_index").notNull().default(1),
+    latencyMs: integer("latency_ms").notNull().default(0),
+    totalInputTokens: integer("total_input_tokens").notNull().default(0),
+    cachedInputTokens: integer("cached_input_tokens").notNull().default(0),
+    uncachedInputTokens: integer("uncached_input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    audioInputTokens: integer("audio_input_tokens").notNull().default(0),
+    cachedAudioInputTokens: integer("cached_audio_input_tokens").notNull().default(0),
+    audioOutputTokens: integer("audio_output_tokens").notNull().default(0),
+    textInputTokens: integer("text_input_tokens").notNull().default(0),
+    cachedTextInputTokens: integer("cached_text_input_tokens").notNull().default(0),
+    textOutputTokens: integer("text_output_tokens").notNull().default(0),
+    cacheHitPct: doublePrecision("cache_hit_pct").notNull().default(0),
+    estimatedCostUsd: doublePrecision("estimated_cost_usd").notNull().default(0),
+    estimatedCostInr: doublePrecision("estimated_cost_inr").notNull().default(0),
+    rawUsageJson: json("raw_usage_json"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    sessionResponseUq: uniqueIndex("uq_lt_usage_session_response").on(
+      table.sessionId,
+      table.responseId,
+    ),
+    sessionIdx: index("idx_lt_usage_session").on(table.sessionId),
+    createdIdx: index("idx_lt_usage_created").on(table.createdAt),
+  }),
+);
+
+export type LanguageTutorUsageEvent = typeof languageTutorUsageEvents.$inferSelect;
+
 

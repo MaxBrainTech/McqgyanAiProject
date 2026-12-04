@@ -21,6 +21,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { authFetch } from "@/lib/authSession";
 
 type Language = "german" | "french" | "italian";
 type TutorStatus =
@@ -64,7 +65,7 @@ function formatCountdown(seconds: number): string {
 
 export default function LanguageTutor() {
   const [language, setLanguage] = useState<Language>("german");
-  const [duration, setDuration] = useState<5 | 10>(5);
+  const [duration, setDuration] = useState<number>(5);
   const [status, setStatus] = useState<TutorStatus>("ready");
   const [remaining, setRemaining] = useState(0);
   const [muted, setMuted] = useState(false);
@@ -72,6 +73,11 @@ export default function LanguageTutor() {
   const [lines, setLines] = useState<TranscriptLine[]>([]);
   const [review, setReview] = useState("");
   const [reviewReady, setReviewReady] = useState(false);
+  const [quotaInfo, setQuotaInfo] = useState<{
+    plan: string;
+    remainingDailyMinutes: number;
+    remainingMonthlyMinutes: number;
+  } | null>(null);
 
   const peerRef = useRef<RTCPeerConnection | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -88,6 +94,11 @@ export default function LanguageTutor() {
   const responseCreatePendingRef = useRef(false);
   const waitForResponseBeforeReviewRef = useRef(false);
   const reviewResponseStartedRef = useRef(false);
+  const sessionIdRef = useRef<string | null>(null);
+  const sessionStartedAtRef = useRef<number | null>(null);
+  const turnCountRef = useRef(0);
+  const lastResponseCreatedAtRef = useRef<number | null>(null);
+  const sessionEndedSentRef = useRef(false);
 
   const updateStatus = useCallback((next: TutorStatus) => {
     statusRef.current = next;
@@ -115,12 +126,64 @@ export default function LanguageTutor() {
     responseCreatePendingRef.current = false;
   }, []);
 
+  const refreshQuota = useCallback(() => {
+    void authFetch("/api/language-tutor/quota")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && typeof data.remainingDailyMinutes === "number") {
+          setQuotaInfo({
+            plan: String(data.plan || "free"),
+            remainingDailyMinutes: data.remainingDailyMinutes,
+            remainingMonthlyMinutes: data.remainingMonthlyMinutes,
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    refreshQuota();
+  }, [refreshQuota]);
+
+  const finalizeRemoteSession = useCallback(
+    (
+      endStatus: "completed" | "abandoned" | "error",
+      disconnectReason?: string,
+      keepalive = false,
+    ) => {
+      const sid = sessionIdRef.current;
+      if (!sid || sessionEndedSentRef.current) return;
+      sessionEndedSentRef.current = true;
+      const durationSeconds = sessionStartedAtRef.current
+        ? Math.max(0, Math.round((Date.now() - sessionStartedAtRef.current) / 1000))
+        : 0;
+
+      void authFetch("/api/language-tutor/session/end", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        keepalive,
+        body: JSON.stringify({
+          sessionId: sid,
+          status: endStatus,
+          durationSeconds,
+          ...(disconnectReason ? { disconnectReason } : {}),
+        }),
+      })
+        .then(() => {
+          if (!keepalive) refreshQuota();
+        })
+        .catch(() => {});
+    },
+    [refreshQuota],
+  );
+
   const completeReview = useCallback(() => {
     if (finalizedRef.current) return;
     finalizedRef.current = true;
+    finalizeRemoteSession("completed");
     releaseResources();
     updateStatus("finished");
-  }, [releaseResources, updateStatus]);
+  }, [finalizeRemoteSession, releaseResources, updateStatus]);
 
   const sendReviewResponse = useCallback(() => {
     if (reviewResponseStartedRef.current || finalizedRef.current) return;
@@ -178,10 +241,24 @@ export default function LanguageTutor() {
     sendReviewResponse();
   }, [completeReview, sendReviewResponse, updateStatus]);
 
+  const maxAvailableMinutes = quotaInfo
+    ? Math.max(
+        0,
+        Math.min(
+          quotaInfo.remainingDailyMinutes,
+          quotaInfo.remainingMonthlyMinutes,
+        ),
+      )
+    : 10;
+  const effectiveDuration = quotaInfo
+    ? Math.max(0, Math.min(duration, maxAvailableMinutes))
+    : duration;
+
   const beginPracticeClock = useCallback(() => {
+    const activeMinutes = effectiveDuration > 0 ? effectiveDuration : duration;
     if (deadlineRef.current === null) {
-      deadlineRef.current = Date.now() + duration * 60_000;
-      setRemaining(duration * 60);
+      deadlineRef.current = Date.now() + activeMinutes * 60_000;
+      setRemaining(activeMinutes * 60);
     }
     if (
       statusRef.current === "connecting" ||
@@ -189,7 +266,7 @@ export default function LanguageTutor() {
     ) {
       updateStatus("live");
     }
-  }, [duration, updateStatus]);
+  }, [duration, effectiveDuration, updateStatus]);
 
   useEffect(() => {
     if (status !== "live" && status !== "reconnecting") return;
@@ -211,13 +288,31 @@ export default function LanguageTutor() {
     };
   }, [status, requestReview]);
 
-  useEffect(() => () => releaseResources(), [releaseResources]);
+  useEffect(() => {
+    const handlePageHide = () => {
+      if (sessionIdRef.current && !finalizedRef.current) {
+        finalizeRemoteSession("abandoned", "page_unloaded", true);
+      }
+    };
+    window.addEventListener("pagehide", handlePageHide);
+    return () => {
+      window.removeEventListener("pagehide", handlePageHide);
+      if (sessionIdRef.current && !finalizedRef.current) {
+        finalizeRemoteSession("abandoned", "component_unmounted", true);
+      }
+      releaseResources();
+    };
+  }, [finalizeRemoteSession, releaseResources]);
 
   function handleRealtimeEvent(event: MessageEvent<string>) {
     let payload: {
       type?: string;
       transcript?: string;
-      response?: { status?: string };
+      response?: {
+        id?: string;
+        status?: string;
+        usage?: Record<string, unknown>;
+      };
     };
     try {
       payload = JSON.parse(event.data) as typeof payload;
@@ -255,6 +350,40 @@ export default function LanguageTutor() {
     if (payload.type === "response.created") {
       responseCreatePendingRef.current = false;
       responseInProgressRef.current = true;
+      lastResponseCreatedAtRef.current = Date.now();
+    }
+    if (payload.type === "response.done") {
+      const sid = sessionIdRef.current;
+      const usage =
+        payload.response?.usage ??
+        (payload as { usage?: Record<string, unknown> }).usage;
+      if (sid && usage) {
+        const turnIndex = ++turnCountRef.current;
+        const responseId =
+          payload.response?.id || `turn-${turnIndex}-${Date.now()}`;
+        const latencyMs = lastResponseCreatedAtRef.current
+          ? Math.max(0, Date.now() - lastResponseCreatedAtRef.current)
+          : 0;
+        void authFetch("/api/language-tutor/usage", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId: sid,
+            responseId,
+            turnIndex,
+            latencyMs,
+            usage,
+          }),
+        })
+          .then(async (res) => {
+            if (!res.ok) {
+              console.warn("[LanguageTutor] Usage metering returned", res.status);
+            }
+          })
+          .catch((err) => {
+            console.warn("[LanguageTutor] Usage metering failed", err);
+          });
+      }
     }
     if (payload.type === "response.done" && finishRequestedRef.current) {
       responseCreatePendingRef.current = false;
@@ -298,7 +427,11 @@ export default function LanguageTutor() {
     responseCreatePendingRef.current = false;
     waitForResponseBeforeReviewRef.current = false;
     reviewResponseStartedRef.current = false;
-    setRemaining(duration * 60);
+    const requestedMinutes =
+      quotaInfo && maxAvailableMinutes > 0
+        ? Math.min(duration, maxAvailableMinutes)
+        : duration;
+    setRemaining(requestedMinutes * 60);
     updateStatus("connecting");
 
     let localStream: MediaStream | null = null;
@@ -413,15 +546,18 @@ export default function LanguageTutor() {
         throw new Error("Could not prepare the secure audio connection.");
       }
 
-      const sessionRes = await fetch("/api/language-tutor/session", {
+      const sessionRes = await authFetch("/api/language-tutor/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ language, durationMinutes: duration }),
+        body: JSON.stringify({ language, durationMinutes: requestedMinutes }),
       });
 
       const sessionJson = (await sessionRes.json().catch(() => ({}))) as {
         clientSecret?: string;
+        sessionId?: string;
+        durationMinutes?: number;
+        remainingDailyMinutes?: number;
+        remainingMonthlyMinutes?: number;
         error?: string;
       };
 
@@ -430,6 +566,24 @@ export default function LanguageTutor() {
           sessionJson.error ||
             "Could not start live language tutor session. Please try again.",
         );
+      }
+
+      if (typeof sessionJson.durationMinutes === "number") {
+        setRemaining(sessionJson.durationMinutes * 60);
+      }
+
+      sessionIdRef.current = sessionJson.sessionId || null;
+      sessionStartedAtRef.current = Date.now();
+      turnCountRef.current = 0;
+      lastResponseCreatedAtRef.current = null;
+      sessionEndedSentRef.current = false;
+      if (typeof sessionJson.remainingDailyMinutes === "number") {
+        setQuotaInfo((prev) => ({
+          plan: prev?.plan || "free",
+          remainingDailyMinutes: sessionJson.remainingDailyMinutes!,
+          remainingMonthlyMinutes:
+            sessionJson.remainingMonthlyMinutes ?? prev?.remainingMonthlyMinutes ?? 0,
+        }));
       }
 
       const response = await fetch("https://api.openai.com/v1/realtime/calls", {
@@ -471,6 +625,10 @@ export default function LanguageTutor() {
           : caught instanceof Error
             ? caught.message
             : "We could not connect to your tutor. Please try again.",
+      );
+      finalizeRemoteSession(
+        "error",
+        caught instanceof Error ? caught.message : "connection_failed",
       );
       releaseResources();
       updateStatus("error");
@@ -517,6 +675,11 @@ export default function LanguageTutor() {
           <Badge variant="outline" className="text-xs">
             German · French · Italian
           </Badge>
+          {quotaInfo && (
+            <Badge variant="outline" className="text-xs font-medium">
+              {quotaInfo.plan.toUpperCase()} · {quotaInfo.remainingDailyMinutes}m today / {quotaInfo.remainingMonthlyMinutes}m month left
+            </Badge>
+          )}
         </div>
         <CardTitle id="tutor-title" className="text-xl sm:text-2xl font-bold">
           AI Language Tutor — Live Speaking Practice
@@ -592,6 +755,11 @@ export default function LanguageTutor() {
                     );
                   })}
                 </div>
+                {quotaInfo && maxAvailableMinutes > 0 && maxAvailableMinutes < duration && (
+                  <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                    You have {maxAvailableMinutes}m left — this session will automatically use your remaining {maxAvailableMinutes}m.
+                  </p>
+                )}
               </div>
 
               <div className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-3 text-xs sm:text-sm text-muted-foreground">
@@ -617,10 +785,17 @@ export default function LanguageTutor() {
                 size="lg"
                 className="w-full sm:w-auto rounded-xl gap-2"
                 onClick={startSession}
+                disabled={quotaInfo !== null && maxAvailableMinutes < 1}
                 data-testid="tutor-start"
               >
                 <Mic className="h-4 w-4" />
-                <span>Start speaking · Allow microphone</span>
+                <span>
+                  {quotaInfo !== null && maxAvailableMinutes < 1
+                    ? "Daily / Monthly voice quota reached"
+                    : quotaInfo && maxAvailableMinutes < duration
+                      ? `Start ${maxAvailableMinutes}m speaking · Allow microphone`
+                      : "Start speaking · Allow microphone"}
+                </span>
                 <AudioLines className="h-4 w-4" />
               </Button>
             </div>

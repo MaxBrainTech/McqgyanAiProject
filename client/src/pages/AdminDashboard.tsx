@@ -64,6 +64,7 @@ import {
   type AdminTeacher,
 } from "@/lib/adminApi";
 import AdminAnalytics from "@/pages/AdminAnalytics";
+import AdminLanguageTutorAnalytics from "@/components/AdminLanguageTutorAnalytics";
 import AdminGeneratedTests from "@/components/AdminGeneratedTests";
 import AdminPredefinedTopics from "@/components/AdminPredefinedTopics";
 import AdminPayments from "@/components/AdminPayments";
@@ -1314,7 +1315,7 @@ export default function AdminDashboard() {
               onValueChange={setActiveTab}
               className="w-full"
             >
-              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 rounded-xl border border-slate-200 bg-slate-100 p-1">
+              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-9 rounded-xl border border-slate-200 bg-slate-100 p-1">
                 <TabsTrigger
                   value="overview"
                   className="rounded-lg py-2 text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs"
@@ -1366,6 +1367,12 @@ export default function AdminDashboard() {
                   className="rounded-lg py-2 text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs"
                 >
                   Analytics
+                </TabsTrigger>
+                <TabsTrigger
+                  value="voice-tutor"
+                  className="rounded-lg py-2 text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs"
+                >
+                  Voice Tutor
                 </TabsTrigger>
               </TabsList>
 
@@ -1511,6 +1518,10 @@ export default function AdminDashboard() {
 
               <TabsContent value="analytics" className="mt-6">
                 <AdminAnalytics />
+              </TabsContent>
+
+              <TabsContent value="voice-tutor" className="mt-6">
+                <AdminLanguageTutorAnalytics />
               </TabsContent>
             </Tabs>
           </CardContent>

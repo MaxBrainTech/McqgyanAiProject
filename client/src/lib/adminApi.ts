@@ -612,5 +612,86 @@ export type AdminPaymentsResponse = {
 export const getAdminPayments = () =>
   fetchJson<AdminPaymentsResponse>("/api/admin/payments");
 
+export type AdminLanguageTutorAnalyticsResponse = {
+  summary: {
+    totalSessions: number;
+    activeSessions: number;
+    completedSessions: number;
+    abandonedSessions: number;
+    failedSessions: number;
+    totalVoiceMinutes: number;
+    totalCostUsd: number;
+    totalCostInr: number;
+    avgCostPerSessionUsd: number;
+    avgCostPerSessionInr: number;
+    totalInputTokens: number;
+    cachedInputTokens: number;
+    uncachedInputTokens: number;
+    outputTokens: number;
+    audioInputTokens: number;
+    audioOutputTokens: number;
+    textInputTokens: number;
+    textOutputTokens: number;
+    overallCacheHitPct: number;
+    avgLatencyMs: number;
+    completionRatePct: number;
+    connectionFailures: number;
+    dailyCacheAlert: boolean;
+    cacheAlertThresholdPct: number;
+  };
+  dailyBreakdown: Array<{
+    day: string;
+    sessions: number;
+    costUsd: number;
+    costInr: number;
+    totalInputTokens: number;
+    cachedInputTokens: number;
+    cacheHitPct: number;
+    belowThreshold: boolean;
+  }>;
+  modelComparison: Array<{
+    modelId: string;
+    sessions: number;
+    completedSessions: number;
+    totalMinutes: number;
+    totalCostUsd: number;
+    totalCostInr: number;
+    avgCostUsd: number;
+    avgCostInr: number;
+    cacheHitPct: number;
+    avgLatencyMs: number;
+  }>;
+  userUsage: Array<{
+    userId: string;
+    userName: string | null;
+    userEmail: string | null;
+    sessions: number;
+    totalMinutes: number;
+    totalCostUsd: number;
+    totalCostInr: number;
+    cacheHitPct: number;
+  }>;
+  recentSessions: Array<Record<string, any>>;
+};
+
+export const getAdminLanguageTutorAnalytics = (filters?: {
+  startDate?: string;
+  endDate?: string;
+  userId?: string;
+  modelId?: string;
+  status?: string;
+}) => {
+  const params = new URLSearchParams();
+  if (filters?.startDate) params.set("startDate", filters.startDate);
+  if (filters?.endDate) params.set("endDate", filters.endDate);
+  if (filters?.userId) params.set("userId", filters.userId);
+  if (filters?.modelId && filters.modelId !== "all") params.set("modelId", filters.modelId);
+  if (filters?.status && filters.status !== "all") params.set("status", filters.status);
+  const qs = params.toString();
+  return fetchJson<AdminLanguageTutorAnalyticsResponse>(
+    `/api/admin/language-tutor/analytics${qs ? `?${qs}` : ""}`,
+  );
+};
+
 
 

@@ -34,6 +34,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
+import AdminLanguageTutorAnalytics from "@/components/AdminLanguageTutorAnalytics";
 import { getAdminAnalytics, type AdminAnalyticsResponse } from "@/lib/adminApi";
 
 const DATE_LABEL_FORMAT = new Intl.DateTimeFormat("en-IN", {
@@ -678,6 +679,9 @@ export default function AdminAnalytics() {
           emptyDescription="Recent attempts will appear here once students submit tests."
         />
       </div>
+
+      {/* AI Language Tutor Cost, Caching & Usage Monitoring */}
+      <AdminLanguageTutorAnalytics />
     </div>
   );
 }

@@ -1,8 +1,25 @@
 import OpenAI from "openai";
 import type { Express, Request, Response } from "express";
 import { z } from "zod";
+import pool, { ensureBaseTables } from "../db";
+import { requireAdminSession } from "../adminAuth";
+import { requireStudentAuth, type StudentTokenPayload } from "../lib/authTokens";
 
-const MODEL = "gpt-realtime-2.1";
+type AuthenticatedRequest = Request & { student?: StudentTokenPayload };
+import {
+  CACHE_HIT_ALERT_THRESHOLD_PCT,
+  PRICING_VERSION,
+  PROMPT_VERSION,
+  RealtimeUsagePayloadSchema,
+  SUPPORTED_REALTIME_MODELS,
+  VOICE_PLAN_QUOTAS,
+  calculateRealtimeTurnCost,
+  getConfiguredRealtimeModel,
+  getUsdToInrRate,
+  resolveSessionRealtimeModel,
+  type RealtimeModelId,
+} from "../lib/realtimeConfig";
+
 const WINDOW_MS = 60 * 60 * 1000;
 const MAX_STARTS_PER_MINUTE = 8;
 const MAX_STARTS_PER_HOUR = 30;
@@ -10,11 +27,23 @@ const startsByIp = new Map<string, number[]>();
 
 const CreateLanguageTutorSessionBody = z.object({
   language: z.enum(["german", "french", "italian"]),
-  durationMinutes: z.union([z.literal(5), z.literal(10)]),
+  durationMinutes: z.number().int().min(1).max(10),
+  modelId: z.enum(SUPPORTED_REALTIME_MODELS).optional(),
 });
 
-const CreateLanguageTutorSessionResponse = z.object({
-  clientSecret: z.string().min(1),
+const RecordUsageBody = z.object({
+  sessionId: z.string().min(1).max(64),
+  responseId: z.string().min(1).max(255),
+  turnIndex: z.number().int().min(1).max(10_000).optional(),
+  latencyMs: z.number().int().min(0).max(600_000).optional(),
+  usage: RealtimeUsagePayloadSchema,
+});
+
+const EndSessionBody = z.object({
+  sessionId: z.string().min(1).max(64),
+  status: z.enum(["completed", "abandoned", "error"]),
+  durationSeconds: z.number().int().min(0).max(7200).optional(),
+  disconnectReason: z.string().max(300).optional(),
 });
 
 const languages = {
@@ -69,35 +98,120 @@ function isSameOriginRequest(req: Request): boolean {
   }
 }
 
+/**
+ * Stable prefix-first instructions to maximize automatic OpenAI Realtime Prompt Caching.
+ * Keep static tutor rules at the very beginning and only place minimal session parameters at the end.
+ */
 function createTutorInstructions(
   language: keyof typeof languages,
-  durationMinutes: 5 | 10,
+  durationMinutes: number,
 ): string {
   const selectedLanguage = languages[language];
   return [
     "You are a patient, encouraging beginner language tutor for school students.",
-    `The target language is ${selectedLanguage.name}. Coaching and explanations must be in English.`,
-    `The active speaking practice lasts ${durationMinutes} minutes. Start with a warm greeting, then ask one short, beginner-level question at a time in ${selectedLanguage.name}.`,
-    `A suitable opening is similar to: "${selectedLanguage.example}"`,
+    "Coaching and explanations must always be in English.",
     "Use simple A1-level words and short sentences. Give the student time to answer. If they struggle, offer a small hint in English, then let them try again.",
     "Correct gently: briefly explain in English, model the natural target-language phrase, and continue the conversation. Do not interrupt every small mistake.",
     "Keep the conversation age-appropriate and use safe, everyday topics. Do not ask for names, school names, addresses, contact details, or other personal information.",
     "When the student or app asks you to wrap up, stop asking new target-language questions and give a brief spoken review in English: one strength, one useful correction or area to practise, and two short target-language phrases to review. Be encouraging and do not assign a precise proficiency score.",
     "Keep ordinary spoken turns concise. Speak clearly and a little slower than normal.",
+    `Target language: ${selectedLanguage.name}. Practice duration: ${durationMinutes} minutes. Start with a warm greeting similar to "${selectedLanguage.example}", then ask one short beginner-level question at a time in ${selectedLanguage.name}.`,
   ].join(" ");
+}
+
+async function getStudentPlanAndQuota(userId: string): Promise<{
+  plan: "free" | "pro" | "premium";
+  dailyLimitMinutes: number;
+  monthlyLimitMinutes: number;
+  allowConcurrentSessions: boolean;
+  usedDailyMinutes: number;
+  usedMonthlyMinutes: number;
+  remainingDailyMinutes: number;
+  remainingMonthlyMinutes: number;
+}> {
+  await ensureBaseTables();
+
+  const profileRes = await pool.query(
+    `SELECT subscription_plan, plan_status, plan_expires_at
+     FROM student_profiles
+     WHERE user_id = $1
+     LIMIT 1`,
+    [userId],
+  );
+
+  let plan: "free" | "pro" | "premium" = "free";
+  const row = profileRes.rows[0];
+  if (row) {
+    const rawPlan = String(row.subscription_plan || "free").toLowerCase();
+    const isActive = String(row.plan_status || "").toLowerCase() === "active";
+    const expiresAt = row.plan_expires_at ? new Date(row.plan_expires_at) : null;
+    const notExpired = !expiresAt || expiresAt.getTime() > Date.now();
+    if (isActive && notExpired && (rawPlan === "pro" || rawPlan === "premium")) {
+      plan = rawPlan;
+    }
+  }
+
+  const quota = VOICE_PLAN_QUOTAS[plan];
+
+  // Auto-expire stale active sessions so a crashed browser tab does not lock the user
+  await pool.query(
+    `UPDATE language_tutor_sessions
+     SET status = 'abandoned',
+         ended_at = COALESCE(ended_at, NOW()),
+         duration_seconds = GREATEST(duration_seconds, LEAST(planned_minutes * 60, EXTRACT(EPOCH FROM (NOW() - started_at))::int)),
+         disconnect_reason = COALESCE(disconnect_reason, 'auto_expired_stale'),
+         updated_at = NOW()
+     WHERE user_id = $1
+       AND status = 'active'
+       AND started_at < NOW() - ((planned_minutes + 5) * INTERVAL '1 minute')`,
+    [userId],
+  );
+
+  const usageRes = await pool.query(
+    `SELECT
+       COALESCE(SUM(
+         CASE WHEN started_at >= DATE_TRUNC('day', NOW())
+           THEN GREATEST(1, CEIL(GREATEST(duration_seconds, CASE WHEN status = 'active' THEN planned_minutes * 60 ELSE 0 END) / 60.0))
+           ELSE 0 END
+       ), 0)::int AS daily_minutes,
+       COALESCE(SUM(
+         CASE WHEN started_at >= DATE_TRUNC('month', NOW())
+           THEN GREATEST(1, CEIL(GREATEST(duration_seconds, CASE WHEN status = 'active' THEN planned_minutes * 60 ELSE 0 END) / 60.0))
+           ELSE 0 END
+       ), 0)::int AS monthly_minutes
+     FROM language_tutor_sessions
+     WHERE user_id = $1
+       AND started_at >= DATE_TRUNC('month', NOW())`,
+    [userId],
+  );
+
+  const usedDailyMinutes = Number(usageRes.rows[0]?.daily_minutes ?? 0);
+  const usedMonthlyMinutes = Number(usageRes.rows[0]?.monthly_minutes ?? 0);
+
+  return {
+    plan,
+    dailyLimitMinutes: quota.dailyMinutes,
+    monthlyLimitMinutes: quota.monthlyMinutes,
+    allowConcurrentSessions: quota.allowConcurrentSessions,
+    usedDailyMinutes,
+    usedMonthlyMinutes,
+    remainingDailyMinutes: Math.max(0, quota.dailyMinutes - usedDailyMinutes),
+    remainingMonthlyMinutes: Math.max(0, quota.monthlyMinutes - usedMonthlyMinutes),
+  };
 }
 
 async function createRealtimeClientSecret(
   apiKey: string,
+  modelId: RealtimeModelId,
   language: keyof typeof languages,
-  durationMinutes: 5 | 10,
+  durationMinutes: number,
 ): Promise<string> {
   const tutorLanguage = languages[language];
   const payload = {
     expires_after: { anchor: "created_at" as const, seconds: 60 },
     session: {
       type: "realtime" as const,
-      model: MODEL,
+      model: modelId,
       output_modalities: ["audio" as const],
       instructions: createTutorInstructions(language, durationMinutes),
       max_output_tokens: 400,
@@ -154,13 +268,43 @@ async function createRealtimeClientSecret(
 }
 
 /**
- * Registers the live Language Tutor WebRTC session endpoint.
+ * Registers the live Language Tutor WebRTC session, quota, and usage metering endpoints.
  */
 export function registerLanguageTutorRoutes(app: Express): void {
+  app.get(
+    "/api/language-tutor/quota",
+    requireStudentAuth,
+    async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+      try {
+        const userId = req.student?.userId;
+        if (!userId) {
+          res.status(401).json({ error: "Student authentication required." });
+          return;
+        }
+        const quota = await getStudentPlanAndQuota(userId);
+        res.json({
+          ...quota,
+          defaultModel: getConfiguredRealtimeModel(),
+          promptVersion: PROMPT_VERSION,
+        });
+      } catch (error) {
+        console.error("[LanguageTutor] Failed to fetch quota:", error);
+        res.status(500).json({ error: "Failed to check voice practice quota." });
+      }
+    },
+  );
+
   app.post(
     "/api/language-tutor/session",
-    async (req: Request, res: Response): Promise<void> => {
+    requireStudentAuth,
+    async (req: AuthenticatedRequest, res: Response): Promise<void> => {
       res.setHeader("Cache-Control", "no-store");
+
+      const userId = req.student?.userId;
+      if (!userId) {
+        res.status(401).json({ error: "Please log in to start a Language Tutor session." });
+        return;
+      }
 
       const parsedInput = CreateLanguageTutorSessionBody.safeParse(req.body);
       if (!parsedInput.success) {
@@ -195,28 +339,547 @@ export function registerLanguageTutorRoutes(app: Express): void {
         return;
       }
 
-      const { language, durationMinutes } = parsedInput.data;
+      const { language, durationMinutes, modelId: requestedModel } = parsedInput.data;
 
       try {
+        const quota = await getStudentPlanAndQuota(userId);
+
+        if (!quota.allowConcurrentSessions) {
+          const activeRes = await pool.query(
+            `SELECT id FROM language_tutor_sessions
+             WHERE user_id = $1 AND status = 'active'
+             LIMIT 1`,
+            [userId],
+          );
+          if (activeRes.rows.length > 0) {
+            res.status(409).json({
+              error:
+                "You already have an active voice session in progress. Please finish or close it before starting a new one.",
+            });
+            return;
+          }
+        }
+
+        const maxAllowedMinutes = Math.min(
+          quota.remainingDailyMinutes,
+          quota.remainingMonthlyMinutes,
+        );
+
+        if (maxAllowedMinutes < 1) {
+          res.status(429).json({
+            error: `Voice practice quota reached (${quota.remainingDailyMinutes}m daily / ${quota.remainingMonthlyMinutes}m monthly remaining on your ${quota.plan.toUpperCase()} plan).`,
+            quota,
+          });
+          return;
+        }
+
+        const effectiveDurationMinutes = Math.min(
+          durationMinutes,
+          maxAllowedMinutes,
+        );
+
+        const allowModelOverride =
+          String(process.env.OPENAI_REALTIME_ALLOW_MODEL_OVERRIDE || "").toLowerCase() ===
+          "true";
+        const { modelId, abTestGroup } = resolveSessionRealtimeModel({
+          requestedModel: allowModelOverride ? requestedModel : undefined,
+          userId,
+        });
+
         const clientSecret = await createRealtimeClientSecret(
           apiKey,
+          modelId,
           language,
-          durationMinutes,
+          effectiveDurationMinutes,
         );
-        res
-          .status(201)
-          .json(CreateLanguageTutorSessionResponse.parse({ clientSecret }));
+
+        const usdToInrRate = getUsdToInrRate();
+        const insertRes = await pool.query(
+          `INSERT INTO language_tutor_sessions (
+             user_id, user_email, user_name, language, model_id, ab_test_group,
+             prompt_version, pricing_version, usd_to_inr_rate, planned_minutes, status
+           )
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'active')
+           RETURNING id`,
+          [
+            userId,
+            req.student?.email || null,
+            (req.student as { name?: string } | undefined)?.name || null,
+            language,
+            modelId,
+            abTestGroup,
+            PROMPT_VERSION,
+            PRICING_VERSION,
+            usdToInrRate,
+            effectiveDurationMinutes,
+          ],
+        );
+
+        const sessionId = String(insertRes.rows[0]?.id || "");
+
+        res.status(201).json({
+          clientSecret,
+          sessionId,
+          modelId,
+          abTestGroup,
+          promptVersion: PROMPT_VERSION,
+          pricingVersion: PRICING_VERSION,
+          durationMinutes: effectiveDurationMinutes,
+          remainingDailyMinutes: Math.max(
+            0,
+            quota.remainingDailyMinutes - effectiveDurationMinutes,
+          ),
+          remainingMonthlyMinutes: Math.max(
+            0,
+            quota.remainingMonthlyMinutes - effectiveDurationMinutes,
+          ),
+        });
       } catch (error) {
         const status = error instanceof OpenAI.APIError ? error.status : undefined;
         console.error("OpenAI Realtime client credential creation failed", {
           status,
-          model: MODEL,
           message: error instanceof Error ? error.message : String(error),
         });
         res.status(502).json({
           error:
             "The live audio connection could not be prepared. Please try again.",
         });
+      }
+    },
+  );
+
+  app.post(
+    "/api/language-tutor/usage",
+    requireStudentAuth,
+    async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+      const userId = req.student?.userId;
+      if (!userId) {
+        res.status(401).json({ error: "Student authentication required." });
+        return;
+      }
+
+      const parsed = RecordUsageBody.safeParse(req.body);
+      if (!parsed.success) {
+        console.warn("[LanguageTutor] Invalid usage payload:", parsed.error.flatten());
+        res.status(400).json({ error: "Invalid usage payload." });
+        return;
+      }
+
+      const { sessionId, responseId, turnIndex, latencyMs, usage } = parsed.data;
+
+      try {
+        await ensureBaseTables();
+        const sessionRes = await pool.query(
+          `SELECT id, user_id, model_id, usd_to_inr_rate, response_count
+           FROM language_tutor_sessions
+           WHERE id = $1
+           LIMIT 1`,
+          [sessionId],
+        );
+
+        const sessionRow = sessionRes.rows[0];
+        if (!sessionRow || String(sessionRow.user_id) !== userId) {
+          res.status(404).json({ error: "Voice session not found." });
+          return;
+        }
+
+        const modelId = String(sessionRow.model_id) as RealtimeModelId;
+        const usdToInrRate = Number(sessionRow.usd_to_inr_rate) || getUsdToInrRate();
+        const computed = calculateRealtimeTurnCost(modelId, usage, usdToInrRate);
+        const resolvedTurnIndex = turnIndex ?? Number(sessionRow.response_count || 0) + 1;
+
+        const insertRes = await pool.query(
+          `INSERT INTO language_tutor_usage_events (
+             session_id, user_id, response_id, model_id, turn_index, latency_ms,
+             total_input_tokens, cached_input_tokens, uncached_input_tokens, output_tokens,
+             audio_input_tokens, cached_audio_input_tokens, audio_output_tokens,
+             text_input_tokens, cached_text_input_tokens, text_output_tokens,
+             cache_hit_pct, estimated_cost_usd, estimated_cost_inr, raw_usage_json
+           )
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
+           ON CONFLICT (session_id, response_id) DO NOTHING
+           RETURNING id`,
+          [
+            sessionId,
+            userId,
+            responseId,
+            modelId,
+            resolvedTurnIndex,
+            latencyMs ?? 0,
+            computed.totalInputTokens,
+            computed.cachedInputTokens,
+            computed.uncachedInputTokens,
+            computed.outputTokens,
+            computed.audioInputTokens,
+            computed.cachedAudioInputTokens,
+            computed.audioOutputTokens,
+            computed.textInputTokens,
+            computed.cachedTextInputTokens,
+            computed.textOutputTokens,
+            computed.cacheHitPct,
+            computed.estimatedCostUsd,
+            computed.estimatedCostInr,
+            JSON.stringify(usage),
+          ],
+        );
+
+        if (insertRes.rows.length > 0) {
+          await pool.query(
+            `UPDATE language_tutor_sessions
+             SET total_input_tokens = total_input_tokens + $2,
+                 cached_input_tokens = cached_input_tokens + $3,
+                 uncached_input_tokens = uncached_input_tokens + $4,
+                 output_tokens = output_tokens + $5,
+                 audio_input_tokens = audio_input_tokens + $6,
+                 cached_audio_input_tokens = cached_audio_input_tokens + $7,
+                 audio_output_tokens = audio_output_tokens + $8,
+                 text_input_tokens = text_input_tokens + $9,
+                 cached_text_input_tokens = cached_text_input_tokens + $10,
+                 text_output_tokens = text_output_tokens + $11,
+                 estimated_cost_usd = estimated_cost_usd + $12,
+                 estimated_cost_inr = estimated_cost_inr + $13,
+                 cache_hit_pct = CASE
+                   WHEN (total_input_tokens + $2) > 0
+                   THEN ROUND((((cached_input_tokens + $3)::numeric / (total_input_tokens + $2)::numeric) * 100)::numeric, 2)::double precision
+                   ELSE 0
+                 END,
+                 avg_latency_ms = CASE
+                   WHEN $14 > 0 THEN ROUND(((avg_latency_ms * response_count) + $14)::numeric / (response_count + 1))::int
+                   ELSE avg_latency_ms
+                 END,
+                 response_count = response_count + 1,
+                 updated_at = NOW()
+             WHERE id = $1`,
+            [
+              sessionId,
+              computed.totalInputTokens,
+              computed.cachedInputTokens,
+              computed.uncachedInputTokens,
+              computed.outputTokens,
+              computed.audioInputTokens,
+              computed.cachedAudioInputTokens,
+              computed.audioOutputTokens,
+              computed.textInputTokens,
+              computed.cachedTextInputTokens,
+              computed.textOutputTokens,
+              computed.estimatedCostUsd,
+              computed.estimatedCostInr,
+              latencyMs ?? 0,
+            ],
+          );
+        }
+
+        res.json({
+          recorded: insertRes.rows.length > 0,
+          deduplicated: insertRes.rows.length === 0,
+          cacheHitPct: computed.cacheHitPct,
+          estimatedCostUsd: computed.estimatedCostUsd,
+          estimatedCostInr: computed.estimatedCostInr,
+        });
+      } catch (error) {
+        console.error("[LanguageTutor] Failed to record usage event:", error);
+        res.status(500).json({ error: "Failed to record session usage." });
+      }
+    },
+  );
+
+  app.post(
+    "/api/language-tutor/session/end",
+    requireStudentAuth,
+    async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+      const userId = req.student?.userId;
+      if (!userId) {
+        res.status(401).json({ error: "Student authentication required." });
+        return;
+      }
+
+      const parsed = EndSessionBody.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: "Invalid session end payload." });
+        return;
+      }
+
+      const { sessionId, status, durationSeconds, disconnectReason } = parsed.data;
+
+      try {
+        await ensureBaseTables();
+        await pool.query(
+          `UPDATE language_tutor_sessions
+           SET status = CASE WHEN status = 'completed' THEN status ELSE $3 END,
+               ended_at = COALESCE(ended_at, NOW()),
+               duration_seconds = GREATEST(
+                 duration_seconds,
+                 LEAST(
+                   planned_minutes * 60 + 120,
+                   COALESCE($4, EXTRACT(EPOCH FROM (NOW() - started_at))::int)
+                 )
+               ),
+               disconnect_reason = COALESCE($5, disconnect_reason),
+               updated_at = NOW()
+           WHERE id = $1 AND user_id = $2`,
+          [sessionId, userId, status, durationSeconds ?? null, disconnectReason ?? null],
+        );
+        res.json({ ok: true });
+      } catch (error) {
+        console.error("[LanguageTutor] Failed to end session:", error);
+        res.status(500).json({ error: "Failed to finalize voice session." });
+      }
+    },
+  );
+
+  app.get(
+    "/api/admin/language-tutor/analytics",
+    requireAdminSession,
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        await ensureBaseTables();
+
+        const startDate = String(req.query.startDate || "").trim();
+        const endDate = String(req.query.endDate || "").trim();
+        const userIdFilter = String(req.query.userId || "").trim();
+        const modelFilter = String(req.query.modelId || "").trim();
+        const statusFilter = String(req.query.status || "").trim();
+
+        const conditions: string[] = [];
+        const params: any[] = [];
+
+        if (startDate) {
+          params.push(startDate);
+          conditions.push(`started_at >= $${params.length}::date`);
+        }
+        if (endDate) {
+          params.push(endDate);
+          conditions.push(`started_at < ($${params.length}::date + INTERVAL '1 day')`);
+        }
+        if (userIdFilter) {
+          params.push(`%${userIdFilter}%`);
+          conditions.push(
+            `(user_id ILIKE $${params.length} OR COALESCE(user_email, '') ILIKE $${params.length} OR COALESCE(user_name, '') ILIKE $${params.length})`,
+          );
+        }
+        if (modelFilter && modelFilter !== "all") {
+          params.push(modelFilter);
+          conditions.push(`model_id = $${params.length}`);
+        }
+        if (statusFilter && statusFilter !== "all") {
+          params.push(statusFilter);
+          conditions.push(`status = $${params.length}`);
+        }
+
+        const whereClause =
+          conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
+        const [summaryRes, dailyRes, modelRes, usersRes, recentRes] =
+          await Promise.all([
+            pool.query(
+              `SELECT
+                 COUNT(*)::int AS total_sessions,
+                 COUNT(*) FILTER (WHERE status = 'active')::int AS active_sessions,
+                 COUNT(*) FILTER (WHERE status = 'completed')::int AS completed_sessions,
+                 COUNT(*) FILTER (WHERE status = 'abandoned')::int AS abandoned_sessions,
+                 COUNT(*) FILTER (WHERE status = 'error')::int AS failed_sessions,
+                 COALESCE(SUM(duration_seconds), 0)::int AS total_duration_seconds,
+                 COALESCE(SUM(estimated_cost_usd), 0)::double precision AS total_cost_usd,
+                 COALESCE(SUM(estimated_cost_inr), 0)::double precision AS total_cost_inr,
+                 COALESCE(SUM(total_input_tokens), 0)::bigint AS total_input_tokens,
+                 COALESCE(SUM(cached_input_tokens), 0)::bigint AS cached_input_tokens,
+                 COALESCE(SUM(uncached_input_tokens), 0)::bigint AS uncached_input_tokens,
+                 COALESCE(SUM(output_tokens), 0)::bigint AS output_tokens,
+                 COALESCE(SUM(audio_input_tokens), 0)::bigint AS audio_input_tokens,
+                 COALESCE(SUM(audio_output_tokens), 0)::bigint AS audio_output_tokens,
+                 COALESCE(SUM(text_input_tokens), 0)::bigint AS text_input_tokens,
+                 COALESCE(SUM(text_output_tokens), 0)::bigint AS text_output_tokens,
+                 COALESCE(AVG(NULLIF(avg_latency_ms, 0)), 0)::int AS avg_latency_ms
+               FROM language_tutor_sessions
+               ${whereClause}`,
+              params,
+            ),
+            pool.query(
+              `SELECT
+                 TO_CHAR(DATE_TRUNC('day', started_at), 'YYYY-MM-DD') AS day,
+                 COUNT(*)::int AS sessions,
+                 COALESCE(SUM(estimated_cost_usd), 0)::double precision AS cost_usd,
+                 COALESCE(SUM(estimated_cost_inr), 0)::double precision AS cost_inr,
+                 COALESCE(SUM(total_input_tokens), 0)::bigint AS total_input_tokens,
+                 COALESCE(SUM(cached_input_tokens), 0)::bigint AS cached_input_tokens
+               FROM language_tutor_sessions
+               ${whereClause}
+               GROUP BY 1
+               ORDER BY 1 DESC
+               LIMIT 30`,
+              params,
+            ),
+            pool.query(
+              `SELECT
+                 model_id,
+                 COUNT(*)::int AS sessions,
+                 COUNT(*) FILTER (WHERE status = 'completed')::int AS completed_sessions,
+                 COALESCE(SUM(duration_seconds), 0)::int AS total_duration_seconds,
+                 COALESCE(SUM(estimated_cost_usd), 0)::double precision AS total_cost_usd,
+                 COALESCE(SUM(estimated_cost_inr), 0)::double precision AS total_cost_inr,
+                 COALESCE(SUM(total_input_tokens), 0)::bigint AS total_input_tokens,
+                 COALESCE(SUM(cached_input_tokens), 0)::bigint AS cached_input_tokens,
+                 COALESCE(AVG(NULLIF(avg_latency_ms, 0)), 0)::int AS avg_latency_ms
+               FROM language_tutor_sessions
+               ${whereClause}
+               GROUP BY model_id
+               ORDER BY total_cost_usd DESC`,
+              params,
+            ),
+            pool.query(
+              `SELECT
+                 user_id,
+                 MAX(user_name) AS user_name,
+                 MAX(user_email) AS user_email,
+                 COUNT(*)::int AS sessions,
+                 COALESCE(SUM(duration_seconds), 0)::int AS total_duration_seconds,
+                 COALESCE(SUM(estimated_cost_usd), 0)::double precision AS total_cost_usd,
+                 COALESCE(SUM(estimated_cost_inr), 0)::double precision AS total_cost_inr,
+                 COALESCE(SUM(total_input_tokens), 0)::bigint AS total_input_tokens,
+                 COALESCE(SUM(cached_input_tokens), 0)::bigint AS cached_input_tokens
+               FROM language_tutor_sessions
+               ${whereClause}
+               GROUP BY user_id
+               ORDER BY total_cost_usd DESC
+               LIMIT 20`,
+              params,
+            ),
+            pool.query(
+              `SELECT
+                 id, user_id, user_name, user_email, language, model_id, ab_test_group,
+                 prompt_version, pricing_version, planned_minutes, duration_seconds,
+                 total_input_tokens, cached_input_tokens, output_tokens,
+                 audio_input_tokens, audio_output_tokens, text_input_tokens, text_output_tokens,
+                 cache_hit_pct, estimated_cost_usd, estimated_cost_inr, avg_latency_ms,
+                 response_count, status, disconnect_reason, started_at, ended_at
+               FROM language_tutor_sessions
+               ${whereClause}
+               ORDER BY started_at DESC
+               LIMIT 25`,
+              params,
+            ),
+          ]);
+
+        const s = summaryRes.rows[0] || {};
+        const totalSessions = Number(s.total_sessions ?? 0);
+        const completedSessions = Number(s.completed_sessions ?? 0);
+        const totalInputTokens = Number(s.total_input_tokens ?? 0);
+        const cachedInputTokens = Number(s.cached_input_tokens ?? 0);
+        const totalCostUsd = Number(s.total_cost_usd ?? 0);
+        const totalCostInr = Number(s.total_cost_inr ?? 0);
+        const overallCacheHitPct =
+          totalInputTokens > 0
+            ? Number(((cachedInputTokens / totalInputTokens) * 100).toFixed(2))
+            : 0;
+
+        const dailyBreakdown = dailyRes.rows.map((r: any) => {
+          const dayInput = Number(r.total_input_tokens ?? 0);
+          const dayCached = Number(r.cached_input_tokens ?? 0);
+          const hitPct =
+            dayInput > 0 ? Number(((dayCached / dayInput) * 100).toFixed(2)) : 0;
+          return {
+            day: String(r.day),
+            sessions: Number(r.sessions ?? 0),
+            costUsd: Number(r.cost_usd ?? 0),
+            costInr: Number(r.cost_inr ?? 0),
+            totalInputTokens: dayInput,
+            cachedInputTokens: dayCached,
+            cacheHitPct: hitPct,
+            belowThreshold:
+              dayInput > 0 && hitPct < CACHE_HIT_ALERT_THRESHOLD_PCT,
+          };
+        });
+
+        const latestDayWithTokens = dailyBreakdown.find((d) => d.totalInputTokens > 0);
+        const dailyCacheAlert = Boolean(latestDayWithTokens?.belowThreshold);
+
+        res.json({
+          summary: {
+            totalSessions,
+            activeSessions: Number(s.active_sessions ?? 0),
+            completedSessions,
+            abandonedSessions: Number(s.abandoned_sessions ?? 0),
+            failedSessions: Number(s.failed_sessions ?? 0),
+            totalVoiceMinutes: Number(
+              (Number(s.total_duration_seconds ?? 0) / 60).toFixed(1),
+            ),
+            totalCostUsd: Number(totalCostUsd.toFixed(6)),
+            totalCostInr: Number(totalCostInr.toFixed(2)),
+            avgCostPerSessionUsd:
+              totalSessions > 0
+                ? Number((totalCostUsd / totalSessions).toFixed(6))
+                : 0,
+            avgCostPerSessionInr:
+              totalSessions > 0
+                ? Number((totalCostInr / totalSessions).toFixed(2))
+                : 0,
+            totalInputTokens,
+            cachedInputTokens,
+            uncachedInputTokens: Number(s.uncached_input_tokens ?? 0),
+            outputTokens: Number(s.output_tokens ?? 0),
+            audioInputTokens: Number(s.audio_input_tokens ?? 0),
+            audioOutputTokens: Number(s.audio_output_tokens ?? 0),
+            textInputTokens: Number(s.text_input_tokens ?? 0),
+            textOutputTokens: Number(s.text_output_tokens ?? 0),
+            overallCacheHitPct,
+            avgLatencyMs: Number(s.avg_latency_ms ?? 0),
+            completionRatePct:
+              totalSessions > 0
+                ? Number(((completedSessions / totalSessions) * 100).toFixed(1))
+                : 0,
+            connectionFailures: Number(s.failed_sessions ?? 0),
+            dailyCacheAlert,
+            cacheAlertThresholdPct: CACHE_HIT_ALERT_THRESHOLD_PCT,
+          },
+          dailyBreakdown,
+          modelComparison: modelRes.rows.map((m: any) => {
+            const mInput = Number(m.total_input_tokens ?? 0);
+            const mCached = Number(m.cached_input_tokens ?? 0);
+            const mSessions = Number(m.sessions ?? 0);
+            const mCostUsd = Number(m.total_cost_usd ?? 0);
+            const mCostInr = Number(m.total_cost_inr ?? 0);
+            return {
+              modelId: String(m.model_id),
+              sessions: mSessions,
+              completedSessions: Number(m.completed_sessions ?? 0),
+              totalMinutes: Number(
+                (Number(m.total_duration_seconds ?? 0) / 60).toFixed(1),
+              ),
+              totalCostUsd: Number(mCostUsd.toFixed(6)),
+              totalCostInr: Number(mCostInr.toFixed(2)),
+              avgCostUsd:
+                mSessions > 0 ? Number((mCostUsd / mSessions).toFixed(6)) : 0,
+              avgCostInr:
+                mSessions > 0 ? Number((mCostInr / mSessions).toFixed(2)) : 0,
+              cacheHitPct:
+                mInput > 0 ? Number(((mCached / mInput) * 100).toFixed(2)) : 0,
+              avgLatencyMs: Number(m.avg_latency_ms ?? 0),
+            };
+          }),
+          userUsage: usersRes.rows.map((u: any) => {
+            const uInput = Number(u.total_input_tokens ?? 0);
+            const uCached = Number(u.cached_input_tokens ?? 0);
+            return {
+              userId: String(u.user_id),
+              userName: u.user_name ? String(u.user_name) : null,
+              userEmail: u.user_email ? String(u.user_email) : null,
+              sessions: Number(u.sessions ?? 0),
+              totalMinutes: Number(
+                (Number(u.total_duration_seconds ?? 0) / 60).toFixed(1),
+              ),
+              totalCostUsd: Number(Number(u.total_cost_usd ?? 0).toFixed(6)),
+              totalCostInr: Number(Number(u.total_cost_inr ?? 0).toFixed(2)),
+              cacheHitPct:
+                uInput > 0 ? Number(((uCached / uInput) * 100).toFixed(2)) : 0,
+            };
+          }),
+          recentSessions: recentRes.rows,
+        });
+      } catch (error) {
+        console.error("[LanguageTutor] Admin analytics error:", error);
+        res
+          .status(500)
+          .json({ error: "Failed to load Language Tutor analytics." });
       }
     },
   );
