@@ -25,24 +25,26 @@ export default function LanguageToggle({ className = "" }: LanguageToggleProps) 
       <button
         type="button"
         onClick={() => setLanguage("en")}
-        className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-all duration-200 sm:px-3 sm:py-1.5 sm:text-sm ${
+        className={`rounded-full px-2 py-1 text-[11px] font-bold transition-all duration-200 sm:px-3 sm:py-1.5 sm:text-sm ${
           !isHindi
             ? "bg-primary text-primary-foreground shadow"
             : "text-muted-foreground hover:text-foreground"
         }`}
       >
-        {t("language_english")}
+        <span className="sm:hidden">Eng</span>
+        <span className="hidden sm:inline">{t("language_english")}</span>
       </button>
       <button
         type="button"
         onClick={() => setLanguage("hi")}
-        className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition-all duration-200 sm:px-3 sm:py-1.5 sm:text-sm ${
+        className={`rounded-full px-2 py-1 text-[11px] font-bold transition-all duration-200 sm:px-3 sm:py-1.5 sm:text-sm ${
           isHindi
             ? "bg-primary text-primary-foreground shadow"
             : "text-muted-foreground hover:text-foreground"
         }`}
       >
-        {t("language_hindi")}
+        <span className="sm:hidden">Hi</span>
+        <span className="hidden sm:inline">{t("language_hindi")}</span>
       </button>
     </div>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Code2, GraduationCap, Clock3 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 interface TestTimerBarProps {
   endTime: string | null;
@@ -30,6 +31,7 @@ export default function TestTimerBar({
   onExpire,
 }: TestTimerBarProps) {
 
+  const { t } = useTranslation();
   const [remainingSeconds, setRemainingSeconds] = useState(0);
   const hasExpiredRef = useRef(false);
 
@@ -122,7 +124,7 @@ export default function TestTimerBar({
                 {/* Class */}
                 <div className="flex items-center gap-1 whitespace-nowrap">
                   <GraduationCap className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                  <span>Class {classLabel}</span>
+                  <span>{t("class")} {classLabel}</span>
                 </div>
 
                 <span className="opacity-40">•</span>
@@ -130,7 +132,7 @@ export default function TestTimerBar({
                 {/* Duration */}
                 <div className="flex items-center gap-1 whitespace-nowrap">
                   <Clock3 className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                  <span>{durationMinutes} mins</span>
+                  <span>{durationMinutes} {t("testUi.mins")}</span>
                 </div>
 
               </div>
@@ -159,7 +161,7 @@ export default function TestTimerBar({
                 </div>
 
                 <span className={`${isSidebar ? "text-[11px]" : "text-[15px]"} mt-1 text-gray-400`}>
-                  Time Remaining
+                  {t("testUi.timeRemaining")}
                 </span>
               </div>
             </div>
@@ -183,7 +185,7 @@ export default function TestTimerBar({
         {/* WARNING TEXT */}
         {timeWarning && (
           <p className="mt-1.5 text-center text-xs font-medium text-red-500">
-            Last 60 seconds — auto submit incoming
+            {t("testUi.last60Warning")}
           </p>
         )}
       </div>

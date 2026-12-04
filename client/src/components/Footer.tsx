@@ -39,7 +39,7 @@ export default function Footer() {
           </div>
 
           <div className="flex-1 flex lg:justify-center">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 sm:gap-12 lg:gap-14">
+            <div className="grid w-full grid-cols-3 gap-4 sm:w-auto sm:gap-12 lg:gap-14">
               <div>
                 <h4 className="mb-4 font-bold text-white">{t("footer_product")}</h4>
                 <ul className="space-y-2 text-sm">
