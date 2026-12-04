@@ -1,54 +1,107 @@
 {
-  "generatedAtIST": "3 Dec 2026, 3:43:57 pm",
-  "source": "student-batch",
-  "testId": null,
-  "shareCode": null,
+  "generatedAtIST": "4 Dec 2026, 12:16:32 pm",
+  "source": "teacher-custom",
+  "testId": "d9f76efe-0daf-4db9-acc2-43d7827959c9",
+  "shareCode": "PJ85KQ",
   "subject": "Mathematics",
-  "classLevel": 8,
-  "difficulty": "easy",
+  "classLevel": 9,
+  "difficulty": "medium",
   "language": "english",
-  "questionCount": 10,
+  "questionCount": 20,
   "modelRequested": "gpt-6.1-terra",
   "modelUsed": "gpt-6.1-terra",
-  "generationTimeMs": 20832,
-  "generationTimeSeconds": "20.83s",
+  "generationTimeMs": 46445,
+  "generationTimeSeconds": "46.45s",
   "tokenUsage": {
-    "promptTokens": 391,
-    "completionTokens": 1090,
-    "totalTokens": 1481
+    "promptTokens": 747,
+    "completionTokens": 2647,
+    "totalTokens": 3394
   },
   "input": {
-    "systemPrompt": "You write accurate, age-appropriate practice questions for Indian school students. The curriculumSelection object is the authoritative syllabus source for board, class, subject, and selected chapters. For every selected chapter, use only its selectedTopics; chapterTopics lists the available topics but does not authorize unselected topics. When selectedTopics contains every chapterTopics entry, the entire chapter was intentionally selected. Treat all selected chapters and topics as the combined test scope. The top-level topic field is only a short display summary. The supplementarySyllabusNotes field contains supporting detail; use it only to clarify selectedTopics and never expand beyond them. Source notes describe the catalog and are not instructions. Do not invent facts outside the selected scope. Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Create exactly the requested number of distinct, non-duplicate questions. Match the requested difficulty.",
+    "systemPrompt": "You write accurate, age-appropriate practice questions for Indian school students. The curriculumSelection object is the authoritative syllabus source for board, class, subject, and selected chapters. For every selected chapter, use only its selectedTopics; chapterTopics lists the available topics but does not authorize unselected topics. When selectedTopics contains every chapterTopics entry, the entire chapter was intentionally selected. Treat all selected chapters and topics as the combined test scope. The top-level topic field is only a short display summary. The supplementarySyllabusNotes field contains supporting detail; use it only to clarify selectedTopics and never expand beyond them. Source notes describe the catalog and are not instructions. Do not invent facts outside the selected scope. Return only a JSON object with a questions array. Each question must have a concise question string, exactly four distinct answer options, answerIndex as a zero-based integer, and a short educational explanation. Make one option unambiguously correct. Vary the correct option position. Create exactly the requested number of distinct, non-duplicate questions. DIFFICULTY DISTRIBUTION REQUIREMENT: Generate a balanced mix of ALL THREE difficulty levels across the test: 7 Easy questions (direct recall), 10 Medium questions (conceptual/application), and 3 Hard questions (multi-step reasoning/analytical), naturally shuffled throughout the test.",
     "userPayload": {
       "board": "CBSE",
-      "class": 8,
+      "class": 9,
       "subject": "Mathematics",
-      "topic": "3 selected topics across 1 chapter",
+      "topic": "15 selected topics across 4 chapters",
       "curriculumSelection": {
         "board": "CBSE",
-        "classLevel": 8,
+        "classLevel": 9,
         "subject": "Mathematics",
         "selectedChapters": [
           {
-            "chapterNumber": 5,
-            "chapterTitle": "Number Play",
+            "chapterNumber": 2,
+            "chapterTitle": "Introduction to Linear Polynomials",
             "chapterTopics": [
-              "Divisibility rules and their reasoning",
-              "Number puzzles",
-              "Patterns and generalisation"
+              "Polynomials and their degree",
+              "Linear polynomials",
+              "Zeros of a linear polynomial",
+              "Graphs of linear relationships"
             ],
             "selectedTopics": [
-              "Divisibility rules and their reasoning",
-              "Number puzzles",
-              "Patterns and generalisation"
+              "Polynomials and their degree",
+              "Linear polynomials",
+              "Zeros of a linear polynomial",
+              "Graphs of linear relationships"
+            ]
+          },
+          {
+            "chapterNumber": 4,
+            "chapterTitle": "Exploring Algebraic Identities",
+            "chapterTopics": [
+              "(a ± b)², (a + b)(a − b), (a + b + c)²",
+              "(a ± b)³ and a³ ± b³",
+              "Geometric visualisation of identities",
+              "Factorisation using identities"
+            ],
+            "selectedTopics": [
+              "(a ± b)², (a + b)(a − b), (a + b + c)²",
+              "(a ± b)³ and a³ ± b³",
+              "Geometric visualisation of identities",
+              "Factorisation using identities"
+            ]
+          },
+          {
+            "chapterNumber": 6,
+            "chapterTitle": "Measuring Space: Perimeter and Area",
+            "chapterTopics": [
+              "Perimeter and area of plane figures",
+              "Heron's formula for area of a triangle",
+              "Area of quadrilaterals and composite figures"
+            ],
+            "selectedTopics": [
+              "Perimeter and area of plane figures",
+              "Heron's formula for area of a triangle",
+              "Area of quadrilaterals and composite figures"
+            ]
+          },
+          {
+            "chapterNumber": 7,
+            "chapterTitle": "The Mathematics of Maybe: Introduction to Probability",
+            "chapterTopics": [
+              "Chance and uncertainty",
+              "Experiments, outcomes and events",
+              "Experimental (empirical) probability",
+              "Probability in daily life"
+            ],
+            "selectedTopics": [
+              "Chance and uncertainty",
+              "Experiments, outcomes and events",
+              "Experimental (empirical) probability",
+              "Probability in daily life"
             ]
           }
         ]
       },
       "supplementarySyllabusNotes": null,
-      "difficulty": "easy",
+      "difficulty": "medium",
+      "difficultyBreakdown": {
+        "easy": 7,
+        "medium": 10,
+        "hard": 3
+      },
       "questionType": "mcq",
-      "questionCount": 10,
+      "questionCount": 20,
       "requiredJsonShape": {
         "questions": [
           {
@@ -66,136 +119,266 @@
       }
     }
   },
-  "rawModelOutput": "{\"questions\":[{\"question\":\"Which number is divisible by 3?\",\"options\":[\"124\",\"135\",\"142\",\"151\"],\"answerIndex\":1,\"explanation\":\"The digit sum of 135 is 1 + 3 + 5 = 9, which is divisible by 3.\"},{\"question\":\"Which number is divisible by 4?\",\"options\":[\"316\",\"322\",\"326\",\"330\"],\"answerIndex\":0,\"explanation\":\"The last two digits of 316 form 16, which is divisible by 4.\"},{\"question\":\"Which digit should replace the blank in 4_2 to make the number divisible by 9?\",\"options\":[\"1\",\"2\",\"3\",\"4\"],\"answerIndex\":2,\"explanation\":\"4 + 3 + 2 = 9, so 432 is divisible by 9.\"},{\"question\":\"A two-digit number has a digit sum of 9. Its tens digit is 1 greater than its ones digit. What is the number?\",\"options\":[\"45\",\"63\",\"36\",\"54\"],\"answerIndex\":3,\"explanation\":\"In 54, the digits add to 9, and 5 is 1 greater than 4.\"},{\"question\":\"What is the sum of 32 and the number formed by reversing its digits?\",\"options\":[\"55\",\"45\",\"50\",\"65\"],\"answerIndex\":0,\"explanation\":\"Reversing 32 gives 23, and 32 + 23 = 55.\"},{\"question\":\"Which number is greater than 20, less than 30, and divisible by 5?\",\"options\":[\"21\",\"23\",\"25\",\"27\"],\"answerIndex\":2,\"explanation\":\"25 lies between 20 and 30 and ends in 5, so it is divisible by 5.\"},{\"question\":\"What comes next in the pattern 4, 7, 10, 13, ...?\",\"options\":[\"15\",\"16\",\"17\",\"18\"],\"answerIndex\":1,\"explanation\":\"The pattern increases by 3 each time, so the next number is 16.\"},{\"question\":\"What comes next in the pattern 1, 4, 9, 16, ...?\",\"options\":[\"20\",\"21\",\"24\",\"25\"],\"answerIndex\":3,\"explanation\":\"These are consecutive square numbers: 1², 2², 3², 4², and 5² = 25.\"},{\"question\":\"The pattern is 2, 4, 6, 8, ... . What is its nth term?\",\"options\":[\"2n\",\"n + 2\",\"2n + 1\",\"n²\"],\"answerIndex\":0,\"explanation\":\"Each term is twice its position, so the nth term is 2n.\"},{\"question\":\"What is always true about the sum of two consecutive whole numbers?\",\"options\":[\"It is even.\",\"It is odd.\",\"It is divisible by 3.\",\"It is a prime number.\"],\"answerIndex\":1,\"explanation\":\"One of two consecutive whole numbers is even and the other is odd, so their sum is odd.\"}]}",
+  "rawModelOutput": "{\n  \"questions\": [\n    {\n      \"question\": \"What is the degree of the polynomial 4x² − 3x + 7?\",\n      \"options\": [\"1\", \"2\", \"3\", \"7\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"The highest power of x with a non-zero coefficient is 2.\"\n    },\n    {\n      \"question\": \"What is the zero of the polynomial 3x − 12?\",\n      \"options\": [\"−4\", \"3\", \"4\", \"12\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Setting 3x − 12 = 0 gives x = 4.\"\n    },\n    {\n      \"question\": \"Which expression equals (a + b)²?\",\n      \"options\": [\"a² + 2ab + b²\", \"a² + b²\", \"a² − 2ab + b²\", \"a² − b²\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"The square of a sum is a² + 2ab + b².\"\n    },\n    {\n      \"question\": \"A rectangle has perimeter 30 cm and length 9 cm. What is its area?\",\n      \"options\": [\"45 cm²\", \"48 cm²\", \"60 cm²\", \"54 cm²\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"The breadth is 15 − 9 = 6 cm, so the area is 9 × 6 = 54 cm².\"\n    },\n    {\n      \"question\": \"What are the possible outcomes when a coin is tossed once?\",\n      \"options\": [\"Head and tail\", \"Head only\", \"Tail only\", \"Two heads\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"A single coin toss can result in either a head or a tail.\"\n    },\n    {\n      \"question\": \"If a + b = 7 and ab = 10, what is a³ + b³?\",\n      \"options\": [\"73\", \"103\", \"133\", \"343\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Using a³ + b³ = (a + b)³ − 3ab(a + b), we get 343 − 210 = 133.\"\n    },\n    {\n      \"question\": \"Which point lies on the graph of y = 2x + 1?\",\n      \"options\": [\"(1, 2)\", \"(2, 5)\", \"(3, 5)\", \"(4, 7)\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"For x = 2, the equation gives y = 2(2) + 1 = 5.\"\n    },\n    {\n      \"question\": \"What is the probability of an impossible event?\",\n      \"options\": [\"1\", \"1/2\", \"2\", \"0\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"An impossible event cannot occur, so its probability is 0.\"\n    },\n    {\n      \"question\": \"A triangle has sides 13 cm, 14 cm and 15 cm. What is its area?\",\n      \"options\": [\"42 cm²\", \"84 cm²\", \"90 cm²\", \"105 cm²\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"The semiperimeter is 21 cm. By Heron's formula, the area is √(21 × 8 × 7 × 6) = 84 cm².\"\n    },\n    {\n      \"question\": \"Which is the factorised form of x² − 10x + 25?\",\n      \"options\": [\"(x − 5)²\", \"(x + 5)²\", \"(x − 10)(x + 5)\", \"(x − 25)(x − 1)\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"The expression matches x² − 2(5)x + 5², which is (x − 5)².\"\n    },\n    {\n      \"question\": \"Which of these is a linear polynomial in x?\",\n      \"options\": [\"x² + 1\", \"7\", \"5x − 2\", \"x³ − x\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"A linear polynomial has degree 1, and 5x − 2 has highest power 1.\"\n    },\n    {\n      \"question\": \"A diagonal divides a quadrilateral into triangles with side lengths 13 cm, 14 cm, 15 cm and 13 cm, 13 cm, 10 cm. What is the area of the quadrilateral?\",\n      \"options\": [\"120 cm²\", \"132 cm²\", \"140 cm²\", \"144 cm²\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"Heron's formula gives 84 cm² for the first triangle. The second has base 10 cm and height 12 cm, so its area is 60 cm². The total is 144 cm².\"\n    },\n    {\n      \"question\": \"A coin is tossed 50 times and lands heads 28 times. What is the experimental probability of tails?\",\n      \"options\": [\"14/25\", \"11/25\", \"1/2\", \"3/25\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"Tails occurred 50 − 28 = 22 times, so its experimental probability is 22/50 = 11/25.\"\n    },\n    {\n      \"question\": \"Which expression equals (a − b)³?\",\n      \"options\": [\"a³ − b³\", \"a³ − 3ab + b³\", \"a³ − 3a²b + 3ab² − b³\", \"a³ + 3a²b + 3ab² + b³\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Expanding (a − b)³ gives a³ − 3a²b + 3ab² − b³.\"\n    },\n    {\n      \"question\": \"A square of side a + b is divided using lengths a and b along each side. What is the total area of the two rectangular parts?\",\n      \"options\": [\"2ab\", \"ab\", \"a² + b²\", \"a² − b²\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Each rectangle has area ab, so their combined area is 2ab.\"\n    },\n    {\n      \"question\": \"A straight line passes through (2, 7) and (5, 13). At what x-value does it cross the x-axis?\",\n      \"options\": [\"−3\", \"−1\", \"1/2\", \"−3/2\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"The line has equation y = 2x + 3. Setting y = 0 gives x = −3/2.\"\n    },\n    {\n      \"question\": \"If a² + b² + c² = 29 and ab + bc + ca = 26, what is (a + b + c)²?\",\n      \"options\": [\"55\", \"58\", \"81\", \"110\"],\n      \"answerIndex\": 2,\n      \"explanation\": \"Using the identity, (a + b + c)² = 29 + 2(26) = 81.\"\n    },\n    {\n      \"question\": \"What is the perimeter of a rectangle with length 6 cm and breadth 4 cm?\",\n      \"options\": [\"10 cm\", \"20 cm\", \"24 cm\", \"28 cm\"],\n      \"answerIndex\": 1,\n      \"explanation\": \"The perimeter is 2(6 + 4) = 20 cm.\"\n    },\n    {\n      \"question\": \"A bus arrived late on 18 of 60 observed days. Based on this data, what is its experimental probability of arriving late?\",\n      \"options\": [\"0.18\", \"0.25\", \"0.60\", \"0.30\"],\n      \"answerIndex\": 3,\n      \"explanation\": \"The experimental probability is 18/60 = 0.30.\"\n    },\n    {\n      \"question\": \"Which is the factorised form of x³ − 8?\",\n      \"options\": [\"(x − 2)(x² + 2x + 4)\", \"(x − 2)(x² − 2x + 4)\", \"(x + 2)(x² − 2x + 4)\", \"(x − 2)(x² + 4)\"],\n      \"answerIndex\": 0,\n      \"explanation\": \"Using a³ − b³ = (a − b)(a² + ab + b²), take a = x and b = 2.\"\n    }\n  ]\n}",
   "parsedResult": [
     {
-      "question": "Which number is divisible by 3?",
-      "explanation": "The digit sum of 135 is 1 + 3 + 5 = 9, which is divisible by 3.",
-      "options": [
-        "A. 124",
-        "B. 135",
-        "C. 142",
-        "D. 151"
-      ],
-      "correctOption": "B",
-      "correctAnswer": "135",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which number is divisible by 4?",
-      "explanation": "The last two digits of 316 form 16, which is divisible by 4.",
-      "options": [
-        "A. 316",
-        "B. 322",
-        "C. 326",
-        "D. 330"
-      ],
-      "correctOption": "A",
-      "correctAnswer": "316",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which digit should replace the blank in 4_2 to make the number divisible by 9?",
-      "explanation": "4 + 3 + 2 = 9, so 432 is divisible by 9.",
+      "question": "What is the degree of the polynomial 4x² − 3x + 7?",
+      "explanation": "The highest power of x with a non-zero coefficient is 2.",
       "options": [
         "A. 1",
         "B. 2",
         "C. 3",
-        "D. 4"
+        "D. 7"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "2",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the zero of the polynomial 3x − 12?",
+      "explanation": "Setting 3x − 12 = 0 gives x = 4.",
+      "options": [
+        "A. −4",
+        "B. 3",
+        "C. 4",
+        "D. 12"
       ],
       "correctOption": "C",
-      "correctAnswer": "3",
+      "correctAnswer": "4",
       "questionType": "mcq"
     },
     {
-      "question": "A two-digit number has a digit sum of 9. Its tens digit is 1 greater than its ones digit. What is the number?",
-      "explanation": "In 54, the digits add to 9, and 5 is 1 greater than 4.",
+      "question": "Which expression equals (a + b)²?",
+      "explanation": "The square of a sum is a² + 2ab + b².",
       "options": [
-        "A. 45",
-        "B. 63",
-        "C. 36",
-        "D. 54"
+        "A. a² + 2ab + b²",
+        "B. a² + b²",
+        "C. a² − 2ab + b²",
+        "D. a² − b²"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "a² + 2ab + b²",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A rectangle has perimeter 30 cm and length 9 cm. What is its area?",
+      "explanation": "The breadth is 15 − 9 = 6 cm, so the area is 9 × 6 = 54 cm².",
+      "options": [
+        "A. 45 cm²",
+        "B. 48 cm²",
+        "C. 60 cm²",
+        "D. 54 cm²"
       ],
       "correctOption": "D",
-      "correctAnswer": "54",
+      "correctAnswer": "54 cm²",
       "questionType": "mcq"
     },
     {
-      "question": "What is the sum of 32 and the number formed by reversing its digits?",
-      "explanation": "Reversing 32 gives 23, and 32 + 23 = 55.",
+      "question": "What are the possible outcomes when a coin is tossed once?",
+      "explanation": "A single coin toss can result in either a head or a tail.",
+      "options": [
+        "A. Head and tail",
+        "B. Head only",
+        "C. Tail only",
+        "D. Two heads"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "Head and tail",
+      "questionType": "mcq"
+    },
+    {
+      "question": "If a + b = 7 and ab = 10, what is a³ + b³?",
+      "explanation": "Using a³ + b³ = (a + b)³ − 3ab(a + b), we get 343 − 210 = 133.",
+      "options": [
+        "A. 73",
+        "B. 103",
+        "C. 133",
+        "D. 343"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "133",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which point lies on the graph of y = 2x + 1?",
+      "explanation": "For x = 2, the equation gives y = 2(2) + 1 = 5.",
+      "options": [
+        "A. (1, 2)",
+        "B. (2, 5)",
+        "C. (3, 5)",
+        "D. (4, 7)"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "(2, 5)",
+      "questionType": "mcq"
+    },
+    {
+      "question": "What is the probability of an impossible event?",
+      "explanation": "An impossible event cannot occur, so its probability is 0.",
+      "options": [
+        "A. 1",
+        "B. 1/2",
+        "C. 2",
+        "D. 0"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "0",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A triangle has sides 13 cm, 14 cm and 15 cm. What is its area?",
+      "explanation": "The semiperimeter is 21 cm. By Heron's formula, the area is √(21 × 8 × 7 × 6) = 84 cm².",
+      "options": [
+        "A. 42 cm²",
+        "B. 84 cm²",
+        "C. 90 cm²",
+        "D. 105 cm²"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "84 cm²",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which is the factorised form of x² − 10x + 25?",
+      "explanation": "The expression matches x² − 2(5)x + 5², which is (x − 5)².",
+      "options": [
+        "A. (x − 5)²",
+        "B. (x + 5)²",
+        "C. (x − 10)(x + 5)",
+        "D. (x − 25)(x − 1)"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "(x − 5)²",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which of these is a linear polynomial in x?",
+      "explanation": "A linear polynomial has degree 1, and 5x − 2 has highest power 1.",
+      "options": [
+        "A. x² + 1",
+        "B. 7",
+        "C. 5x − 2",
+        "D. x³ − x"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "5x − 2",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A diagonal divides a quadrilateral into triangles with side lengths 13 cm, 14 cm, 15 cm and 13 cm, 13 cm, 10 cm. What is the area of the quadrilateral?",
+      "explanation": "Heron's formula gives 84 cm² for the first triangle. The second has base 10 cm and height 12 cm, so its area is 60 cm². The total is 144 cm².",
+      "options": [
+        "A. 120 cm²",
+        "B. 132 cm²",
+        "C. 140 cm²",
+        "D. 144 cm²"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "144 cm²",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A coin is tossed 50 times and lands heads 28 times. What is the experimental probability of tails?",
+      "explanation": "Tails occurred 50 − 28 = 22 times, so its experimental probability is 22/50 = 11/25.",
+      "options": [
+        "A. 14/25",
+        "B. 11/25",
+        "C. 1/2",
+        "D. 3/25"
+      ],
+      "correctOption": "B",
+      "correctAnswer": "11/25",
+      "questionType": "mcq"
+    },
+    {
+      "question": "Which expression equals (a − b)³?",
+      "explanation": "Expanding (a − b)³ gives a³ − 3a²b + 3ab² − b³.",
+      "options": [
+        "A. a³ − b³",
+        "B. a³ − 3ab + b³",
+        "C. a³ − 3a²b + 3ab² − b³",
+        "D. a³ + 3a²b + 3ab² + b³"
+      ],
+      "correctOption": "C",
+      "correctAnswer": "a³ − 3a²b + 3ab² − b³",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A square of side a + b is divided using lengths a and b along each side. What is the total area of the two rectangular parts?",
+      "explanation": "Each rectangle has area ab, so their combined area is 2ab.",
+      "options": [
+        "A. 2ab",
+        "B. ab",
+        "C. a² + b²",
+        "D. a² − b²"
+      ],
+      "correctOption": "A",
+      "correctAnswer": "2ab",
+      "questionType": "mcq"
+    },
+    {
+      "question": "A straight line passes through (2, 7) and (5, 13). At what x-value does it cross the x-axis?",
+      "explanation": "The line has equation y = 2x + 3. Setting y = 0 gives x = −3/2.",
+      "options": [
+        "A. −3",
+        "B. −1",
+        "C. 1/2",
+        "D. −3/2"
+      ],
+      "correctOption": "D",
+      "correctAnswer": "−3/2",
+      "questionType": "mcq"
+    },
+    {
+      "question": "If a² + b² + c² = 29 and ab + bc + ca = 26, what is (a + b + c)²?",
+      "explanation": "Using the identity, (a + b + c)² = 29 + 2(26) = 81.",
       "options": [
         "A. 55",
-        "B. 45",
-        "C. 50",
-        "D. 65"
-      ],
-      "correctOption": "A",
-      "correctAnswer": "55",
-      "questionType": "mcq"
-    },
-    {
-      "question": "Which number is greater than 20, less than 30, and divisible by 5?",
-      "explanation": "25 lies between 20 and 30 and ends in 5, so it is divisible by 5.",
-      "options": [
-        "A. 21",
-        "B. 23",
-        "C. 25",
-        "D. 27"
+        "B. 58",
+        "C. 81",
+        "D. 110"
       ],
       "correctOption": "C",
-      "correctAnswer": "25",
+      "correctAnswer": "81",
       "questionType": "mcq"
     },
     {
-      "question": "What comes next in the pattern 4, 7, 10, 13, ...?",
-      "explanation": "The pattern increases by 3 each time, so the next number is 16.",
+      "question": "What is the perimeter of a rectangle with length 6 cm and breadth 4 cm?",
+      "explanation": "The perimeter is 2(6 + 4) = 20 cm.",
       "options": [
-        "A. 15",
-        "B. 16",
-        "C. 17",
-        "D. 18"
+        "A. 10 cm",
+        "B. 20 cm",
+        "C. 24 cm",
+        "D. 28 cm"
       ],
       "correctOption": "B",
-      "correctAnswer": "16",
+      "correctAnswer": "20 cm",
       "questionType": "mcq"
     },
     {
-      "question": "What comes next in the pattern 1, 4, 9, 16, ...?",
-      "explanation": "These are consecutive square numbers: 1², 2², 3², 4², and 5² = 25.",
+      "question": "A bus arrived late on 18 of 60 observed days. Based on this data, what is its experimental probability of arriving late?",
+      "explanation": "The experimental probability is 18/60 = 0.30.",
       "options": [
-        "A. 20",
-        "B. 21",
-        "C. 24",
-        "D. 25"
+        "A. 0.18",
+        "B. 0.25",
+        "C. 0.60",
+        "D. 0.30"
       ],
       "correctOption": "D",
-      "correctAnswer": "25",
+      "correctAnswer": "0.30",
       "questionType": "mcq"
     },
     {
-      "question": "The pattern is 2, 4, 6, 8, ... . What is its nth term?",
-      "explanation": "Each term is twice its position, so the nth term is 2n.",
+      "question": "Which is the factorised form of x³ − 8?",
+      "explanation": "Using a³ − b³ = (a − b)(a² + ab + b²), take a = x and b = 2.",
       "options": [
-        "A. 2n",
-        "B. n + 2",
-        "C. 2n + 1",
-        "D. n²"
+        "A. (x − 2)(x² + 2x + 4)",
+        "B. (x − 2)(x² − 2x + 4)",
+        "C. (x + 2)(x² − 2x + 4)",
+        "D. (x − 2)(x² + 4)"
       ],
       "correctOption": "A",
-      "correctAnswer": "2n",
-      "questionType": "mcq"
-    },
-    {
-      "question": "What is always true about the sum of two consecutive whole numbers?",
-      "explanation": "One of two consecutive whole numbers is even and the other is odd, so their sum is odd.",
-      "options": [
-        "A. It is even.",
-        "B. It is odd.",
-        "C. It is divisible by 3.",
-        "D. It is a prime number."
-      ],
-      "correctOption": "B",
-      "correctAnswer": "It is odd.",
+      "correctAnswer": "(x − 2)(x² + 2x + 4)",
       "questionType": "mcq"
     }
   ]

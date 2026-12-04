@@ -22,6 +22,7 @@ export function getSchoolTableNames(tablePrefix: string) {
     students: `${prefix}_students`,
     tests: `${prefix}_tests`,
     testQuestions: `${prefix}_test_questions`,
+    testSubmissions: `${prefix}_test_submissions`,
   };
 }
 
@@ -106,6 +107,30 @@ export async function provisionSchoolTables(school: {
         instructions TEXT,
         share_code VARCHAR(16) NOT NULL UNIQUE,
         status VARCHAR(40) NOT NULL DEFAULT 'published',
+        created_at TIMESTAMP NOT NULL DEFAULT NOW()
+      );
+    `);
+
+    // Keep existing school databases compatible when teacher assignment is added.
+    await client.query(`
+      ALTER TABLE ${tables.tests}
+      ADD COLUMN IF NOT EXISTS teacher_id VARCHAR(64),
+      ADD COLUMN IF NOT EXISTS teacher_name VARCHAR(255)
+    `);
+
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS ${tables.testSubmissions} (
+        id VARCHAR(64) PRIMARY KEY DEFAULT gen_random_uuid()::text,
+        test_id VARCHAR(64) NOT NULL REFERENCES ${tables.tests}(id) ON DELETE CASCADE,
+        student_id VARCHAR(64),
+        student_name VARCHAR(255) NOT NULL,
+        score NUMERIC NOT NULL DEFAULT 0,
+        total_questions INTEGER NOT NULL DEFAULT 0,
+        time_taken_seconds INTEGER NOT NULL DEFAULT 0,
+        submission_type VARCHAR(20),
+        start_time TIMESTAMP NOT NULL DEFAULT NOW(),
+        end_time TIMESTAMP,
+        answers TEXT DEFAULT '{}',
         created_at TIMESTAMP NOT NULL DEFAULT NOW()
       );
     `);

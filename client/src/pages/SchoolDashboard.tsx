@@ -92,6 +92,7 @@ const SUBJECTS = [
 const testSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
   subject: z.string().min(1, "Subject is required"),
+  teacherId: z.string().min(1, "Teacher is required"),
   language: z.enum(["english", "hindi"]),
   classLevel: z.number().min(6).max(10),
   difficulty: z.enum(["easy", "medium", "hard", "custom"]),
@@ -246,6 +247,12 @@ export default function SchoolDashboard() {
         return res.json();
       },
     },
+  );
+
+  const activeTeachers = useMemo(
+    () =>
+      teachers.filter((teacher) => (teacher.status || "active") === "active"),
+    [teachers],
   );
 
   const [teacherSearch, setTeacherSearch] = useState("");
@@ -495,7 +502,15 @@ export default function SchoolDashboard() {
   const [showTestForm, setShowTestForm] = useState(false);
   const [selectedTestId, setSelectedTestId] = useState<string | null>(null);
   const [showQuestionsDialog, setShowQuestionsDialog] = useState(false);
+  const [showReuseDialog, setShowReuseDialog] = useState(false);
+  const [reuseSearch, setReuseSearch] = useState("");
+  const [selectedReuseTestId, setSelectedReuseTestId] = useState<string | null>(
+    null,
+  );
+  const [reuseTitle, setReuseTitle] = useState("");
+  const [isReusingTest, setIsReusingTest] = useState(false);
   const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
+  const [openResultsId, setOpenResultsId] = useState<string | null>(null);
   const [testSearch, setTestSearch] = useState("");
 
   const { data: tests = [], isLoading: isTestsLoading } = useQuery<any[]>({
@@ -517,6 +532,71 @@ export default function SchoolDashboard() {
     },
   });
 
+  const selectedReuseTest = tests.find(
+    (test: any) => test.id === selectedReuseTestId,
+  );
+  const filteredReuseTests = tests.filter((test: any) => {
+    const query = reuseSearch.trim().toLowerCase();
+    if (!query) return true;
+    return [test.title, test.subject, test.shareCode, test.teacherName].some(
+      (value) =>
+        String(value || "")
+          .toLowerCase()
+          .includes(query),
+    );
+  });
+
+  const reuseSchoolTest = async () => {
+    const test = selectedReuseTest;
+    const newTitle = reuseTitle.trim();
+    if (!test) return;
+    if (newTitle.length < 3) {
+      toast({
+        variant: "destructive",
+        title: "Test title required",
+        description: "Enter a title with at least 3 characters.",
+      });
+      return;
+    }
+    if (!test.teacherId) {
+      toast({
+        variant: "destructive",
+        title: "Teacher required",
+        description:
+          "This test has no assigned teacher. Assign an active teacher before reusing it.",
+      });
+      return;
+    }
+    setIsReusingTest(true);
+    try {
+      const res = await authFetch(`/api/school/tests/${test.id}/reuse`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: newTitle, teacherId: test.teacherId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Could not reuse test");
+      queryClient.invalidateQueries({ queryKey: ["/api/school/tests"] });
+      setShowReuseDialog(false);
+      setSelectedReuseTestId(null);
+      setReuseSearch("");
+      toast({
+        title: "Test reused successfully",
+        description: `Copied ${data.questionsCopied} questions. New share code: ${data.test.shareCode}`,
+      });
+      setSelectedTestId(data.test.id);
+      setShowQuestionsDialog(true);
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Reuse failed",
+        description: error?.message || "Could not reuse test",
+      });
+    } finally {
+      setIsReusingTest(false);
+    }
+  };
+
   const preferredLanguage =
     profile?.default_language === "hindi" ||
     (i18n.language && i18n.language.toLowerCase().startsWith("hi"))
@@ -528,6 +608,7 @@ export default function SchoolDashboard() {
     defaultValues: {
       title: "",
       subject: "",
+      teacherId: "",
       language: preferredLanguage,
       classLevel: 9,
       difficulty: "medium",
@@ -625,6 +706,7 @@ export default function SchoolDashboard() {
       const payload = {
         title: data.title,
         subject: data.subject,
+        teacherId: data.teacherId,
         language: data.language,
         classLevel: data.classLevel,
         difficulty: data.difficulty,
@@ -1024,6 +1106,51 @@ export default function SchoolDashboard() {
                                   {SUBJECTS.map((s) => (
                                     <SelectItem key={s.value} value={s.value}>
                                       {s.label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="teacherId"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs font-bold">
+                                Teacher
+                              </FormLabel>
+                              <Select
+                                onValueChange={field.onChange}
+                                value={field.value}
+                                disabled={
+                                  isTeachersLoading ||
+                                  activeTeachers.length === 0
+                                }
+                              >
+                                <FormControl>
+                                  <SelectTrigger className="rounded-xl">
+                                    <SelectValue
+                                      placeholder={
+                                        isTeachersLoading
+                                          ? "Loading teachers..."
+                                          : activeTeachers.length === 0
+                                            ? "No active teachers available"
+                                            : "Select Teacher"
+                                      }
+                                    />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {activeTeachers.map((teacher) => (
+                                    <SelectItem
+                                      key={teacher.id}
+                                      value={teacher.id}
+                                    >
+                                      {teacher.full_name || teacher.fullName}
                                     </SelectItem>
                                   ))}
                                 </SelectContent>
@@ -1537,7 +1664,7 @@ export default function SchoolDashboard() {
                     key={tst.id}
                     className="rounded-2xl border-slate-200 dark:border-slate-800"
                   >
-                    <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <CardContent className="p-5 flex flex-col gap-4">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <h3 className="font-bold text-base">{tst.title}</h3>
@@ -1553,6 +1680,9 @@ export default function SchoolDashboard() {
                         </div>
                         <p className="text-xs text-slate-500 flex items-center gap-3">
                           <span>{tst.numQuestions} Questions</span>
+                          {tst.teacherName && (
+                            <span>Teacher: {tst.teacherName}</span>
+                          )}
                           <span className="flex items-center gap-1">
                             <Clock3 className="h-3 w-3" /> {tst.durationMinutes}{" "}
                             mins
@@ -1630,6 +1760,84 @@ export default function SchoolDashboard() {
                           </>
                         )}
                       </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-3">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedReuseTestId(tst.id);
+                            setReuseTitle(`${tst.title} (Copy)`);
+                            setReuseSearch("");
+                            setShowReuseDialog(true);
+                          }}
+                          className="rounded-xl text-xs"
+                        >
+                          <Copy className="h-3.5 w-3.5 mr-1" /> Reuse Test
+                        </Button>
+                        <Button
+                          variant={
+                            openResultsId === tst.id ? "default" : "secondary"
+                          }
+                          size="sm"
+                          onClick={() =>
+                            setOpenResultsId(
+                              openResultsId === tst.id ? null : tst.id,
+                            )
+                          }
+                          className="rounded-xl text-xs"
+                        >
+                          <Users className="h-3.5 w-3.5 mr-1" />
+                          {openResultsId === tst.id
+                            ? "Hide Student Results"
+                            : `Student Submissions (${tst.submissions?.length || 0})`}
+                          {openResultsId === tst.id ? (
+                            <ChevronUp className="h-3.5 w-3.5 ml-1" />
+                          ) : (
+                            <ChevronDown className="h-3.5 w-3.5 ml-1" />
+                          )}
+                        </Button>
+                      </div>
+                      {openResultsId === tst.id && (
+                        <div className="border-t border-slate-200 dark:border-slate-800 pt-3 space-y-2">
+                          <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                            Student Submissions ({tst.submissions?.length || 0})
+                          </h4>
+                          {tst.submissions?.length ? (
+                            tst.submissions.map((sub: any) => (
+                              <div
+                                key={sub.id}
+                                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3 text-xs"
+                              >
+                                <div>
+                                  <p className="font-semibold">
+                                    {sub.studentName ||
+                                      sub.student_name ||
+                                      "Student"}
+                                  </p>
+                                  <p className="text-slate-500">
+                                    Submitted{" "}
+                                    {sub.endTime || sub.end_time
+                                      ? new Date(
+                                          sub.endTime || sub.end_time,
+                                        ).toLocaleString()
+                                      : "Recently"}
+                                  </p>
+                                </div>
+                                <div className="font-semibold">
+                                  Score: {Number(sub.score || 0) / 10} /{" "}
+                                  {sub.totalQuestions ||
+                                    sub.total_questions ||
+                                    tst.numQuestions}
+                                </div>
+                              </div>
+                            ))
+                          ) : (
+                            <p className="text-xs text-slate-500 italic py-3">
+                              No student submissions yet.
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                 ))}
@@ -2836,6 +3044,180 @@ export default function SchoolDashboard() {
         </DialogContent>
       </Dialog>
 
+      {/* Reuse Existing Test Dialog */}
+      <Dialog
+        open={showReuseDialog}
+        onOpenChange={(open) => {
+          setShowReuseDialog(open);
+          if (!open) setIsReusingTest(false);
+        }}
+      >
+        <DialogContent className="max-w-3xl max-h-[88vh] overflow-y-auto rounded-3xl p-5 sm:p-6">
+          <DialogHeader>
+            <DialogTitle className="text-xl font-extrabold flex items-center gap-2">
+              <Copy className="h-5 w-5 text-blue-600" /> Reuse an Existing Test
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Choose a previously generated test. Its questions and settings
+              will be copied into a new test with a fresh share code. The
+              original test and submissions will remain unchanged.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid grid-cols-1 md:grid-cols-[1.1fr_0.9fr] gap-4 pt-2">
+            <div className="space-y-3 min-w-0">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input
+                  value={reuseSearch}
+                  onChange={(event) => setReuseSearch(event.target.value)}
+                  placeholder="Search by test title, subject, teacher or code..."
+                  className="pl-9 rounded-xl"
+                />
+              </div>
+              <div className="max-h-[340px] overflow-y-auto space-y-2 pr-1">
+                {isTestsLoading ? (
+                  <div className="py-10 text-center text-sm text-slate-500">
+                    <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2" />
+                    Loading tests...
+                  </div>
+                ) : filteredReuseTests.length ? (
+                  filteredReuseTests.map((test: any) => (
+                    <button
+                      type="button"
+                      key={test.id}
+                      onClick={() => {
+                        setSelectedReuseTestId(test.id);
+                        setReuseTitle(`${test.title} (Copy)`);
+                      }}
+                      className={`w-full rounded-2xl border p-3 text-left transition-colors ${selectedReuseTestId === test.id ? "border-blue-500 bg-blue-50 dark:bg-blue-950/30" : "border-slate-200 dark:border-slate-700 hover:border-blue-300 hover:bg-slate-50 dark:hover:bg-slate-800/60"}`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-sm truncate">
+                            {test.title}
+                          </p>
+                          <p className="text-xs text-slate-500 mt-1">
+                            {test.subject || "Subject not set"} · Class{" "}
+                            {test.classLevel || "—"}
+                          </p>
+                        </div>
+                        {selectedReuseTestId === test.id && (
+                          <Check className="h-4 w-4 text-blue-600 shrink-0" />
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-2 mt-2 text-[11px] text-slate-500">
+                        <span>{test.numQuestions || 0} questions</span>
+                        {test.teacherName && (
+                          <span>Teacher: {test.teacherName}</span>
+                        )}
+                        {test.shareCode && (
+                          <span className="font-mono">
+                            Code: {test.shareCode}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  ))
+                ) : (
+                  <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-slate-500">
+                    {tests.length
+                      ? "No tests match your search."
+                      : "No previously generated tests are available to reuse."}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-slate-50 dark:bg-slate-800/50 p-4 space-y-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                  Selected test
+                </p>
+                {selectedReuseTest ? (
+                  <>
+                    <h3 className="font-bold text-base mt-2">
+                      {selectedReuseTest.title}
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-1">
+                      {selectedReuseTest.subject} · Class{" "}
+                      {selectedReuseTest.classLevel}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2 mt-3">
+                      <div className="rounded-xl bg-white dark:bg-slate-900 p-3">
+                        <p className="text-[10px] text-slate-500">Questions</p>
+                        <p className="font-bold text-lg">
+                          {selectedReuseTest.numQuestions || 0}
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-white dark:bg-slate-900 p-3">
+                        <p className="text-[10px] text-slate-500">Duration</p>
+                        <p className="font-bold text-lg">
+                          {selectedReuseTest.durationMinutes || "—"}
+                          <span className="text-xs font-normal ml-1">min</span>
+                        </p>
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-3">
+                      Assigned teacher:{" "}
+                      <span className="font-semibold">
+                        {selectedReuseTest.teacherName || "Not assigned"}
+                      </span>
+                    </p>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                      Difficulty:{" "}
+                      <span className="font-semibold capitalize">
+                        {selectedReuseTest.difficulty || "—"}
+                      </span>
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-sm text-slate-500 py-6">
+                    Select a test from the list to see its details.
+                  </p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="reuse-test-title">New test title</Label>
+                <Input
+                  id="reuse-test-title"
+                  value={reuseTitle}
+                  onChange={(event) => setReuseTitle(event.target.value)}
+                  placeholder="Enter a title for the copied test"
+                  disabled={!selectedReuseTest}
+                  className="rounded-xl bg-white dark:bg-slate-900"
+                />
+              </div>
+              <div className="rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/70 dark:bg-blue-950/20 p-3 text-xs text-blue-800 dark:text-blue-200">
+                A new test record and share code will be created. The selected
+                test and its submissions will not be modified.
+              </div>
+              <Button
+                className="w-full rounded-xl"
+                disabled={
+                  !selectedReuseTest ||
+                  reuseTitle.trim().length < 3 ||
+                  isReusingTest
+                }
+                onClick={reuseSchoolTest}
+              >
+                {isReusingTest ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Creating copy...
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-4 w-4 mr-2" />
+                    Reuse This Test
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Questions Preview Dialog */}
       <Dialog open={showQuestionsDialog} onOpenChange={setShowQuestionsDialog}>
         <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto rounded-3xl p-6">
@@ -2848,6 +3230,9 @@ export default function SchoolDashboard() {
               {testDetails?.test?.classLevel} •{" "}
               {testDetails?.test?.durationMinutes} mins • Code:{" "}
               {testDetails?.test?.shareCode}
+              {testDetails?.test?.teacherName
+                ? ` • Teacher: ${testDetails.test.teacherName}`
+                : ""}
             </DialogDescription>
           </DialogHeader>
 

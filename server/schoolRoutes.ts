@@ -6,6 +6,7 @@ import {
   generateSchoolToken,
   requireSchoolAuth,
   requireAdminAuth,
+  requireStudentAuth,
   setAuthCookie,
   type SchoolTokenPayload,
 } from "./lib/authTokens";
@@ -14,7 +15,11 @@ import {
   provisionSchoolTables,
   sanitizeSchoolPrefix,
 } from "./schoolProvisioning";
-import { generateTestQuestionsBatch, getModelForDifficulty } from "./openai";
+import {
+  generateTestQuestionsBatch,
+  getModelForDifficulty,
+  evaluateAnswer,
+} from "./openai";
 import {
   validateCurriculumSelection,
   type CurriculumSelection,
@@ -728,9 +733,20 @@ export function registerSchoolRoutes(app: Express) {
       try {
         const schoolAuth = (req as any).school as SchoolTokenPayload;
         const tables = getSchoolTableNames(schoolAuth.tablePrefix);
+
+        // Apply the teacher-assignment schema migration for already-authenticated
+        // school sessions too. Login-time provisioning alone is insufficient when
+        // a school remains logged in while a new deployment is released.
+        await pool.query(`
+          ALTER TABLE ${tables.tests}
+          ADD COLUMN IF NOT EXISTS teacher_id VARCHAR(64),
+          ADD COLUMN IF NOT EXISTS teacher_name VARCHAR(255)
+        `);
+
         const {
           title,
           subject,
+          teacherId,
           classLevel,
           difficulty,
           durationMinutes,
@@ -744,6 +760,24 @@ export function registerSchoolRoutes(app: Express) {
           customDifficultyPercentages,
           optionalTopics,
         } = req.body || {};
+
+        if (!teacherId || typeof teacherId !== "string") {
+          return res.status(400).json({ error: "Please select a teacher." });
+        }
+
+        // Resolve the teacher inside this authenticated school's roster and
+        // reject inactive or cross-school teacher IDs.
+        const teacherResult = await pool.query(
+          `SELECT id, full_name FROM ${tables.teachers} WHERE id = $1 AND status = 'active' LIMIT 1`,
+          [teacherId],
+        );
+        if (teacherResult.rows.length === 0) {
+          return res.status(400).json({
+            error:
+              "Selected teacher is not active or does not belong to this school.",
+          });
+        }
+        const assignedTeacher = teacherResult.rows[0];
 
         const normalizedLanguage = (() => {
           const lang = (language || "").toString().trim().toLowerCase();
@@ -822,12 +856,14 @@ export function registerSchoolRoutes(app: Express) {
 
         const testInsert = await pool.query(
           `INSERT INTO ${tables.tests}
-            (title, subject, class_level, difficulty, duration_minutes, syllabus, num_questions, language, test_type, gpt_model, instructions, share_code, status)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'draft')
+            (title, subject, teacher_id, teacher_name, class_level, difficulty, duration_minutes, syllabus, num_questions, language, test_type, gpt_model, instructions, share_code, status)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'draft')
            RETURNING *`,
           [
             title,
             subject,
+            assignedTeacher.id,
+            assignedTeacher.full_name,
             Number(classLevel) || 9,
             difficulty || "medium",
             Number(durationMinutes) || 30,
@@ -917,6 +953,8 @@ export function registerSchoolRoutes(app: Express) {
         return res.json({
           test: {
             ...createdTest,
+            teacherId: createdTest.teacher_id,
+            teacherName: createdTest.teacher_name,
             shareCode: createdTest.share_code,
             classLevel: createdTest.class_level,
             durationMinutes: createdTest.duration_minutes,
@@ -934,6 +972,159 @@ export function registerSchoolRoutes(app: Express) {
     },
   );
 
+  // Reuse an existing school test by copying its configuration and questions.
+  app.post(
+    "/api/school/tests/:testId/reuse",
+    requireSchoolAuth,
+    async (req: Request, res: Response) => {
+      const schoolAuth = (req as any).school as SchoolTokenPayload;
+      const tables = getSchoolTableNames(schoolAuth.tablePrefix);
+      const client = await pool.connect();
+      try {
+        const { testId } = req.params;
+        const title = String(req.body?.title || "").trim();
+        const teacherId = String(req.body?.teacherId || "").trim();
+        if (title.length < 3 || !teacherId) {
+          return res.status(400).json({
+            error: "A new test title and active teacher are required.",
+          });
+        }
+        const teacher = await client.query(
+          `SELECT id, full_name FROM ${tables.teachers} WHERE id = $1 AND status = 'active' LIMIT 1`,
+          [teacherId],
+        );
+        if (!teacher.rows.length)
+          return res
+            .status(400)
+            .json({ error: "Selected teacher is not active." });
+        await client.query("BEGIN");
+        const source = await client.query(
+          `SELECT * FROM ${tables.tests} WHERE id = $1 LIMIT 1`,
+          [testId],
+        );
+        if (!source.rows.length) {
+          await client.query("ROLLBACK");
+          return res.status(404).json({ error: "Source test not found." });
+        }
+        const sourceQuestions = await client.query(
+          `SELECT * FROM ${tables.testQuestions} WHERE test_id = $1 ORDER BY question_number ASC`,
+          [testId],
+        );
+        if (!sourceQuestions.rows.length) {
+          await client.query("ROLLBACK");
+          return res
+            .status(400)
+            .json({ error: "This test has no questions to reuse." });
+        }
+        let shareCode = "";
+        for (let i = 0; i < 10; i++) {
+          shareCode = Math.random().toString(36).slice(2, 8).toUpperCase();
+          const exists = await client.query(
+            `SELECT 1 FROM ${tables.tests} WHERE UPPER(share_code) = $1 LIMIT 1`,
+            [shareCode],
+          );
+          const globalExists = await client
+            .query(
+              `SELECT 1 FROM custom_tests WHERE UPPER(share_code) = $1 LIMIT 1`,
+              [shareCode],
+            )
+            .catch(() => ({ rows: [] as any[] }));
+          let schoolCollision = false;
+          if (!exists.rows.length && !globalExists.rows.length) {
+            const allSchools = await client.query(
+              `SELECT table_prefix FROM schools WHERE is_approved = TRUE AND id <> $1`,
+              [schoolAuth.id],
+            );
+            for (const other of allSchools.rows) {
+              const otherTables = getSchoolTableNames(other.table_prefix);
+              const collision = await client.query(
+                `SELECT 1 FROM ${otherTables.tests} WHERE UPPER(share_code) = $1 LIMIT 1`,
+                [shareCode],
+              );
+              if (collision.rows.length) {
+                schoolCollision = true;
+                break;
+              }
+            }
+          } else {
+            schoolCollision = true;
+          }
+          if (!schoolCollision) break;
+          shareCode = "";
+        }
+        if (!shareCode)
+          throw new Error(
+            "Could not generate a unique test code. Please retry.",
+          );
+        const old = source.rows[0];
+        const created = await client.query(
+          `INSERT INTO ${tables.tests}
+            (title, subject, teacher_id, teacher_name, class_level, difficulty, duration_minutes, syllabus, num_questions, language, test_type, gpt_model, instructions, share_code, status)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,'published') RETURNING *`,
+          [
+            title,
+            old.subject,
+            teacherId,
+            teacher.rows[0].full_name,
+            old.class_level,
+            old.difficulty,
+            old.duration_minutes,
+            old.syllabus,
+            sourceQuestions.rows.length,
+            old.language,
+            old.test_type,
+            old.gpt_model,
+            old.instructions,
+            shareCode,
+          ],
+        );
+        for (const q of sourceQuestions.rows) {
+          await client.query(
+            `INSERT INTO ${tables.testQuestions}
+              (test_id, question_number, question, question_type, options, correct_option, correct_answer, explanation)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+            [
+              created.rows[0].id,
+              q.question_number,
+              q.question,
+              q.question_type,
+              q.options,
+              q.correct_option,
+              q.correct_answer,
+              q.explanation,
+            ],
+          );
+        }
+        await client.query("COMMIT");
+        const row = created.rows[0];
+        return res.status(201).json({
+          test: {
+            id: row.id,
+            title: row.title,
+            subject: row.subject,
+            teacherId: row.teacher_id,
+            teacherName: row.teacher_name,
+            classLevel: row.class_level,
+            difficulty: row.difficulty,
+            durationMinutes: row.duration_minutes,
+            numQuestions: sourceQuestions.rows.length,
+            shareCode: row.share_code,
+            status: row.status,
+          },
+          questionsCopied: sourceQuestions.rows.length,
+        });
+      } catch (error: any) {
+        await client.query("ROLLBACK").catch(() => {});
+        console.error("[SCHOOL REUSE TEST ERROR]", error);
+        return res
+          .status(500)
+          .json({ error: error?.message || "Failed to reuse test." });
+      } finally {
+        client.release();
+      }
+    },
+  );
+
   // 9. List & Fetch School Tests
   app.get(
     "/api/school/tests",
@@ -946,21 +1137,40 @@ export function registerSchoolRoutes(app: Express) {
           `SELECT * FROM ${tables.tests} ORDER BY created_at DESC`,
         );
 
-        const serialized = result.rows.map((row) => ({
-          id: row.id,
-          title: row.title,
-          subject: row.subject,
-          classLevel: row.class_level,
-          difficulty: row.difficulty,
-          durationMinutes: row.duration_minutes,
-          syllabus: row.syllabus,
-          numQuestions: row.num_questions,
-          language: row.language,
-          testType: row.test_type,
-          shareCode: row.share_code,
-          status: row.status,
-          createdAt: row.created_at,
-        }));
+        const serialized = await Promise.all(
+          result.rows.map(async (row) => {
+            const submissionResult = await pool.query(
+              `SELECT id, student_id, student_name, score, total_questions, time_taken_seconds, submission_type, start_time, end_time, created_at FROM ${tables.testSubmissions} WHERE test_id = $1 AND end_time IS NOT NULL ORDER BY end_time DESC`,
+              [row.id],
+            );
+            return {
+              submissions: submissionResult.rows.map((sub) => ({
+                ...sub,
+                studentName: sub.student_name,
+                totalQuestions: sub.total_questions,
+                timeTakenSeconds: sub.time_taken_seconds,
+                startTime: sub.start_time,
+                endTime: sub.end_time,
+                submissionType: sub.submission_type,
+              })),
+              id: row.id,
+              title: row.title,
+              subject: row.subject,
+              teacherId: row.teacher_id,
+              teacherName: row.teacher_name,
+              classLevel: row.class_level,
+              difficulty: row.difficulty,
+              durationMinutes: row.duration_minutes,
+              syllabus: row.syllabus,
+              numQuestions: row.num_questions,
+              language: row.language,
+              testType: row.test_type,
+              shareCode: row.share_code,
+              status: row.status,
+              createdAt: row.created_at,
+            };
+          }),
+        );
 
         return res.json(serialized);
       } catch (error) {
@@ -993,11 +1203,26 @@ export function registerSchoolRoutes(app: Express) {
         );
 
         const row = testRes.rows[0];
+        const submissionsResult = await pool.query(
+          `SELECT id, student_id, student_name, score, total_questions, time_taken_seconds, submission_type, start_time, end_time, created_at FROM ${tables.testSubmissions} WHERE test_id = $1 AND end_time IS NOT NULL ORDER BY end_time DESC`,
+          [testId],
+        );
         return res.json({
+          submissions: submissionsResult.rows.map((sub) => ({
+            ...sub,
+            studentName: sub.student_name,
+            totalQuestions: sub.total_questions,
+            timeTakenSeconds: sub.time_taken_seconds,
+            startTime: sub.start_time,
+            endTime: sub.end_time,
+            submissionType: sub.submission_type,
+          })),
           test: {
             id: row.id,
             title: row.title,
             subject: row.subject,
+            teacherId: row.teacher_id,
+            teacherName: row.teacher_name,
             classLevel: row.class_level,
             difficulty: row.difficulty,
             durationMinutes: row.duration_minutes,
@@ -1023,6 +1248,357 @@ export function registerSchoolRoutes(app: Express) {
       } catch (error) {
         console.error("[SCHOOL TEST DETAIL ERROR]", error);
         return res.status(500).json({ error: "Failed to fetch test details" });
+      }
+    },
+  );
+  // Student-facing school-test endpoints. These are registered before the
+  // global custom-test routes and resolve only approved schools' isolated tables.
+  const findSchoolTest = async (key: string, byCode = false) => {
+    const schools = await pool.query(
+      `SELECT id, table_prefix FROM schools WHERE is_approved = TRUE`,
+    );
+    for (const school of schools.rows) {
+      const t = getSchoolTableNames(school.table_prefix);
+      const found = await pool.query(
+        `SELECT * FROM ${t.tests} WHERE ${byCode ? "UPPER(share_code) = UPPER($1)" : "id = $1"} LIMIT 1`,
+        [key],
+      );
+      if (found.rows.length) return { school, tables: t, test: found.rows[0] };
+    }
+    return null;
+  };
+  const schoolTestPayload = async (resolved: any, includeAnswers = false) => {
+    const questions = await pool.query(
+      `SELECT * FROM ${resolved.tables.testQuestions} WHERE test_id = $1 ORDER BY question_number ASC`,
+      [resolved.test.id],
+    );
+    return {
+      test: {
+        id: resolved.test.id,
+        title: resolved.test.title,
+        subject: resolved.test.subject,
+        classLevel: resolved.test.class_level,
+        difficulty: resolved.test.difficulty,
+        durationMinutes: resolved.test.duration_minutes,
+        numQuestions: questions.rows.length,
+        language: resolved.test.language,
+        testType: resolved.test.test_type,
+        shareCode: resolved.test.share_code,
+      },
+      questions: questions.rows.map((q: any) => ({
+        id: q.id,
+        questionNumber: q.question_number,
+        question: q.question,
+        questionType: q.question_type,
+        options: q.options
+          ? typeof q.options === "string"
+            ? JSON.parse(q.options)
+            : q.options
+          : null,
+        ...(includeAnswers
+          ? {
+              correctOption: q.correct_option,
+              correctAnswer: q.correct_answer,
+              explanation: q.explanation,
+            }
+          : {}),
+      })),
+    };
+  };
+
+  app.get(
+    "/api/custom-test/:shareCode",
+    requireStudentAuth,
+    async (req, res, next) => {
+      try {
+        const resolved = await findSchoolTest(req.params.shareCode, true);
+        if (!resolved) return next();
+        const payload = await schoolTestPayload(resolved, false);
+        return res.json(payload);
+      } catch (error) {
+        console.error("[SCHOOL STUDENT TEST LOAD]", error);
+        return res.status(500).json({ error: "Failed to load school test" });
+      }
+    },
+  );
+
+  app.post(
+    "/api/custom-test/start",
+    requireStudentAuth,
+    async (req, res, next) => {
+      try {
+        const { testId, studentName } = req.body || {};
+        const resolved = await findSchoolTest(String(testId || ""));
+        if (!resolved) return next();
+        if (!String(studentName || "").trim())
+          return res.status(400).json({ error: "Student name is required" });
+        const auth = (req as any).student;
+        const studentId = auth?.userId || null;
+        const existing = await pool.query(
+          `SELECT * FROM ${resolved.tables.testSubmissions} WHERE test_id=$1 AND ((student_id IS NOT NULL AND student_id=$2) OR LOWER(student_name)=LOWER($3)) ORDER BY created_at DESC LIMIT 1`,
+          [testId, studentId, String(studentName).trim()],
+        );
+        if (existing.rows[0]?.end_time)
+          return res.status(403).json({
+            error: "You have already submitted this test.",
+            alreadySubmitted: true,
+          });
+        if (existing.rows[0])
+          return res.json({
+            submissionId: existing.rows[0].id,
+            startTime: existing.rows[0].start_time,
+            durationMinutes: resolved.test.duration_minutes,
+          });
+        const created = await pool.query(
+          `INSERT INTO ${resolved.tables.testSubmissions} (test_id, student_id, student_name, total_questions, start_time, answers) VALUES ($1,$2,$3,$4,NOW(),'{}') RETURNING id,start_time`,
+          [
+            testId,
+            studentId,
+            String(studentName).trim(),
+            resolved.test.num_questions,
+          ],
+        );
+        return res.json({
+          submissionId: created.rows[0].id,
+          startTime: created.rows[0].start_time,
+          durationMinutes: resolved.test.duration_minutes,
+        });
+      } catch (error) {
+        console.error("[SCHOOL STUDENT TEST START]", error);
+        return res.status(500).json({ error: "Failed to start school test" });
+      }
+    },
+  );
+
+  app.post(
+    "/api/custom-test/evaluate",
+    requireStudentAuth,
+    async (req, res, next) => {
+      try {
+        const { testId, questionId, studentAnswer, submissionId } =
+          req.body || {};
+        const resolved = await findSchoolTest(String(testId || ""));
+        if (!resolved) return next();
+        const questionResult = await pool.query(
+          `SELECT * FROM ${resolved.tables.testQuestions} WHERE test_id=$1 AND id=$2 LIMIT 1`,
+          [testId, questionId],
+        );
+        if (!questionResult.rows.length)
+          return res.status(404).json({ error: "Question not found" });
+        const q = questionResult.rows[0];
+        const isMcq = q.question_type === "mcq" || Boolean(q.options);
+        const correct = String(q.correct_answer || q.correct_option || "")
+          .trim()
+          .toLowerCase();
+        const answer = String(studentAnswer || "")
+          .trim()
+          .toLowerCase();
+        let optionText = "";
+        try {
+          const opts =
+            typeof q.options === "string" ? JSON.parse(q.options) : q.options;
+          if (Array.isArray(opts)) {
+            const idx =
+              String(q.correct_option || "")
+                .toUpperCase()
+                .charCodeAt(0) - 65;
+            optionText =
+              idx >= 0
+                ? String(opts[idx] ?? "")
+                    .trim()
+                    .toLowerCase()
+                : "";
+          } else if (opts && typeof opts === "object") {
+            optionText = String(
+              opts[q.correct_option] ??
+                opts[String(q.correct_option).toLowerCase()] ??
+                "",
+            )
+              .trim()
+              .toLowerCase();
+          }
+        } catch {}
+        const isCorrect =
+          answer === correct ||
+          answer ===
+            String(q.correct_option || "")
+              .trim()
+              .toLowerCase() ||
+          (!!optionText && answer === optionText);
+        const evaluation = isMcq
+          ? {
+              isCorrect,
+              score: isCorrect ? 10 : 0,
+              correctAnswer: q.correct_answer,
+              correctOption: q.correct_option,
+              explanation: q.explanation || "",
+            }
+          : await evaluateAnswer({
+              question: q.question,
+              studentAnswer: String(studentAnswer || ""),
+              correctAnswer: q.correct_answer,
+              language: resolved.test.language || "english",
+              classLevel: resolved.test.class_level,
+              difficulty: resolved.test.difficulty,
+              gptModel: resolved.test.gpt_model || "gpt-4o-mini",
+            });
+        if (submissionId) {
+          const sub = await pool.query(
+            `SELECT answers,end_time FROM ${resolved.tables.testSubmissions} WHERE id=$1 AND test_id=$2 AND student_id=$3`,
+            [submissionId, testId, (req as any).student?.userId || null],
+          );
+          if (sub.rows[0] && !sub.rows[0].end_time) {
+            let answers: any = {};
+            try {
+              answers = JSON.parse(sub.rows[0].answers || "{}");
+            } catch {}
+            answers[String(questionId)] = String(studentAnswer || "");
+            await pool.query(
+              `UPDATE ${resolved.tables.testSubmissions} SET answers=$1 WHERE id=$2`,
+              [JSON.stringify(answers), submissionId],
+            );
+          }
+        }
+        const evaluationExplanation =
+          "explanation" in evaluation ? evaluation.explanation : "";
+        return res.json({
+          ...evaluation,
+          correctAnswer: q.correct_answer,
+          correctOption: q.correct_option,
+          explanation: evaluationExplanation || q.explanation || "",
+        });
+      } catch (error) {
+        console.error("[SCHOOL STUDENT TEST EVALUATE]", error);
+        return res.status(500).json({ error: "Failed to evaluate answer" });
+      }
+    },
+  );
+
+  app.post(
+    "/api/custom-test/submit",
+    requireStudentAuth,
+    async (req, res, next) => {
+      try {
+        const {
+          testId,
+          submissionId,
+          studentName,
+          answers,
+          submissionType,
+          startTime,
+        } = req.body || {};
+        const resolved = await findSchoolTest(String(testId || ""));
+        if (!resolved) return next();
+        const payload = await schoolTestPayload(resolved, true);
+        const answerMap =
+          typeof answers === "string"
+            ? JSON.parse(answers || "{}")
+            : answers || {};
+        let totalScore = 0;
+        let correctAnswers = 0;
+        const results = [];
+        for (const q of payload.questions as any[]) {
+          const rawAnswer = String(answerMap[q.id] || "");
+          const answer = rawAnswer.trim().toLowerCase();
+          const correct = String(q.correctAnswer || q.correctOption || "")
+            .trim()
+            .toLowerCase();
+          let optionText = "";
+          if (Array.isArray(q.options)) {
+            const idx =
+              String(q.correctOption || "")
+                .toUpperCase()
+                .charCodeAt(0) - 65;
+            optionText =
+              idx >= 0
+                ? String(q.options[idx] ?? "")
+                    .trim()
+                    .toLowerCase()
+                : "";
+          } else if (q.options && typeof q.options === "object") {
+            optionText = String(
+              q.options[q.correctOption] ??
+                q.options[String(q.correctOption || "").toLowerCase()] ??
+                "",
+            )
+              .trim()
+              .toLowerCase();
+          }
+          const isMcq = q.questionType === "mcq" || Boolean(q.options);
+          const evaluation = isMcq
+            ? {
+                isCorrect:
+                  answer === correct ||
+                  answer ===
+                    String(q.correctOption || "")
+                      .trim()
+                      .toLowerCase() ||
+                  (!!optionText && answer === optionText),
+                score: 0,
+              }
+            : await evaluateAnswer({
+                question: q.question,
+                studentAnswer: rawAnswer,
+                correctAnswer: q.correctAnswer,
+                language: resolved.test.language || "english",
+                classLevel: resolved.test.class_level,
+                difficulty: resolved.test.difficulty,
+                gptModel: resolved.test.gpt_model || "gpt-4o-mini",
+              });
+          const score = evaluation.isCorrect
+            ? Number((evaluation as any).score ?? 10)
+            : Number((evaluation as any).score ?? 0);
+          totalScore += score;
+          if (evaluation.isCorrect) correctAnswers++;
+          results.push({
+            questionId: q.id,
+            questionNumber: q.questionNumber,
+            ...evaluation,
+            score,
+            correctAnswer: q.correctAnswer,
+            correctOption: q.correctOption,
+            explanation: (evaluation as any).feedback || q.explanation,
+            studentAnswer: rawAnswer,
+          });
+        }
+        const started = startTime ? new Date(startTime) : new Date();
+        const ended = new Date();
+        const elapsed =
+          submissionType === "auto"
+            ? Number(resolved.test.duration_minutes) * 60
+            : Math.max(
+                0,
+                Math.round((ended.getTime() - started.getTime()) / 1000),
+              );
+        const updated = await pool.query(
+          `UPDATE ${resolved.tables.testSubmissions} SET student_name=$1, score=$2, total_questions=$3, time_taken_seconds=$4, submission_type=$5, start_time=$6, end_time=$7, answers=$8 WHERE id=$9 AND test_id=$10 AND student_id=$11 RETURNING *`,
+          [
+            String(studentName || "Student"),
+            totalScore,
+            payload.questions.length,
+            elapsed,
+            submissionType === "auto" ? "auto" : "manual",
+            started,
+            ended,
+            JSON.stringify(answerMap),
+            submissionId,
+            testId,
+            (req as any).student?.userId || null,
+          ],
+        );
+        if (!updated.rows.length)
+          return res.status(404).json({ error: "Test session not found" });
+        return res.json({
+          submission: updated.rows[0],
+          totalScore,
+          correctAnswers,
+          totalQuestions: payload.questions.length,
+          timeTakenSeconds: elapsed,
+          results,
+        });
+      } catch (error) {
+        console.error("[SCHOOL STUDENT TEST SUBMIT]", error);
+        return res.status(500).json({ error: "Failed to submit school test" });
       }
     },
   );
