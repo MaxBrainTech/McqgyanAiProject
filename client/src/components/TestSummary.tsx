@@ -811,7 +811,7 @@ export default function TestSummary({
                   data-testid="button-toggle-question-review"
                   className="h-8 rounded-xl px-3 text-xs font-semibold"
                 >
-                  {showQuestionReview ? "Hide Questions" : "View Questions"}
+                  {showQuestionReview ? t("testUi.hideQuestions") : t("testUi.viewQuestions")}
                 </Button>
               </div>
 
@@ -932,7 +932,7 @@ export default function TestSummary({
                 className="h-11 flex-1 rounded-xl px-5 text-sm sm:text-base font-semibold border-primary/40 text-primary hover:bg-primary/5"
               >
                 <RotateCcw className="mr-2 h-4 w-4" />
-                Retest
+                {t("testUi.retest")}
               </Button>
             ) : (
               <Button

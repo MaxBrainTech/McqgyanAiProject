@@ -861,7 +861,7 @@ function TestPageInner({
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="text-right hidden sm:block">
                     <div className="text-xs text-muted-foreground">
-                      Solved: <span className="font-semibold text-foreground">{answeredQuestionNumbers.size}/{totalQuestions}</span>
+                      {t("testUi.solved")}: <span className="font-semibold text-foreground">{answeredQuestionNumbers.size}/{totalQuestions}</span>
                     </div>
                     <div className="text-xs font-semibold text-primary">
                       {t("score")}: {totalScore} {t("points")}
@@ -959,8 +959,8 @@ function TestPageInner({
                 onExpire={() => {
                   if (!showSummary) {
                     toast({
-                      title: "Time's Up!",
-                      description: "Your test time has ended and your attempt has been submitted.",
+                      title: t("testUi.timesUpTitle"),
+                      description: t("testUi.timesUpDesc"),
                     });
                     setShowSummary(true);
                   }
@@ -973,14 +973,14 @@ function TestPageInner({
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-semibold text-foreground">
-                    Question Navigator
+                    {t("testUi.questionNavigator")}
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    Click any circle to jump directly
+                    {t("testUi.clickCircleJump")}
                   </p>
                 </div>
                 <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                  {answeredQuestionNumbers.size}/{totalQuestions} Done
+                  {answeredQuestionNumbers.size}/{totalQuestions} {t("testUi.done")}
                 </span>
               </div>
 
@@ -1037,19 +1037,19 @@ function TestPageInner({
               <div className="grid grid-cols-2 gap-y-1.5 gap-x-2 border-t pt-2.5 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-                  Answered ({answeredQuestionNumbers.size})
+                  {t("testUi.answered")} ({answeredQuestionNumbers.size})
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-                  Marked ({markedQuestionNumbers.size})
+                  {t("testUi.marked")} ({markedQuestionNumbers.size})
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-primary" />
-                  Current (Q{questionNumber})
+                  {t("testUi.current")} (Q{questionNumber})
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full border border-border bg-muted/50" />
-                  Pending ({Math.max(0, totalQuestions - answeredQuestionNumbers.size)})
+                  {t("testUi.pending")} ({Math.max(0, totalQuestions - answeredQuestionNumbers.size)})
                 </span>
               </div>
 
@@ -1063,7 +1063,7 @@ function TestPageInner({
                       onClick={() => handleSelectQuestion(nextUnansweredIndex)}
                       className="w-full h-9 rounded-xl text-xs font-semibold"
                     >
-                      Jump to Next Unanswered (Q{nextUnansweredIndex + 1})
+                      {t("testUi.jumpNextUnanswered", { num: nextUnansweredIndex + 1 })}
                     </Button>
                   )}
 
@@ -1074,7 +1074,7 @@ function TestPageInner({
                     className="w-full h-9 rounded-xl text-sm font-semibold"
                     variant="secondary"
                   >
-                    Finish & View Result
+                    {t("testUi.finishViewResult")}
                   </Button>
                 )}
               </div>
