@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/card";
 import { authFetch } from "@/lib/authSession";
 
-type Language = "german" | "french" | "italian";
+type Language = "german" | "french" | "italian" | "english";
 type TutorStatus =
   | "ready"
   | "connecting"
@@ -40,32 +40,77 @@ type TranscriptLine = {
 
 const languageMeta: Record<
   Language,
-  { name: string; greeting: string; dotClass: string }
+  {
+    name: string;
+    label: string;
+    subtitle: string;
+    greeting: string;
+    dotClass: string;
+  }
 > = {
   german: {
     name: "German",
+    label: "German",
+    subtitle: "Learn via English",
     greeting: "“Hallo! Wie geht es dir?”",
     dotClass: "bg-emerald-500",
   },
   french: {
     name: "French",
+    label: "French",
+    subtitle: "Learn via English",
     greeting: "“Bonjour ! Comment ça va ?”",
     dotClass: "bg-blue-500",
   },
   italian: {
     name: "Italian",
+    label: "Italian",
+    subtitle: "Learn via English",
     greeting: "“Ciao! Come stai?”",
     dotClass: "bg-amber-500",
   },
+  english: {
+    name: "English",
+    label: "English (Learn in Hindi / हिंदी में सीखें)",
+    subtitle: "Hindi-speaking coach helps you practise spoken English",
+    greeting: "“नमस्ते! आज हम आसान अंग्रेज़ी बोलने का अभ्यास करेंगे।”",
+    dotClass: "bg-indigo-500",
+  },
 };
+
+function clampStudentClass(value?: number): 6 | 7 | 8 | 9 | 10 {
+  const num = Number(value);
+  if (num >= 6 && num <= 10) return Math.round(num) as 6 | 7 | 8 | 9 | 10;
+  return 8;
+}
 
 function formatCountdown(seconds: number): string {
   return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-export default function LanguageTutor() {
+export default function LanguageTutor({
+  initialClassLevel,
+  profileBoard,
+}: {
+  initialClassLevel?: number;
+  profileBoard?: string | null;
+} = {}) {
   const [language, setLanguage] = useState<Language>("german");
+  const resolvedBoard = (profileBoard || "CBSE").trim().toUpperCase();
+  const [studentClass, setStudentClass] = useState<6 | 7 | 8 | 9 | 10>(() =>
+    clampStudentClass(initialClassLevel),
+  );
   const [duration, setDuration] = useState<number>(5);
+
+  useEffect(() => {
+    if (
+      typeof initialClassLevel === "number" &&
+      initialClassLevel >= 6 &&
+      initialClassLevel <= 10
+    ) {
+      setStudentClass(clampStudentClass(initialClassLevel));
+    }
+  }, [initialClassLevel]);
   const [status, setStatus] = useState<TutorStatus>("ready");
   const [remaining, setRemaining] = useState(0);
   const [muted, setMuted] = useState(false);
@@ -155,7 +200,10 @@ export default function LanguageTutor() {
       if (!sid || sessionEndedSentRef.current) return;
       sessionEndedSentRef.current = true;
       const durationSeconds = sessionStartedAtRef.current
-        ? Math.max(0, Math.round((Date.now() - sessionStartedAtRef.current) / 1000))
+        ? Math.max(
+            0,
+            Math.round((Date.now() - sessionStartedAtRef.current) / 1000),
+          )
         : 0;
 
       void authFetch("/api/language-tutor/session/end", {
@@ -196,7 +244,9 @@ export default function LanguageTutor() {
           type: "response.create",
           response: {
             instructions:
-              "Our practice time is over. Give me a short, warm spoken review in English: mention one specific strength, one simple correction or area to practise, and two short phrases in the target language with English meanings. Keep it encouraging and do not assign a precise score.",
+              language === "english"
+                ? "हमारा अभ्यास समय पूरा हो गया है। कृपया सरल हिंदी में एक छोटा और उत्साहवर्धक spoken review दें: एक अच्छी बात, एक सुधार का सुझाव, और दो आसान English वाक्य उनके हिंदी अर्थ के साथ। कोई score न दें।"
+                : "Our practice time is over. Give me a short, warm spoken review in English: mention one specific strength, one simple correction or area to practise, and two short phrases in the target language with English meanings. Keep it encouraging and do not assign a precise score.",
           },
         }),
       );
@@ -207,7 +257,7 @@ export default function LanguageTutor() {
       setError("The connection closed before your spoken review could begin.");
       completeReview();
     }
-  }, [completeReview]);
+  }, [completeReview, language]);
 
   const requestReview = useCallback(() => {
     if (finishRequestedRef.current) return;
@@ -322,8 +372,7 @@ export default function LanguageTutor() {
     const transcript = payload.transcript?.trim();
     if (
       transcript &&
-      payload.type ===
-        "conversation.item.input_audio_transcription.completed"
+      payload.type === "conversation.item.input_audio_transcription.completed"
     ) {
       setLines((current) => [
         ...current,
@@ -377,7 +426,10 @@ export default function LanguageTutor() {
         })
           .then(async (res) => {
             if (!res.ok) {
-              console.warn("[LanguageTutor] Usage metering returned", res.status);
+              console.warn(
+                "[LanguageTutor] Usage metering returned",
+                res.status,
+              );
             }
           })
           .catch((err) => {
@@ -525,14 +577,19 @@ export default function LanguageTutor() {
           const timeout = window.setTimeout(
             () =>
               reject(
-                new Error("The secure audio connection took too long to prepare."),
+                new Error(
+                  "The secure audio connection took too long to prepare.",
+                ),
               ),
             12000,
           );
           const checkGathering = () => {
             if (peer.iceGatheringState === "complete") {
               window.clearTimeout(timeout);
-              peer.removeEventListener("icegatheringstatechange", checkGathering);
+              peer.removeEventListener(
+                "icegatheringstatechange",
+                checkGathering,
+              );
               resolve();
             }
           };
@@ -549,7 +606,11 @@ export default function LanguageTutor() {
       const sessionRes = await authFetch("/api/language-tutor/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ language, durationMinutes: requestedMinutes }),
+        body: JSON.stringify({
+          language,
+          durationMinutes: requestedMinutes,
+          studentClass,
+        }),
       });
 
       const sessionJson = (await sessionRes.json().catch(() => ({}))) as {
@@ -582,7 +643,9 @@ export default function LanguageTutor() {
           plan: prev?.plan || "free",
           remainingDailyMinutes: sessionJson.remainingDailyMinutes!,
           remainingMonthlyMinutes:
-            sessionJson.remainingMonthlyMinutes ?? prev?.remainingMonthlyMinutes ?? 0,
+            sessionJson.remainingMonthlyMinutes ??
+            prev?.remainingMonthlyMinutes ??
+            0,
         }));
       }
 
@@ -668,16 +731,20 @@ export default function LanguageTutor() {
 
       <CardHeader className="space-y-2 pb-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Badge variant="secondary" className="gap-1.5 px-3 py-1 text-xs font-semibold">
+          <Badge
+            variant="secondary"
+            className="gap-1.5 px-3 py-1 text-xs font-semibold"
+          >
             <Languages className="h-3.5 w-3.5 text-primary" />
             LIVE VOICE PRACTICE · BEGINNER
           </Badge>
           <Badge variant="outline" className="text-xs">
-            German · French · Italian
+            German · French · Italian · English (Hindi)
           </Badge>
           {quotaInfo && (
             <Badge variant="outline" className="text-xs font-medium">
-              {quotaInfo.plan.toUpperCase()} · {quotaInfo.remainingDailyMinutes}m today / {quotaInfo.remainingMonthlyMinutes}m month left
+              {quotaInfo.plan.toUpperCase()} · {quotaInfo.remainingDailyMinutes}
+              m today / {quotaInfo.remainingMonthlyMinutes}m month left
             </Badge>
           )}
         </div>
@@ -685,7 +752,8 @@ export default function LanguageTutor() {
           AI Language Tutor — Live Speaking Practice
         </CardTitle>
         <CardDescription className="text-sm sm:text-base">
-          Talk naturally with an AI voice tutor, practise beginner sentences, and get a short spoken review at the end.
+          Talk naturally with an AI voice tutor, practise beginner sentences,
+          and get a short spoken review at the end.
         </CardDescription>
       </CardHeader>
 
@@ -698,30 +766,81 @@ export default function LanguageTutor() {
                   Choose a language
                 </p>
                 <div
-                  className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
                   role="group"
                   aria-label="Choose a language"
                 >
-                  {(["german", "french", "italian"] as const).map((option) => {
-                    const selected = language === option;
+                  {(["german", "french", "italian", "english"] as const).map(
+                    (option) => {
+                      const selected = language === option;
+                      return (
+                        <Button
+                          key={option}
+                          type="button"
+                          variant={selected ? "default" : "outline"}
+                          className="justify-between rounded-xl h-auto py-2.5 px-3.5 text-left"
+                          aria-pressed={selected}
+                          onClick={() => setLanguage(option)}
+                          data-testid={`tutor-language-${option}`}
+                        >
+                          <span className="flex items-start gap-2.5 min-w-0">
+                            <span
+                              className={`h-2.5 w-2.5 rounded-full shrink-0 mt-1.5 ${languageMeta[option].dotClass}`}
+                              aria-hidden="true"
+                            />
+                            <span className="min-w-0">
+                              <span
+                                className="block font-semibold text-sm leading-snug truncate"
+                                style={{
+                                  fontFamily:
+                                    "'Noto Sans Devanagari', 'Hind', 'Inter', sans-serif",
+                                }}
+                              >
+                                {languageMeta[option].label}
+                              </span>
+                              <span
+                                className={`block text-[11px] font-normal leading-snug ${
+                                  selected
+                                    ? "text-primary-foreground/80"
+                                    : "text-muted-foreground"
+                                }`}
+                              >
+                                {languageMeta[option].subtitle}
+                              </span>
+                            </span>
+                          </span>
+                          {selected && (
+                            <Check className="h-4 w-4 shrink-0 ml-2" />
+                          )}
+                        </Button>
+                      );
+                    },
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Your class (Class 6–10)
+                </p>
+                <div
+                  className="grid grid-cols-5 gap-2 max-w-md"
+                  role="group"
+                  aria-label="Choose your class"
+                >
+                  {([6, 7, 8, 9, 10] as const).map((cls) => {
+                    const selected = studentClass === cls;
                     return (
                       <Button
-                        key={option}
+                        key={cls}
                         type="button"
                         variant={selected ? "default" : "outline"}
-                        className="justify-between rounded-xl h-11"
+                        className="rounded-xl h-10 text-xs sm:text-sm font-semibold"
                         aria-pressed={selected}
-                        onClick={() => setLanguage(option)}
-                        data-testid={`tutor-language-${option}`}
+                        onClick={() => setStudentClass(cls)}
+                        data-testid={`tutor-class-${cls}`}
                       >
-                        <span className="flex items-center gap-2">
-                          <span
-                            className={`h-2.5 w-2.5 rounded-full ${languageMeta[option].dotClass}`}
-                            aria-hidden="true"
-                          />
-                          {languageMeta[option].name}
-                        </span>
-                        {selected && <Check className="h-4 w-4" />}
+                        Class {cls}
                       </Button>
                     );
                   })}
@@ -755,17 +874,21 @@ export default function LanguageTutor() {
                     );
                   })}
                 </div>
-                {quotaInfo && maxAvailableMinutes > 0 && maxAvailableMinutes < duration && (
-                  <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
-                    You have {maxAvailableMinutes}m left — this session will automatically use your remaining {maxAvailableMinutes}m.
-                  </p>
-                )}
+                {quotaInfo &&
+                  maxAvailableMinutes > 0 &&
+                  maxAvailableMinutes < duration && (
+                    <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                      You have {maxAvailableMinutes}m left — this session will
+                      automatically use your remaining {maxAvailableMinutes}m.
+                    </p>
+                  )}
               </div>
 
               <div className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-3 text-xs sm:text-sm text-muted-foreground">
                 <ShieldCheck className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                 <span>
-                  Audio is streamed to OpenAI for this live session. MCQ-Gyaan does not save recordings or transcripts.
+                  Audio is streamed to OpenAI for this live session. MCQ-Gyaan
+                  does not save recordings or transcripts.
                 </span>
               </div>
 
@@ -807,17 +930,28 @@ export default function LanguageTutor() {
                 </div>
                 <h3 className="font-bold text-base">No tests. Just talking.</h3>
                 <p className="text-sm text-muted-foreground">
-                  Your tutor uses simple target-language prompts and gentle English coaching. Mistakes are part of learning.
+                  Your tutor uses simple target-language prompts and gentle
+                  English coaching. Mistakes are part of learning.
                 </p>
               </div>
               <div className="rounded-xl border border-border bg-background p-3 space-y-1">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
                   First Hello
                 </span>
-                <p className="font-semibold text-sm text-foreground">
+                <p
+                  className="font-semibold text-sm text-foreground"
+                  style={{
+                    fontFamily:
+                      "'Noto Sans Devanagari', 'Hind', 'Inter', sans-serif",
+                  }}
+                >
                   {languageMeta[language].greeting}
                 </p>
-                <p className="text-xs text-muted-foreground">Hello! How are you?</p>
+                <p className="text-xs text-muted-foreground">
+                  {language === "english"
+                    ? "Hello! Today we will practise easy spoken English."
+                    : "Hello! How are you?"}
+                </p>
               </div>
             </div>
           </div>
@@ -835,7 +969,7 @@ export default function LanguageTutor() {
                 </div>
                 <div className="space-y-0.5">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-primary block">
-                    {languageMeta[language].name} · BEGINNER
+                    {languageMeta[language].name} · CLASS {studentClass}
                   </span>
                   <p className="font-bold text-sm sm:text-base text-foreground">
                     {statusCopy[status]}
@@ -914,6 +1048,10 @@ export default function LanguageTutor() {
                 className="rounded-2xl border border-border bg-muted/30 p-4 space-y-2.5"
                 aria-label="Live conversation transcript"
                 data-testid="tutor-transcript"
+                style={{
+                  fontFamily:
+                    "'Noto Sans Devanagari', 'Hind', 'Inter', sans-serif",
+                }}
               >
                 <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   <span>Your Conversation</span>
@@ -957,6 +1095,10 @@ export default function LanguageTutor() {
                 className="rounded-2xl border border-primary/20 bg-primary/5 p-4 space-y-2"
                 role="status"
                 data-testid="tutor-review"
+                style={{
+                  fontFamily:
+                    "'Noto Sans Devanagari', 'Hind', 'Inter', sans-serif",
+                }}
               >
                 <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
                   <AudioLines className="h-3.5 w-3.5" />
@@ -984,7 +1126,8 @@ export default function LanguageTutor() {
                   Session Ended
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  Your session has ended. The spoken review transcript wasn’t available this time.
+                  Your session has ended. The spoken review transcript wasn’t
+                  available this time.
                 </p>
               </div>
             )}

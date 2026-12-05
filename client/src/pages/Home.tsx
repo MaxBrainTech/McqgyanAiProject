@@ -1782,7 +1782,10 @@ export default function Home() {
                   </span>
                   <span>{t("back")}</span>
                 </Button>
-                <LanguageTutor />
+                <LanguageTutor
+                  initialClassLevel={effectiveClassLevel}
+                  profileBoard={studentProfile?.board ?? selectedBoard}
+                />
               </div>
             )}
 

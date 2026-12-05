@@ -3,7 +3,10 @@ import type { Express, Request, Response } from "express";
 import { z } from "zod";
 import pool, { ensureBaseTables } from "../db";
 import { requireAdminSession } from "../adminAuth";
-import { requireStudentAuth, type StudentTokenPayload } from "../lib/authTokens";
+import {
+  requireStudentAuth,
+  type StudentTokenPayload,
+} from "../lib/authTokens";
 
 type AuthenticatedRequest = Request & { student?: StudentTokenPayload };
 import {
@@ -26,8 +29,10 @@ const MAX_STARTS_PER_HOUR = 30;
 const startsByIp = new Map<string, number[]>();
 
 const CreateLanguageTutorSessionBody = z.object({
-  language: z.enum(["german", "french", "italian"]),
+  language: z.enum(["german", "french", "italian", "english"]),
   durationMinutes: z.number().int().min(1).max(10),
+  studentClass: z.number().int().min(6).max(10).optional().default(8),
+  topic: z.string().trim().max(120).optional(),
   modelId: z.enum(SUPPORTED_REALTIME_MODELS).optional(),
 });
 
@@ -50,6 +55,7 @@ const languages = {
   german: { name: "German", example: "Hallo! Wie geht es dir?" },
   french: { name: "French", example: "Bonjour ! Comment ça va ?" },
   italian: { name: "Italian", example: "Ciao! Come stai?" },
+  english: { name: "English", example: "Hello! How are you today?" },
 } as const;
 
 function isWithinSessionRateLimit(ip: string): boolean {
@@ -99,24 +105,78 @@ function isSameOriginRequest(req: Request): boolean {
 }
 
 /**
- * Stable prefix-first instructions to maximize automatic OpenAI Realtime Prompt Caching.
- * Keep static tutor rules at the very beginning and only place minimal session parameters at the end.
+ * Foreign-language prompt builder for German, French, and Italian (English + Target Language ONLY).
+ * Static tutor rules remain at the start to maximize automatic OpenAI Realtime Prompt Caching.
  */
+function buildForeignLanguagePrompt(params: {
+  language: "german" | "french" | "italian";
+  studentClass: number;
+  topic?: string;
+  durationMinutes: number;
+}): string {
+  const selectedLanguage = languages[params.language];
+  const ratioRule =
+    params.studentClass <= 7
+      ? `Language mix for Class ${params.studentClass}: speak roughly 60% in English and 40% in simple ${selectedLanguage.name}.`
+      : params.studentClass <= 9
+        ? `Language mix for Class ${params.studentClass}: speak roughly 45% in English and 55% in ${selectedLanguage.name}.`
+        : `Language mix for Class 10: speak roughly 30% in English and 70% in ${selectedLanguage.name}.`;
+
+  return [
+    "You are a patient, encouraging school language tutor.",
+    `CRITICAL LANGUAGE RULE: Communicate with the student ONLY in English and ${selectedLanguage.name}. NEVER use Hindi or any other language.`,
+    `TRANSLATION RULE: Every time you speak a ${selectedLanguage.name} phrase, new word, or question, ALWAYS give its clear English translation or meaning right after so the student understands and can reply.`,
+    `Turn pattern example: Say the ${selectedLanguage.name} phrase (e.g. "${selectedLanguage.example}"), immediately explain its English meaning ("That means: Hello! How are you?"), and give one simple prompt for the student to repeat or answer.`,
+    "Keep every turn short (2 to 3 spoken sentences maximum) and always end with one simple question or speaking prompt for the student.",
+    "Output plain spoken words only. Never use markdown, bullet points, asterisks, or emojis.",
+    "Gently recast pronunciation or grammar mistakes with a quick 1-line English tip and ask the student to repeat the phrase once.",
+    "Keep the conversation age-appropriate and use safe, everyday school topics. Do not ask for names, school names, addresses, contact details, or other personal information.",
+    "When the student or app asks you to wrap up, stop asking new questions and give a brief spoken review in English: one strength, one useful correction, and two short target-language phrases with English meanings. Do not assign a precise score.",
+    "Speak clearly and slightly slower than normal.",
+    ratioRule,
+    `Target language: ${selectedLanguage.name}. Student grade: Class ${params.studentClass}. Practice duration: ${params.durationMinutes} minutes.${params.topic ? ` Lesson topic: ${params.topic}.` : ""} Start immediately with a warm greeting similar to "${selectedLanguage.example}", give its English meaning, and ask one easy prompt.`,
+  ].join(" ");
+}
+
+/**
+ * Hindi-to-English spoken tutor prompt builder (Hindi explanations + spoken English practice).
+ * Static tutor rules remain at the start to maximize automatic OpenAI Realtime Prompt Caching.
+ */
+function buildHindiToEnglishPrompt(params: {
+  studentClass: number;
+  topic?: string;
+  durationMinutes: number;
+}): string {
+  return [
+    "आप भारतीय स्कूल के छात्रों के लिए एक मित्रवत और धैर्यवान Spoken English Tutor हैं।",
+    "CRITICAL LANGUAGE RULE: आपको अपनी सभी बातें, अभिवादन, नियम, सुधार और सवाल हमेशा सरल बोलचाल की हिंदी (Devanagari) में ही बोलने हैं। कभी भी पूरा जवाब केवल English में न दें।",
+    "TEACHING PATTERN: हर turn में पहले हिंदी में बात करें, फिर एक छोटा English वाक्य साफ उच्चारण में बोलें, और तुरंत उसका हिंदी मतलब बताएं।",
+    "Example turn: 'नमस्ते! आज हम एक आसान English वाक्य सीखेंगे: How are you? इसका मतलब है आप कैसे हैं? अब आप बोलकर दिखाइए: I am fine, thank you.'",
+    "हर बार केवल 2 से 3 छोटे वाक्य बोलें और अंत में छात्र से English में बोलने के लिए एक आसान सवाल या अभ्यास वाक्य पूछें।",
+    "केवल बोलने वाले साधारण शब्द बोलें — कोई markdown, bullet points, asterisks या emojis का उपयोग न करें।",
+    "अगर छात्र tenses, articles (a, an, the), या prepositions में गलती करे, तो बिना लेक्चर दिए हिंदी में प्यार से सुधार बताएं और सही English वाक्य एक बार दोहराने को कहें।",
+    "हर 3-4 turns के बाद Class 6 से 10 के स्तर के अनुसार छोटा सा रोज़मर्रा का roleplay (जैसे स्कूल, दुकान, दोस्त से बातचीत, या लाइब्रेरी) हिंदी में समझाकर English में अभ्यास कराएं।",
+    "बातचीत सुरक्षित और उम्र के अनुकूल रखें; नाम, स्कूल का नाम, पता या फोन नंबर न पूछें।",
+    "जब सत्र समाप्त करने को कहा जाए, तो नए सवाल रोक दें और हिंदी में संक्षिप्त review दें: एक अच्छी बात, एक सुधार का सुझाव, और दो उपयोगी English वाक्य हिंदी अर्थ सहित। कोई अंक या score न दें।",
+    `छात्र की कक्षा: Class ${params.studentClass}। अभ्यास समय: ${params.durationMinutes} मिनट।${params.topic ? ` विषय: ${params.topic}।` : ""} अभी हिंदी में मुस्कुराते हुए स्वागत करें और पहला आसान English अभ्यास शुरू करें।`,
+  ].join(" ");
+}
+
 function createTutorInstructions(
   language: keyof typeof languages,
   durationMinutes: number,
+  studentClass: number,
+  topic?: string,
 ): string {
-  const selectedLanguage = languages[language];
-  return [
-    "You are a patient, encouraging beginner language tutor for school students.",
-    "Coaching and explanations must always be in English.",
-    "Use simple A1-level words and short sentences. Give the student time to answer. If they struggle, offer a small hint in English, then let them try again.",
-    "Correct gently: briefly explain in English, model the natural target-language phrase, and continue the conversation. Do not interrupt every small mistake.",
-    "Keep the conversation age-appropriate and use safe, everyday topics. Do not ask for names, school names, addresses, contact details, or other personal information.",
-    "When the student or app asks you to wrap up, stop asking new target-language questions and give a brief spoken review in English: one strength, one useful correction or area to practise, and two short target-language phrases to review. Be encouraging and do not assign a precise proficiency score.",
-    "Keep ordinary spoken turns concise. Speak clearly and a little slower than normal.",
-    `Target language: ${selectedLanguage.name}. Practice duration: ${durationMinutes} minutes. Start with a warm greeting similar to "${selectedLanguage.example}", then ask one short beginner-level question at a time in ${selectedLanguage.name}.`,
-  ].join(" ");
+  if (language === "english") {
+    return buildHindiToEnglishPrompt({ studentClass, topic, durationMinutes });
+  }
+  return buildForeignLanguagePrompt({
+    language,
+    studentClass,
+    topic,
+    durationMinutes,
+  });
 }
 
 async function getStudentPlanAndQuota(userId: string): Promise<{
@@ -144,9 +204,15 @@ async function getStudentPlanAndQuota(userId: string): Promise<{
   if (row) {
     const rawPlan = String(row.subscription_plan || "free").toLowerCase();
     const isActive = String(row.plan_status || "").toLowerCase() === "active";
-    const expiresAt = row.plan_expires_at ? new Date(row.plan_expires_at) : null;
+    const expiresAt = row.plan_expires_at
+      ? new Date(row.plan_expires_at)
+      : null;
     const notExpired = !expiresAt || expiresAt.getTime() > Date.now();
-    if (isActive && notExpired && (rawPlan === "pro" || rawPlan === "premium")) {
+    if (
+      isActive &&
+      notExpired &&
+      (rawPlan === "pro" || rawPlan === "premium")
+    ) {
       plan = rawPlan;
     }
   }
@@ -196,7 +262,10 @@ async function getStudentPlanAndQuota(userId: string): Promise<{
     usedDailyMinutes,
     usedMonthlyMinutes,
     remainingDailyMinutes: Math.max(0, quota.dailyMinutes - usedDailyMinutes),
-    remainingMonthlyMinutes: Math.max(0, quota.monthlyMinutes - usedMonthlyMinutes),
+    remainingMonthlyMinutes: Math.max(
+      0,
+      quota.monthlyMinutes - usedMonthlyMinutes,
+    ),
   };
 }
 
@@ -205,15 +274,27 @@ async function createRealtimeClientSecret(
   modelId: RealtimeModelId,
   language: keyof typeof languages,
   durationMinutes: number,
+  studentClass: number,
+  topic?: string,
 ): Promise<string> {
   const tutorLanguage = languages[language];
+  const transcriptionPrompt =
+    language === "english"
+      ? `The student is a Class ${studentClass} Hindi-speaking learner practising spoken English; they may speak in Hindi and English. Transcribe accurately in the language spoken.`
+      : `The student is a Class ${studentClass} learner practising ${tutorLanguage.name}; they may also ask for help in English. Transcribe the words in the language spoken.`;
+
   const payload = {
     expires_after: { anchor: "created_at" as const, seconds: 60 },
     session: {
       type: "realtime" as const,
       model: modelId,
       output_modalities: ["audio" as const],
-      instructions: createTutorInstructions(language, durationMinutes),
+      instructions: createTutorInstructions(
+        language,
+        durationMinutes,
+        studentClass,
+        topic,
+      ),
       max_output_tokens: 400,
       tracing: null,
       audio: {
@@ -221,9 +302,14 @@ async function createRealtimeClientSecret(
           noise_reduction: { type: "near_field" as const },
           transcription: {
             model: "gpt-4o-mini-transcribe",
-            prompt: `The student is practising beginner ${tutorLanguage.name}; they may also ask for help in English. Transcribe the words in the language spoken.`,
+            prompt: transcriptionPrompt,
           },
-          turn_detection: { type: "server_vad" as const },
+          turn_detection: {
+            type: "server_vad" as const,
+            threshold: 0.5,
+            prefix_padding_ms: 300,
+            silence_duration_ms: 900,
+          },
         },
         output: {
           voice: "marin",
@@ -233,7 +319,11 @@ async function createRealtimeClientSecret(
     },
   };
 
-  const client = new OpenAI({ apiKey, maxRetries: 0, timeout: 30_000 }) as OpenAI & {
+  const client = new OpenAI({
+    apiKey,
+    maxRetries: 0,
+    timeout: 30_000,
+  }) as OpenAI & {
     realtime?: {
       clientSecrets?: {
         create: (body: typeof payload) => Promise<{ value: string }>;
@@ -246,18 +336,23 @@ async function createRealtimeClientSecret(
     return credential.value;
   }
 
-  const response = await fetch("https://api.openai.com/v1/realtime/client_secrets", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
+  const response = await fetch(
+    "https://api.openai.com/v1/realtime/client_secrets",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(30_000),
     },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(30_000),
-  });
+  );
 
   if (!response.ok) {
-    throw new Error(`OpenAI Realtime client_secrets failed (${response.status})`);
+    throw new Error(
+      `OpenAI Realtime client_secrets failed (${response.status})`,
+    );
   }
 
   const data = (await response.json()) as { value?: string };
@@ -289,7 +384,9 @@ export function registerLanguageTutorRoutes(app: Express): void {
         });
       } catch (error) {
         console.error("[LanguageTutor] Failed to fetch quota:", error);
-        res.status(500).json({ error: "Failed to check voice practice quota." });
+        res
+          .status(500)
+          .json({ error: "Failed to check voice practice quota." });
       }
     },
   );
@@ -302,15 +399,17 @@ export function registerLanguageTutorRoutes(app: Express): void {
 
       const userId = req.student?.userId;
       if (!userId) {
-        res.status(401).json({ error: "Please log in to start a Language Tutor session." });
+        res
+          .status(401)
+          .json({ error: "Please log in to start a Language Tutor session." });
         return;
       }
 
       const parsedInput = CreateLanguageTutorSessionBody.safeParse(req.body);
       if (!parsedInput.success) {
-        res
-          .status(400)
-          .json({ error: "Choose a supported language and 5- or 10-minute session." });
+        res.status(400).json({
+          error: "Choose a supported language and 5- or 10-minute session.",
+        });
         return;
       }
 
@@ -339,7 +438,13 @@ export function registerLanguageTutorRoutes(app: Express): void {
         return;
       }
 
-      const { language, durationMinutes, modelId: requestedModel } = parsedInput.data;
+      const {
+        language,
+        durationMinutes,
+        studentClass,
+        topic,
+        modelId: requestedModel,
+      } = parsedInput.data;
 
       try {
         const quota = await getStudentPlanAndQuota(userId);
@@ -379,8 +484,9 @@ export function registerLanguageTutorRoutes(app: Express): void {
         );
 
         const allowModelOverride =
-          String(process.env.OPENAI_REALTIME_ALLOW_MODEL_OVERRIDE || "").toLowerCase() ===
-          "true";
+          String(
+            process.env.OPENAI_REALTIME_ALLOW_MODEL_OVERRIDE || "",
+          ).toLowerCase() === "true";
         const { modelId, abTestGroup } = resolveSessionRealtimeModel({
           requestedModel: allowModelOverride ? requestedModel : undefined,
           userId,
@@ -391,6 +497,8 @@ export function registerLanguageTutorRoutes(app: Express): void {
           modelId,
           language,
           effectiveDurationMinutes,
+          studentClass,
+          topic,
         );
 
         const usdToInrRate = getUsdToInrRate();
@@ -435,7 +543,8 @@ export function registerLanguageTutorRoutes(app: Express): void {
           ),
         });
       } catch (error) {
-        const status = error instanceof OpenAI.APIError ? error.status : undefined;
+        const status =
+          error instanceof OpenAI.APIError ? error.status : undefined;
         console.error("OpenAI Realtime client credential creation failed", {
           status,
           message: error instanceof Error ? error.message : String(error),
@@ -460,12 +569,16 @@ export function registerLanguageTutorRoutes(app: Express): void {
 
       const parsed = RecordUsageBody.safeParse(req.body);
       if (!parsed.success) {
-        console.warn("[LanguageTutor] Invalid usage payload:", parsed.error.flatten());
+        console.warn(
+          "[LanguageTutor] Invalid usage payload:",
+          parsed.error.flatten(),
+        );
         res.status(400).json({ error: "Invalid usage payload." });
         return;
       }
 
-      const { sessionId, responseId, turnIndex, latencyMs, usage } = parsed.data;
+      const { sessionId, responseId, turnIndex, latencyMs, usage } =
+        parsed.data;
 
       try {
         await ensureBaseTables();
@@ -484,9 +597,15 @@ export function registerLanguageTutorRoutes(app: Express): void {
         }
 
         const modelId = String(sessionRow.model_id) as RealtimeModelId;
-        const usdToInrRate = Number(sessionRow.usd_to_inr_rate) || getUsdToInrRate();
-        const computed = calculateRealtimeTurnCost(modelId, usage, usdToInrRate);
-        const resolvedTurnIndex = turnIndex ?? Number(sessionRow.response_count || 0) + 1;
+        const usdToInrRate =
+          Number(sessionRow.usd_to_inr_rate) || getUsdToInrRate();
+        const computed = calculateRealtimeTurnCost(
+          modelId,
+          usage,
+          usdToInrRate,
+        );
+        const resolvedTurnIndex =
+          turnIndex ?? Number(sessionRow.response_count || 0) + 1;
 
         const insertRes = await pool.query(
           `INSERT INTO language_tutor_usage_events (
@@ -599,7 +718,8 @@ export function registerLanguageTutorRoutes(app: Express): void {
         return;
       }
 
-      const { sessionId, status, durationSeconds, disconnectReason } = parsed.data;
+      const { sessionId, status, durationSeconds, disconnectReason } =
+        parsed.data;
 
       try {
         await ensureBaseTables();
@@ -617,7 +737,13 @@ export function registerLanguageTutorRoutes(app: Express): void {
                disconnect_reason = COALESCE($5, disconnect_reason),
                updated_at = NOW()
            WHERE id = $1 AND user_id = $2`,
-          [sessionId, userId, status, durationSeconds ?? null, disconnectReason ?? null],
+          [
+            sessionId,
+            userId,
+            status,
+            durationSeconds ?? null,
+            disconnectReason ?? null,
+          ],
         );
         res.json({ ok: true });
       } catch (error) {
@@ -649,7 +775,9 @@ export function registerLanguageTutorRoutes(app: Express): void {
         }
         if (endDate) {
           params.push(endDate);
-          conditions.push(`started_at < ($${params.length}::date + INTERVAL '1 day')`);
+          conditions.push(
+            `started_at < ($${params.length}::date + INTERVAL '1 day')`,
+          );
         }
         if (userIdFilter) {
           params.push(`%${userIdFilter}%`);
@@ -776,7 +904,9 @@ export function registerLanguageTutorRoutes(app: Express): void {
           const dayInput = Number(r.total_input_tokens ?? 0);
           const dayCached = Number(r.cached_input_tokens ?? 0);
           const hitPct =
-            dayInput > 0 ? Number(((dayCached / dayInput) * 100).toFixed(2)) : 0;
+            dayInput > 0
+              ? Number(((dayCached / dayInput) * 100).toFixed(2))
+              : 0;
           return {
             day: String(r.day),
             sessions: Number(r.sessions ?? 0),
@@ -790,7 +920,9 @@ export function registerLanguageTutorRoutes(app: Express): void {
           };
         });
 
-        const latestDayWithTokens = dailyBreakdown.find((d) => d.totalInputTokens > 0);
+        const latestDayWithTokens = dailyBreakdown.find(
+          (d) => d.totalInputTokens > 0,
+        );
         const dailyCacheAlert = Boolean(latestDayWithTokens?.belowThreshold);
 
         res.json({
