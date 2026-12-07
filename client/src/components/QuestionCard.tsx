@@ -96,7 +96,7 @@ export default function QuestionCard({
         return;
       }
 
-      const key = e.key.toUpperCase();
+      const key = (e.key || "").toUpperCase();
       let mappedIndex = -1;
       if (key >= "1" && key <= "4") {
         mappedIndex = Number(key) - 1;
