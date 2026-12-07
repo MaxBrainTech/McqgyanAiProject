@@ -1,7 +1,9 @@
 import type { Express, Request, Response } from "express";
 import bcrypt from "bcrypt";
-import { randomUUID } from "crypto";
+import { randomUUID, randomBytes, createHash } from "crypto";
 import pool from "./db";
+import { sendSchoolStudentInvitationEmail } from "./services/emailService";
+import { verifyFirebaseStudentIdToken } from "./firebaseStudentAuth";
 import {
   generateSchoolToken,
   requireSchoolAuth,
@@ -288,6 +290,11 @@ export function registerSchoolRoutes(app: Express) {
         if (!schoolName?.trim()) {
           return res.status(400).json({ error: "School name is required" });
         }
+        if (phone && !/^[+()\d\s-]{7,20}$/.test(String(phone).trim())) {
+          return res
+            .status(400)
+            .json({ error: "Enter a valid school contact number." });
+        }
 
         const updated = await pool.query(
           `UPDATE ${tables.profile}
@@ -358,26 +365,28 @@ export function registerSchoolRoutes(app: Express) {
       try {
         const schoolAuth = (req as any).school as SchoolTokenPayload;
         const tables = getSchoolTableNames(schoolAuth.tablePrefix);
-        const { fullName, email, username, subject, classRange, phone } =
-          req.body || {};
+        const { fullName, username, subject, phone } = req.body || {};
 
-        if (!fullName?.trim() || !email?.trim()) {
+        if (!String(fullName || "").trim()) {
           return res
             .status(400)
-            .json({ error: "Teacher full name and email are required." });
+            .json({ error: "Teacher full name is required." });
+        }
+        if (phone && !/^[+()\d\s-]{7,20}$/.test(String(phone).trim())) {
+          return res
+            .status(400)
+            .json({ error: "Enter a valid teacher contact number." });
         }
 
         const inserted = await pool.query(
           `INSERT INTO ${tables.teachers}
-          (full_name, email, username, subject, class_range, phone, status)
-         VALUES ($1, $2, $3, $4, $5, $6, 'active')
+          (full_name, username, subject, phone, status)
+         VALUES ($1, $2, $3, $4, 'active')
          RETURNING *`,
           [
             fullName.trim(),
-            email.trim().toLowerCase(),
             username?.trim() || null,
             subject?.trim() || null,
-            classRange?.trim() || null,
             phone?.trim() || null,
           ],
         );
@@ -386,7 +395,7 @@ export function registerSchoolRoutes(app: Express) {
       } catch (error: any) {
         if (error?.code === "23505") {
           return res.status(409).json({
-            error: "A teacher with this email already exists in this school.",
+            error: "A teacher with this name already exists in this school.",
           });
         }
         console.error("[SCHOOL ADD TEACHER ERROR]", error);
@@ -415,30 +424,25 @@ export function registerSchoolRoutes(app: Express) {
         for (let i = 0; i < rows.length; i++) {
           const item = rows[i] || {};
           const fullName = String(item.fullName ?? item.full_name ?? "").trim();
-          const email = String(item.email ?? "")
-            .trim()
-            .toLowerCase();
-
-          if (!fullName || !email || !email.includes("@")) {
+          const phone = String(item.phone ?? "").trim();
+          if (!fullName || (phone && !/^[+()\d\s-]{7,20}$/.test(phone))) {
             skipped++;
-            errors.push(`Row ${i + 1}: Missing valid full name or email`);
+            errors.push(
+              `Row ${i + 1}: Missing teacher name or invalid phone number`,
+            );
             continue;
           }
 
           try {
             const result = await pool.query(
               `INSERT INTO ${tables.teachers}
-                (full_name, email, username, subject, class_range, phone, status)
-               VALUES ($1, $2, $3, $4, $5, $6, 'active')
-               ON CONFLICT (email) DO NOTHING
+                (full_name, username, subject, phone, status)
+               VALUES ($1, $2, $3, $4, 'active')
                RETURNING id`,
               [
                 fullName,
-                email,
                 String(item.username ?? "").trim() || null,
                 String(item.subject ?? "").trim() || null,
-                String(item.classRange ?? item.class_range ?? "").trim() ||
-                  null,
                 String(item.phone ?? "").trim() || null,
               ],
             );
@@ -447,7 +451,7 @@ export function registerSchoolRoutes(app: Express) {
               imported++;
             } else {
               skipped++;
-              errors.push(`Row ${i + 1}: Duplicate email (${email})`);
+              errors.push(`Row ${i + 1}: Could not import teacher`);
             }
           } catch (rowErr: any) {
             skipped++;
@@ -477,13 +481,17 @@ export function registerSchoolRoutes(app: Express) {
         const schoolAuth = (req as any).school as SchoolTokenPayload;
         const tables = getSchoolTableNames(schoolAuth.tablePrefix);
         const { teacherId } = req.params;
-        const { fullName, email, subject, classRange, phone, status } =
-          req.body || {};
+        const { fullName, subject, phone, status } = req.body || {};
 
-        if (!fullName?.trim() || !email?.trim()) {
+        if (!String(fullName || "").trim()) {
           return res
             .status(400)
-            .json({ error: "Teacher full name and email are required." });
+            .json({ error: "Teacher full name is required." });
+        }
+        if (phone && !/^[+()\d\s-]{7,20}$/.test(String(phone).trim())) {
+          return res
+            .status(400)
+            .json({ error: "Enter a valid teacher contact number." });
         }
 
         const normalizedStatus = status === "inactive" ? "inactive" : "active";
@@ -491,18 +499,14 @@ export function registerSchoolRoutes(app: Express) {
         const updated = await pool.query(
           `UPDATE ${tables.teachers}
            SET full_name = $1,
-               email = $2,
-               subject = $3,
-               class_range = $4,
-               phone = $5,
-               status = $6
-           WHERE id = $7
+               subject = $2,
+               phone = $3,
+               status = $4
+           WHERE id = $5
            RETURNING *`,
           [
             String(fullName).trim(),
-            String(email).trim().toLowerCase(),
             subject ? String(subject).trim() : null,
-            classRange ? String(classRange).trim() : null,
             phone ? String(phone).trim() : null,
             normalizedStatus,
             teacherId,
@@ -517,7 +521,7 @@ export function registerSchoolRoutes(app: Express) {
       } catch (error: any) {
         if (error?.code === "23505") {
           return res.status(409).json({
-            error: "Another teacher already uses this email.",
+            error: "Could not update this teacher.",
           });
         }
         console.error("[SCHOOL UPDATE TEACHER ERROR]", error);
@@ -549,39 +553,255 @@ export function registerSchoolRoutes(app: Express) {
     "/api/school/students",
     requireSchoolAuth,
     async (req: Request, res: Response) => {
+      const schoolAuth = (req as any).school as SchoolTokenPayload;
+      const tables = getSchoolTableNames(schoolAuth.tablePrefix);
+      const {
+        fullName,
+        email,
+        rollNumber,
+        classLevel,
+        section,
+        medium,
+        contactNo,
+      } = req.body || {};
+      const normalizedEmail = String(email || "")
+        .trim()
+        .toLowerCase();
+      const parsedClass = Number(classLevel);
+      const normalizedMedium = String(medium || "")
+        .trim()
+        .toLowerCase();
+
+      if (
+        !String(fullName || "").trim() ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) ||
+        !String(rollNumber || "").trim() ||
+        !Number.isInteger(parsedClass) ||
+        parsedClass < 6 ||
+        parsedClass > 10 ||
+        !String(section || "").trim() ||
+        !["english", "hindi"].includes(normalizedMedium)
+      ) {
+        return res.status(400).json({
+          error:
+            "Full name, valid email, roll number, class (6–10), section and medium are required.",
+        });
+      }
+      if (contactNo && !/^[+()\d\s-]{7,20}$/.test(String(contactNo).trim())) {
+        return res.status(400).json({ error: "Enter a valid contact number." });
+      }
+
+      const invitationToken = randomBytes(32).toString("hex");
+      const invitationHash = createHash("sha256")
+        .update(invitationToken)
+        .digest("hex");
+      const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
       try {
-        const schoolAuth = (req as any).school as SchoolTokenPayload;
-        const tables = getSchoolTableNames(schoolAuth.tablePrefix);
-        const { fullName, email, rollNumber, classLevel, section, medium } =
-          req.body || {};
-
-        if (!fullName?.trim()) {
-          return res
-            .status(400)
-            .json({ error: "Student full name is required." });
+        const duplicateStudent = await pool.query(
+          `SELECT id FROM ${tables.students} WHERE LOWER(email)=$1 LIMIT 1`,
+          [normalizedEmail],
+        );
+        if (duplicateStudent.rows.length) {
+          return res.status(409).json({
+            error: "A student with this email already exists in this school.",
+          });
         }
-
-        const parsedClass = Number(classLevel) || 9;
-
         const inserted = await pool.query(
           `INSERT INTO ${tables.students}
-          (full_name, email, roll_number, class_level, section, medium, status)
-         VALUES ($1, $2, $3, $4, $5, $6, 'active')
-         RETURNING *`,
+            (full_name,email,contact_no,roll_number,class_level,section,medium,status,invitation_token_hash,invitation_expires_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,'active',$8,$9)
+           RETURNING id,full_name,email,contact_no,roll_number,class_level,section,medium,status,created_at`,
           [
-            fullName.trim(),
-            email?.trim().toLowerCase() || null,
-            rollNumber?.trim() || null,
+            String(fullName).trim(),
+            normalizedEmail,
+            String(contactNo || "").trim() || null,
+            String(rollNumber).trim(),
             parsedClass,
-            section?.trim() || null,
-            medium === "hindi" ? "hindi" : "english",
+            String(section).trim(),
+            normalizedMedium,
+            invitationHash,
+            expiresAt,
           ],
         );
-
-        return res.status(201).json(inserted.rows[0]);
-      } catch (error) {
+        const appUrl = String(
+          process.env.APP_URL || process.env.BASE_URL || "",
+        ).replace(/\/+$/, "");
+        if (!appUrl)
+          throw new Error(
+            "APP_URL must be configured to send student invitations.",
+          );
+        const invitationUrl = `${appUrl}/signup?schoolInvite=${encodeURIComponent(invitationToken)}`;
+        await sendSchoolStudentInvitationEmail(
+          normalizedEmail,
+          String(fullName).trim(),
+          schoolAuth.schoolName,
+          invitationUrl,
+        );
+        return res.status(201).json({
+          student: inserted.rows[0],
+          invitationSent: true,
+          message: "Student added. A registration invitation has been emailed.",
+        });
+      } catch (error: any) {
+        await pool
+          .query(
+            `DELETE FROM ${tables.students} WHERE invitation_token_hash=$1`,
+            [invitationHash],
+          )
+          .catch(() => undefined);
         console.error("[SCHOOL ADD STUDENT ERROR]", error);
-        return res.status(500).json({ error: "Failed to add student" });
+        return res.status(error?.code === "23505" ? 409 : 500).json({
+          error:
+            error?.code === "23505"
+              ? "A student with this email or roll number already exists."
+              : error?.message || "Failed to add student and send invitation.",
+        });
+      }
+    },
+  );
+
+  // Claim a school invitation only after Firebase confirms the student's email.
+  app.post(
+    "/api/school/students/claim-invitation",
+    async (req: Request, res: Response) => {
+      try {
+        const bearer = String(req.headers.authorization || "");
+        const idToken = bearer.startsWith("Bearer ") ? bearer.slice(7) : "";
+        const inviteToken = String(req.body?.invitationToken || "");
+        if (!idToken || !inviteToken) {
+          return res.status(400).json({
+            error: "A Firebase ID token and invitation are required.",
+          });
+        }
+        const firebaseStudent = await verifyFirebaseStudentIdToken(idToken);
+        const tokenHash = createHash("sha256")
+          .update(inviteToken)
+          .digest("hex");
+        const schools = await pool.query(
+          "SELECT id, school_name, table_prefix FROM schools WHERE is_approved = TRUE",
+        );
+        for (const school of schools.rows) {
+          const tables = getSchoolTableNames(school.table_prefix);
+          const claimed = await pool.query(
+            `UPDATE ${tables.students}
+             SET firebase_uid=$1, invitation_token_hash=NULL,
+                 invitation_expires_at=NULL, registered_at=NOW()
+           WHERE invitation_token_hash=$2
+             AND invitation_expires_at > NOW()
+             AND LOWER(email)=$3
+             AND status='active'
+             AND firebase_uid IS NULL
+           RETURNING id,full_name,email,contact_no,roll_number,class_level,section,medium`,
+            [firebaseStudent.uid, tokenHash, firebaseStudent.email],
+          );
+          if (claimed.rows.length) {
+            return res.json({
+              success: true,
+              schoolName: school.school_name,
+              student: claimed.rows[0],
+            });
+          }
+        }
+        return res.status(400).json({
+          error:
+            "Invitation is invalid, expired, already used, or does not match this verified email address.",
+        });
+      } catch (error: any) {
+        console.error("[SCHOOL INVITATION CLAIM ERROR]", error);
+        return res.status(401).json({
+          error: error?.message || "Could not verify student registration.",
+        });
+      }
+    },
+  );
+
+  // Link an already-registered Firebase student to their existing school record.
+  // This is safe because the Firebase token must contain a verified email address.
+  app.post(
+    "/api/school/students/claim-by-email",
+    async (req: Request, res: Response) => {
+      try {
+        const bearer = String(req.headers.authorization || "");
+        const idToken = bearer.startsWith("Bearer ") ? bearer.slice(7) : "";
+        if (!idToken) {
+          return res
+            .status(400)
+            .json({ error: "A Firebase ID token is required." });
+        }
+
+        const firebaseStudent = await verifyFirebaseStudentIdToken(idToken);
+        const schools = await pool.query(
+          "SELECT id, school_name, table_prefix FROM schools WHERE is_approved = TRUE",
+        );
+
+        const matches: Array<{
+          school: any;
+          tables: ReturnType<typeof getSchoolTableNames>;
+          student: any;
+        }> = [];
+        for (const school of schools.rows) {
+          const tables = getSchoolTableNames(school.table_prefix);
+          const result = await pool.query(
+            `SELECT id, full_name, email, firebase_uid
+             FROM ${tables.students}
+            WHERE LOWER(email) = $1 AND status = 'active'
+              AND (firebase_uid IS NULL OR firebase_uid = $2)
+            LIMIT 2`,
+            [firebaseStudent.email, firebaseStudent.uid],
+          );
+          for (const student of result.rows)
+            matches.push({ school, tables, student });
+        }
+
+        if (matches.length > 1) {
+          return res.status(409).json({
+            error:
+              "This email is registered with more than one school. Please contact your school administrator.",
+          });
+        }
+
+        if (!matches.length) {
+          return res.json({
+            linked: false,
+            message:
+              "No unlinked active school student record was found for this verified email.",
+          });
+        }
+
+        const match = matches[0];
+        if (match.student.firebase_uid === firebaseStudent.uid) {
+          return res.json({
+            linked: true,
+            alreadyLinked: true,
+            schoolName: match.school.school_name,
+          });
+        }
+
+        const linked = await pool.query(
+          `UPDATE ${match.tables.students}
+            SET firebase_uid = $1,
+                invitation_token_hash = NULL,
+                invitation_expires_at = NULL,
+                registered_at = COALESCE(registered_at, NOW())
+          WHERE id = $2 AND LOWER(email) = $3 AND status = 'active'
+            AND firebase_uid IS NULL
+          RETURNING id`,
+          [firebaseStudent.uid, match.student.id, firebaseStudent.email],
+        );
+
+        if (!linked.rows.length) {
+          return res.status(409).json({
+            error:
+              "This student record has already been linked to another account. Please contact your school administrator.",
+          });
+        }
+
+        return res.json({ linked: true, schoolName: match.school.school_name });
+      } catch (error: any) {
+        console.error("[SCHOOL STUDENT EMAIL LINK ERROR]", error);
+        return res.status(401).json({
+          error: error?.message || "Could not link this student account.",
+        });
       }
     },
   );
@@ -594,65 +814,110 @@ export function registerSchoolRoutes(app: Express) {
         const schoolAuth = (req as any).school as SchoolTokenPayload;
         const tables = getSchoolTableNames(schoolAuth.tablePrefix);
         const rows = Array.isArray(req.body?.students) ? req.body.students : [];
-
-        if (rows.length === 0) {
+        if (!rows.length)
           return res.status(400).json({ error: "No student rows provided." });
-        }
+
+        const appUrl = String(
+          process.env.APP_URL || process.env.BASE_URL || "",
+        ).replace(/\/+$/, "");
+        if (!appUrl)
+          return res.status(500).json({
+            error: "APP_URL must be configured to send student invitations.",
+          });
 
         let imported = 0;
         let skipped = 0;
         const errors: string[] = [];
-
         for (let i = 0; i < rows.length; i++) {
           const item = rows[i] || {};
           const fullName = String(item.fullName ?? item.full_name ?? "").trim();
-          const rawClass = Number(
-            item.classLevel ?? item.class_level ?? item.class ?? 9,
-          );
-          const classLevel =
-            Number.isFinite(rawClass) && rawClass >= 1 && rawClass <= 12
-              ? Math.floor(rawClass)
-              : 9;
-          const rawMedium = String(item.medium ?? "english")
+          const email = String(item.email ?? "")
             .trim()
             .toLowerCase();
-          const medium = rawMedium === "hindi" ? "hindi" : "english";
+          const rollNumber = String(
+            item.rollNumber ?? item.roll_number ?? "",
+          ).trim();
+          const section = String(item.section ?? "").trim();
+          const classLevel = Number(
+            item.classLevel ?? item.class_level ?? item.class,
+          );
+          const medium = String(item.medium ?? "")
+            .trim()
+            .toLowerCase();
+          const contactNo = String(
+            item.contactNo ?? item.contact_no ?? "",
+          ).trim();
 
-          if (!fullName) {
+          if (
+            !fullName ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+            !rollNumber ||
+            !Number.isInteger(classLevel) ||
+            classLevel < 6 ||
+            classLevel > 10 ||
+            !section ||
+            !["english", "hindi"].includes(medium) ||
+            (contactNo && !/^[+()\d\s-]{7,20}$/.test(contactNo))
+          ) {
             skipped++;
-            errors.push(`Row ${i + 1}: Missing student full name`);
+            errors.push(
+              `Row ${i + 1}: Required fields are missing or invalid.`,
+            );
             continue;
           }
 
+          const duplicate = await pool.query(
+            `SELECT id FROM ${tables.students} WHERE LOWER(email)=$1 LIMIT 1`,
+            [email],
+          );
+          if (duplicate.rows.length) {
+            skipped++;
+            errors.push(
+              `Row ${i + 1}: A student with this email already exists.`,
+            );
+            continue;
+          }
+          const invitationToken = randomBytes(32).toString("hex");
+          const invitationHash = createHash("sha256")
+            .update(invitationToken)
+            .digest("hex");
           try {
             await pool.query(
               `INSERT INTO ${tables.students}
-                (full_name, email, roll_number, class_level, section, medium, status)
-               VALUES ($1, $2, $3, $4, $5, $6, 'active')`,
+                (full_name,email,contact_no,roll_number,class_level,section,medium,status,invitation_token_hash,invitation_expires_at)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,'active',$8,NOW() + INTERVAL '48 hours')`,
               [
                 fullName,
-                String(item.email ?? "")
-                  .trim()
-                  .toLowerCase() || null,
-                String(item.rollNumber ?? item.roll_number ?? "").trim() ||
-                  null,
+                email,
+                contactNo || null,
+                rollNumber,
                 classLevel,
-                String(item.section ?? "").trim() || null,
+                section,
                 medium,
+                invitationHash,
               ],
             );
+            await sendSchoolStudentInvitationEmail(
+              email,
+              fullName,
+              schoolAuth.schoolName,
+              `${appUrl}/signup?schoolInvite=${encodeURIComponent(invitationToken)}`,
+            );
             imported++;
-          } catch (rowErr: any) {
+          } catch (rowError: any) {
+            await pool
+              .query(
+                `DELETE FROM ${tables.students} WHERE invitation_token_hash=$1`,
+                [invitationHash],
+              )
+              .catch(() => undefined);
             skipped++;
-            errors.push(`Row ${i + 1}: ${rowErr?.message || "Insert error"}`);
+            errors.push(
+              `Row ${i + 1}: ${rowError?.message || "Could not add student."}`,
+            );
           }
         }
-
-        return res.json({
-          imported,
-          skipped,
-          errors: errors.slice(0, 10),
-        });
+        return res.json({ imported, skipped, errors: errors.slice(0, 20) });
       } catch (error) {
         console.error("[SCHOOL BULK STUDENTS ERROR]", error);
         return res
@@ -673,6 +938,7 @@ export function registerSchoolRoutes(app: Express) {
         const {
           fullName,
           email,
+          contactNo,
           rollNumber,
           classLevel,
           section,
@@ -680,13 +946,28 @@ export function registerSchoolRoutes(app: Express) {
           status,
         } = req.body || {};
 
-        if (!fullName?.trim()) {
-          return res
-            .status(400)
-            .json({ error: "Student full name is required." });
+        if (
+          !String(fullName || "").trim() ||
+          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || "").trim()) ||
+          !String(rollNumber || "").trim() ||
+          !Number.isInteger(Number(classLevel)) ||
+          Number(classLevel) < 6 ||
+          Number(classLevel) > 10 ||
+          !String(section || "").trim() ||
+          !["english", "hindi"].includes(String(medium || "").toLowerCase())
+        ) {
+          return res.status(400).json({
+            error:
+              "Name, valid email, roll number, class (6–10), section and medium are required.",
+          });
         }
 
-        const parsedClass = Number(classLevel) || 9;
+        if (contactNo && !/^[+()\d\s-]{7,20}$/.test(String(contactNo).trim())) {
+          return res
+            .status(400)
+            .json({ error: "Enter a valid contact number." });
+        }
+        const parsedClass = Number(classLevel);
         const normalizedMedium = medium === "hindi" ? "hindi" : "english";
         const normalizedStatus = status === "inactive" ? "inactive" : "active";
 
@@ -694,19 +975,23 @@ export function registerSchoolRoutes(app: Express) {
           `UPDATE ${tables.students}
            SET full_name = $1,
                email = $2,
-               roll_number = $3,
-               class_level = $4,
-               section = $5,
-               medium = $6,
-               status = $7
-           WHERE id = $8
+               contact_no = $3,
+               roll_number = $4,
+               class_level = $5,
+               section = $6,
+               medium = $7,
+               status = $8
+           WHERE id = $9
            RETURNING *`,
           [
             String(fullName).trim(),
-            email ? String(email).trim().toLowerCase() : null,
-            rollNumber ? String(rollNumber).trim() : null,
+            String(email || "")
+              .trim()
+              .toLowerCase(),
+            contactNo ? String(contactNo).trim() : null,
+            String(rollNumber || "").trim(),
             parsedClass,
-            section ? String(section).trim() : null,
+            String(section || "").trim(),
             normalizedMedium,
             normalizedStatus,
             studentId,
@@ -1306,6 +1591,17 @@ export function registerSchoolRoutes(app: Express) {
     };
   };
 
+  const findRegisteredSchoolStudent = async (resolved: any, req: Request) => {
+    const studentAuth = (req as any).student;
+    if (!studentAuth?.userId) return null;
+    const result = await pool.query(
+      `SELECT id, full_name, email FROM ${resolved.tables.students}
+       WHERE firebase_uid=$1 AND status='active' LIMIT 1`,
+      [studentAuth.userId],
+    );
+    return result.rows[0] || null;
+  };
+
   app.get(
     "/api/custom-test/:shareCode",
     requireStudentAuth,
@@ -1313,6 +1609,16 @@ export function registerSchoolRoutes(app: Express) {
       try {
         const resolved = await findSchoolTest(req.params.shareCode, true);
         if (!resolved) return next();
+        const registeredStudent = await findRegisteredSchoolStudent(
+          resolved,
+          req,
+        );
+        if (!registeredStudent) {
+          return res.status(403).json({
+            error:
+              "This test is available only to active students registered with this school.",
+          });
+        }
         const payload = await schoolTestPayload(resolved, false);
         return res.json(payload);
       } catch (error) {
@@ -1330,13 +1636,21 @@ export function registerSchoolRoutes(app: Express) {
         const { testId, studentName } = req.body || {};
         const resolved = await findSchoolTest(String(testId || ""));
         if (!resolved) return next();
-        if (!String(studentName || "").trim())
-          return res.status(400).json({ error: "Student name is required" });
-        const auth = (req as any).student;
-        const studentId = auth?.userId || null;
+        const registeredStudent = await findRegisteredSchoolStudent(
+          resolved,
+          req,
+        );
+        if (!registeredStudent) {
+          return res.status(403).json({
+            error:
+              "Only active students registered with this school can start this test.",
+          });
+        }
+        const canonicalStudentName = registeredStudent.full_name;
+        const studentId = registeredStudent.id;
         const existing = await pool.query(
-          `SELECT * FROM ${resolved.tables.testSubmissions} WHERE test_id=$1 AND ((student_id IS NOT NULL AND student_id=$2) OR LOWER(student_name)=LOWER($3)) ORDER BY created_at DESC LIMIT 1`,
-          [testId, studentId, String(studentName).trim()],
+          `SELECT * FROM ${resolved.tables.testSubmissions} WHERE test_id=$1 AND student_id=$2 ORDER BY created_at DESC LIMIT 1`,
+          [testId, studentId],
         );
         if (existing.rows[0]?.end_time)
           return res.status(403).json({
@@ -1354,7 +1668,7 @@ export function registerSchoolRoutes(app: Express) {
           [
             testId,
             studentId,
-            String(studentName).trim(),
+            canonicalStudentName,
             resolved.test.num_questions,
           ],
         );
@@ -1379,6 +1693,16 @@ export function registerSchoolRoutes(app: Express) {
           req.body || {};
         const resolved = await findSchoolTest(String(testId || ""));
         if (!resolved) return next();
+        const registeredStudent = await findRegisteredSchoolStudent(
+          resolved,
+          req,
+        );
+        if (!registeredStudent) {
+          return res.status(403).json({
+            error:
+              "Only active students registered with this school can access this test.",
+          });
+        }
         const questionResult = await pool.query(
           `SELECT * FROM ${resolved.tables.testQuestions} WHERE test_id=$1 AND id=$2 LIMIT 1`,
           [testId, questionId],
@@ -1445,7 +1769,7 @@ export function registerSchoolRoutes(app: Express) {
         if (submissionId) {
           const sub = await pool.query(
             `SELECT answers,end_time FROM ${resolved.tables.testSubmissions} WHERE id=$1 AND test_id=$2 AND student_id=$3`,
-            [submissionId, testId, (req as any).student?.userId || null],
+            [submissionId, testId, registeredStudent.id],
           );
           if (sub.rows[0] && !sub.rows[0].end_time) {
             let answers: any = {};
@@ -1489,6 +1813,16 @@ export function registerSchoolRoutes(app: Express) {
         } = req.body || {};
         const resolved = await findSchoolTest(String(testId || ""));
         if (!resolved) return next();
+        const registeredStudent = await findRegisteredSchoolStudent(
+          resolved,
+          req,
+        );
+        if (!registeredStudent) {
+          return res.status(403).json({
+            error:
+              "Only active students registered with this school can submit this test.",
+          });
+        }
         const payload = await schoolTestPayload(resolved, true);
         const answerMap =
           typeof answers === "string"
@@ -1573,7 +1907,7 @@ export function registerSchoolRoutes(app: Express) {
         const updated = await pool.query(
           `UPDATE ${resolved.tables.testSubmissions} SET student_name=$1, score=$2, total_questions=$3, time_taken_seconds=$4, submission_type=$5, start_time=$6, end_time=$7, answers=$8 WHERE id=$9 AND test_id=$10 AND student_id=$11 RETURNING *`,
           [
-            String(studentName || "Student"),
+            registeredStudent.full_name,
             totalScore,
             payload.questions.length,
             elapsed,
@@ -1583,7 +1917,7 @@ export function registerSchoolRoutes(app: Express) {
             JSON.stringify(answerMap),
             submissionId,
             testId,
-            (req as any).student?.userId || null,
+            registeredStudent.id,
           ],
         );
         if (!updated.rows.length)

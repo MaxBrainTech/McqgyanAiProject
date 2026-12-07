@@ -120,7 +120,8 @@ export const clearAuthSession = () => {
 
 export async function ensureStudentToken(
   userId: string,
-  email?: string | null,
+  email: string | null | undefined,
+  firebaseIdToken: string,
 ): Promise<string | null> {
   if (!userId) return null;
 
@@ -133,6 +134,7 @@ export async function ensureStudentToken(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${firebaseIdToken}`,
       },
       credentials: "include",
       body: JSON.stringify({ userId, email: email ?? undefined }),
@@ -167,4 +169,31 @@ export async function authFetch(
     ...init,
     headers,
   });
+}
+
+/**
+ * If this verified Firebase email already belongs to an active school student,
+ * attach the Firebase UID so school-shared tests can recognize the account.
+ */
+export async function claimSchoolStudentByEmail(firebaseIdToken: string) {
+  const response = await fetch("/api/school/students/claim-by-email", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${firebaseIdToken}`,
+    },
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(
+      result.error ||
+        "Could not link your account to the school student record.",
+    );
+  }
+  return result as {
+    linked: boolean;
+    alreadyLinked?: boolean;
+    schoolName?: string;
+    message?: string;
+  };
 }

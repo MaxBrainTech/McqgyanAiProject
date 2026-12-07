@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   validatePassword,
   getPasswordValidation,
 } from "@/lib/passwordValidation";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   createUserWithEmailAndPassword,
   updateProfile,
+  sendEmailVerification,
 } from "firebase/auth";
 import AuthBackground from "@/components/auth/AuthBackground";
 
@@ -20,6 +21,8 @@ import { useTranslation } from "react-i18next";
 
 export default function Signup() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const invitationToken = searchParams.get("schoolInvite") || "";
   const { t } = useTranslation();
 
   const [name, setName] = useState("");
@@ -32,10 +35,54 @@ export default function Signup() {
 
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [invitationPending, setInvitationPending] = useState(false);
+
+  useEffect(() => {
+    if (!invitationToken || !auth.currentUser) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        await auth.currentUser?.reload();
+        const currentUser = auth.currentUser;
+        if (!currentUser?.emailVerified) {
+          setInvitationPending(true);
+          return;
+        }
+        const idToken = await currentUser.getIdToken(true);
+        const response = await fetch("/api/school/students/claim-invitation", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({ invitationToken }),
+        });
+        const result = await response.json();
+        if (!response.ok)
+          throw new Error(result.error || "Invitation could not be claimed.");
+        if (cancelled) return;
+        setStudentSession(currentUser.uid);
+        await ensureStudentToken(
+          currentUser.uid,
+          currentUser.email,
+          await currentUser.getIdToken(),
+        );
+        navigate("/profile", { replace: true });
+      } catch (error: any) {
+        if (!cancelled)
+          setError(
+            error?.message || "Could not complete student registration.",
+          );
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [invitationToken, navigate]);
 
   const passwordsMismatch =
     confirmPassword.length > 0 && password !== confirmPassword;
-    const passwordValidation = getPasswordValidation(password);
+  const passwordValidation = getPasswordValidation(password);
 
   const handleSignup = async () => {
     setError("");
@@ -56,7 +103,6 @@ export default function Signup() {
       setError(t("signup.passwordRequirements"));
       return;
     }
-    
 
     try {
       setLoading(true);
@@ -64,15 +110,28 @@ export default function Signup() {
       const userCredential = await createUserWithEmailAndPassword(
         auth,
         email,
-        password
+        password,
       );
 
       await updateProfile(userCredential.user, {
         displayName: name,
       });
 
+      if (invitationToken) {
+        await sendEmailVerification(userCredential.user, {
+          url: `${window.location.origin}/signup?schoolInvite=${encodeURIComponent(invitationToken)}`,
+          handleCodeInApp: false,
+        });
+        setInvitationPending(true);
+        return;
+      }
+
       setStudentSession(userCredential.user.uid);
-      await ensureStudentToken(userCredential.user.uid, userCredential.user.email);
+      await ensureStudentToken(
+        userCredential.user.uid,
+        userCredential.user.email,
+        await userCredential.user.getIdToken(),
+      );
       const redirectTo = sessionStorage.getItem("postLoginRedirect");
       if (redirectTo) {
         sessionStorage.removeItem("postLoginRedirect");
@@ -82,7 +141,20 @@ export default function Signup() {
       }
     } catch (err: any) {
       console.error("Signup failed:", err);
-      setError(t("signup.signupFailed"));
+      if (invitationToken && err?.code === "auth/email-already-in-use") {
+        setError(
+          "This email already has an account. Please sign in to accept the school invitation.",
+        );
+        setTimeout(
+          () =>
+            navigate(
+              `/student-login?schoolInvite=${encodeURIComponent(invitationToken)}`,
+            ),
+          900,
+        );
+      } else {
+        setError(err?.message || t("signup.signupFailed"));
+      }
     } finally {
       setLoading(false);
     }
@@ -110,8 +182,13 @@ export default function Signup() {
             {t("signup.title")}
           </h2>
 
-          {error && (
-            <p className="text-sm text-red-500 text-center">{error}</p>
+          {error && <p className="text-sm text-red-500 text-center">{error}</p>}
+          {invitationPending && (
+            <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800">
+              Your account has been created. Please verify your email using the
+              link we sent you. After verification, this page will connect your
+              account to your school.
+            </div>
           )}
 
           {/* Name */}
@@ -196,9 +273,7 @@ export default function Signup() {
                 placeholder={t("signup.confirmPasswordPlaceholder")}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className={`pr-10 ${
-                  passwordsMismatch ? "border-red-500" : ""
-                }`}
+                className={`pr-10 ${passwordsMismatch ? "border-red-500" : ""}`}
               />
 
               <button
@@ -233,7 +308,13 @@ export default function Signup() {
             {t("signup.haveAccount")}{" "}
             <span
               className="cursor-pointer font-semibold text-primary hover:underline"
-              onClick={() => navigate("/student-login")}
+              onClick={() =>
+                navigate(
+                  invitationToken
+                    ? `/student-login?schoolInvite=${encodeURIComponent(invitationToken)}`
+                    : "/student-login",
+                )
+              }
             >
               {t("signup.login")}
             </span>
@@ -243,4 +324,3 @@ export default function Signup() {
     </AuthBackground>
   );
 }
-

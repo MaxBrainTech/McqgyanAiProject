@@ -26,7 +26,9 @@ export default function PricingPage() {
 
   const [myPlan, setMyPlan] = useState<MyPlanResponse | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [processingPlan, setProcessingPlan] = useState<"pro" | "premium" | null>(null);
+  const [processingPlan, setProcessingPlan] = useState<
+    "pro" | "premium" | null
+  >(null);
 
   const loadPlanState = async () => {
     const role = getStoredAuthRole();
@@ -41,7 +43,11 @@ export default function PricingPage() {
     const currentUser = auth.currentUser;
     if (currentUser) {
       setIsLoggedIn(true);
-      await ensureStudentToken(currentUser.uid, currentUser.email);
+      await ensureStudentToken(
+        currentUser.uid,
+        currentUser.email,
+        await currentUser.getIdToken(),
+      );
       const data = await fetchMySubscriptionPlan();
       setMyPlan(data);
     }
@@ -59,7 +65,7 @@ export default function PricingPage() {
       }
       if (user) {
         setIsLoggedIn(true);
-        await ensureStudentToken(user.uid, user.email);
+        await ensureStudentToken(user.uid, user.email, await user.getIdToken());
         const data = await fetchMySubscriptionPlan();
         setMyPlan(data);
       } else {
@@ -84,7 +90,8 @@ export default function PricingPage() {
       }
       toast({
         title: "Login Required",
-        description: "Please login as a Student or Teacher to upgrade your plan.",
+        description:
+          "Please login as a Student or Teacher to upgrade your plan.",
       });
       navigate("/login");
       return;
@@ -188,18 +195,18 @@ export default function PricingPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
       {/* Header Section */}
-        <div className="container mx-auto px-4 sm:px-6 py-12 sm:py-20 text-center">
-          <h1 className="text-4xl sm:text-5xl font-bold mb-6 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-            {t("pricing_title")}
-          </h1>
+      <div className="container mx-auto px-4 sm:px-6 py-12 sm:py-20 text-center">
+        <h1 className="text-4xl sm:text-5xl font-bold mb-6 bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+          {t("pricing_title")}
+        </h1>
 
-          <p className="text-lg text-gray-600 dark:text-gray-300 mb-8 max-w-2xl mx-auto">
-            {t("pricing_desc_before")}
-            <span className="font-bold text-blue-600 dark:text-blue-400">
-              {t("pricing_free_date")}
-            </span>
-            {t("pricing_desc_after")}
-          </p>
+        <p className="text-lg text-gray-600 dark:text-gray-300 mb-8 max-w-2xl mx-auto">
+          {t("pricing_desc_before")}
+          <span className="font-bold text-blue-600 dark:text-blue-400">
+            {t("pricing_free_date")}
+          </span>
+          {t("pricing_desc_after")}
+        </p>
 
         {/* Free Until / Active Plan Badge */}
         {myPlan && myPlan.plan !== "free" && myPlan.planStatus === "active" ? (
@@ -230,92 +237,99 @@ export default function PricingPage() {
             const isBusy = processingPlan === plan.id;
 
             return (
-            <Card
-              key={plan.id}
-              className={`flex flex-col h-full transition-all duration-300 ${
-                plan.highlighted
-                  ? "md:scale-105 border-2 border-blue-500 shadow-2xl"
-                  : "border border-gray-200 dark:border-gray-700"
-              } hover-elevate`}
-            >
-              {plan.highlighted && (
-              <div className="bg-gradient-to-r from-blue-500 to-purple-600 text-white py-2 px-4 text-center text-sm font-bold rounded-t-lg">
-                {t("recommended")}
-              </div>
-              )}
+              <Card
+                key={plan.id}
+                className={`flex flex-col h-full transition-all duration-300 ${
+                  plan.highlighted
+                    ? "md:scale-105 border-2 border-blue-500 shadow-2xl"
+                    : "border border-gray-200 dark:border-gray-700"
+                } hover-elevate`}
+              >
+                {plan.highlighted && (
+                  <div className="bg-gradient-to-r from-blue-500 to-purple-600 text-white py-2 px-4 text-center text-sm font-bold rounded-t-lg">
+                    {t("recommended")}
+                  </div>
+                )}
 
-              <div className="flex-1 p-6 sm:p-8">
-                {/* Plan Name */}
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <h3 className="text-2xl font-bold">{plan.name}</h3>
-                  {isCurrentActive && (
-                    <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-100">
-                      <ShieldCheck className="h-3.5 w-3.5 mr-1" />
-                      Active
-                    </Badge>
-                  )}
-                </div>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
-                  {plan.description}
-                </p>
-
-                {/* Price */}
-                <div className="mb-8">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-5xl font-bold">₹{plan.price}</span>
-                    {plan.period && (
-                      <span className="text-gray-600 dark:text-gray-400">
-                        /{plan.period}
-                      </span>
+                <div className="flex-1 p-6 sm:p-8">
+                  {/* Plan Name */}
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <h3 className="text-2xl font-bold">{plan.name}</h3>
+                    {isCurrentActive && (
+                      <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-100">
+                        <ShieldCheck className="h-3.5 w-3.5 mr-1" />
+                        Active
+                      </Badge>
                     )}
                   </div>
-                  <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">
-                    {plan.id === "free" ? t("free_until_date") : "Instant activation via Razorpay"}
+                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-6">
+                    {plan.description}
                   </p>
-                </div>
 
-                {/* CTA Button */}
-                <Button
-                  onClick={() => handlePlanSelect(plan.id)}
-                  disabled={Boolean(processingPlan) || (plan.id !== "free" && isCurrentActive)}
-                  className={`w-full mb-8 ${
-                    plan.highlighted
-                      ? "bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700"
-                      : ""
-                  }`}
-                  variant={plan.highlighted ? "default" : "outline"}
-                >
-                  {isBusy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  {isCurrentActive && plan.id !== "free"
-                    ? "Current Active Plan"
-                    : isBusy
-                      ? "Opening Razorpay..."
-                      : plan.cta}
-                </Button>
-
-                {/* Features List */}
-                <div className="space-y-4">
-                  {plan.features.map((feature, idx) => (
-                    <div key={idx} className="flex items-start gap-3">
-                      {feature.included ? (
-                        <Check className="h-5 w-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
-                      ) : (
-                        <X className="h-5 w-5 text-gray-300 dark:text-gray-600 flex-shrink-0 mt-0.5" />
+                  {/* Price */}
+                  <div className="mb-8">
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-5xl font-bold">₹{plan.price}</span>
+                      {plan.period && (
+                        <span className="text-gray-600 dark:text-gray-400">
+                          /{plan.period}
+                        </span>
                       )}
-                      <span
-                        className={`text-sm ${
-                          feature.included
-                            ? "text-gray-900 dark:text-gray-100"
-                            : "text-gray-400 dark:text-gray-600"
-                        }`}
-                      >
-                        {feature.text}
-                      </span>
                     </div>
-                  ))}
+                    <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">
+                      {plan.id === "free"
+                        ? t("free_until_date")
+                        : "Instant activation via Razorpay"}
+                    </p>
+                  </div>
+
+                  {/* CTA Button */}
+                  <Button
+                    onClick={() => handlePlanSelect(plan.id)}
+                    disabled={
+                      Boolean(processingPlan) ||
+                      (plan.id !== "free" && isCurrentActive)
+                    }
+                    className={`w-full mb-8 ${
+                      plan.highlighted
+                        ? "bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700"
+                        : ""
+                    }`}
+                    variant={plan.highlighted ? "default" : "outline"}
+                  >
+                    {isBusy && (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    )}
+                    {isCurrentActive && plan.id !== "free"
+                      ? "Current Active Plan"
+                      : isBusy
+                        ? "Opening Razorpay..."
+                        : plan.cta}
+                  </Button>
+
+                  {/* Features List */}
+                  <div className="space-y-4">
+                    {plan.features.map((feature, idx) => (
+                      <div key={idx} className="flex items-start gap-3">
+                        {feature.included ? (
+                          <Check className="h-5 w-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
+                        ) : (
+                          <X className="h-5 w-5 text-gray-300 dark:text-gray-600 flex-shrink-0 mt-0.5" />
+                        )}
+                        <span
+                          className={`text-sm ${
+                            feature.included
+                              ? "text-gray-900 dark:text-gray-100"
+                              : "text-gray-400 dark:text-gray-600"
+                          }`}
+                        >
+                          {feature.text}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            </Card>
+              </Card>
             );
           })}
         </div>
@@ -382,9 +396,7 @@ export default function PricingPage() {
             </Card>
 
             <Card className="p-6 sm:p-8">
-              <h3 className="font-bold text-lg mb-3">
-                {t("faq_change_plan")}
-              </h3>
+              <h3 className="font-bold text-lg mb-3">{t("faq_change_plan")}</h3>
 
               <p className="text-gray-600 dark:text-gray-400 text-sm">
                 {t("faq_change_plan_desc")}
@@ -392,9 +404,7 @@ export default function PricingPage() {
             </Card>
 
             <Card className="p-6 sm:p-8">
-              <h3 className="font-bold text-lg mb-3">
-                {t("faq_refund")}
-              </h3>
+              <h3 className="font-bold text-lg mb-3">{t("faq_refund")}</h3>
 
               <p className="text-gray-600 dark:text-gray-400 text-sm">
                 {t("faq_refund_desc")}
@@ -439,9 +449,7 @@ export default function PricingPage() {
             {t("cta_ready_learning")}
           </h2>
 
-          <p className="text-lg mb-8 opacity-90">
-            {t("cta_join_students")}
-          </p>
+          <p className="text-lg mb-8 opacity-90">{t("cta_join_students")}</p>
           <Button
             onClick={() => navigate("/")}
             variant="default"

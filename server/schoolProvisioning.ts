@@ -67,7 +67,7 @@ export async function provisionSchoolTables(school: {
       CREATE TABLE IF NOT EXISTS ${tables.teachers} (
         id VARCHAR(64) PRIMARY KEY DEFAULT gen_random_uuid()::text,
         full_name VARCHAR(255) NOT NULL,
-        email VARCHAR(255) NOT NULL UNIQUE,
+        email VARCHAR(255) UNIQUE,
         username VARCHAR(100),
         subject VARCHAR(120),
         class_range VARCHAR(60),
@@ -81,14 +81,33 @@ export async function provisionSchoolTables(school: {
       CREATE TABLE IF NOT EXISTS ${tables.students} (
         id VARCHAR(64) PRIMARY KEY DEFAULT gen_random_uuid()::text,
         full_name VARCHAR(255) NOT NULL,
-        email VARCHAR(255),
+        email VARCHAR(255) NOT NULL,
+        contact_no VARCHAR(30),
         roll_number VARCHAR(80),
         class_level INTEGER NOT NULL DEFAULT 9,
         section VARCHAR(30),
         medium VARCHAR(30) DEFAULT 'english',
         status VARCHAR(40) NOT NULL DEFAULT 'active',
+        firebase_uid VARCHAR(128),
+        invitation_token_hash VARCHAR(128),
+        invitation_expires_at TIMESTAMP,
+        registered_at TIMESTAMP,
         created_at TIMESTAMP NOT NULL DEFAULT NOW()
       );
+    `);
+
+    await client.query(`
+      ALTER TABLE ${tables.students}
+        ADD COLUMN IF NOT EXISTS contact_no VARCHAR(30),
+        ADD COLUMN IF NOT EXISTS firebase_uid VARCHAR(128),
+        ADD COLUMN IF NOT EXISTS invitation_token_hash VARCHAR(128),
+        ADD COLUMN IF NOT EXISTS invitation_expires_at TIMESTAMP,
+        ADD COLUMN IF NOT EXISTS registered_at TIMESTAMP;
+    `);
+
+    await client.query(`
+      ALTER TABLE ${tables.teachers} ALTER COLUMN email DROP NOT NULL;
+      ALTER TABLE ${tables.teachers} ALTER COLUMN class_range DROP NOT NULL;
     `);
 
     await client.query(`

@@ -420,7 +420,11 @@ export default function Home() {
       setProfileLoaded(false);
 
       try {
-        await ensureStudentToken(currentUser.uid, currentUser.email);
+        await ensureStudentToken(
+          currentUser.uid,
+          currentUser.email,
+          await currentUser.getIdToken(),
+        );
         const res = await authFetch(
           `/api/student-profile?userId=${encodeURIComponent(currentUser.uid)}`,
         );
@@ -1457,7 +1461,9 @@ export default function Home() {
                   </p>
                   <Badge variant="secondary" className="mt-4 text-base">Teacher/Student</Badge> */}
 
-                  <h3 className="text-xl font-bold mb-1.5">{t("custom_mcq")}</h3>
+                  <h3 className="text-xl font-bold mb-1.5">
+                    {t("custom_mcq")}
+                  </h3>
 
                   <p className="text-sm sm:text-base text-muted-foreground leading-snug">
                     {t("custom_mcq_desc")}
@@ -1685,14 +1691,18 @@ export default function Home() {
                 </Button>
 
                 <div className="text-center space-y-2 max-w-2xl mx-auto">
-                  <Badge variant="secondary" className="text-xs font-semibold uppercase tracking-wider">
+                  <Badge
+                    variant="secondary"
+                    className="text-xs font-semibold uppercase tracking-wider"
+                  >
                     Language Learning
                   </Badge>
                   <h2 className="text-2xl sm:text-3xl font-bold">
                     Choose How You Want to Practice
                   </h2>
                   <p className="text-sm sm:text-base text-muted-foreground">
-                    Practice grammar & vocabulary with Language MCQs, or speak live with the AI Language Tutor.
+                    Practice grammar & vocabulary with Language MCQs, or speak
+                    live with the AI Language Tutor.
                   </p>
                 </div>
 
@@ -1713,10 +1723,13 @@ export default function Home() {
                     </div>
                     <h3 className="text-xl font-bold mb-2">Language MCQ</h3>
                     <p className="text-sm sm:text-base text-muted-foreground">
-                      Choose your language, predefined topics, difficulty level, and 10, 20, or 30 MCQ questions.
+                      Choose your language, predefined topics, difficulty level,
+                      and 10, 20, or 30 MCQ questions.
                     </p>
                     <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                      <Badge variant="secondary">English, French, German & Italian</Badge>
+                      <Badge variant="secondary">
+                        English, French, German & Italian
+                      </Badge>
                       <Badge variant="outline">10 / 20 / 30 Qs</Badge>
                     </div>
                   </Card>
@@ -1737,7 +1750,8 @@ export default function Home() {
                     </div>
                     <h3 className="text-xl font-bold mb-2">Language Tutor</h3>
                     <p className="text-sm sm:text-base text-muted-foreground">
-                      Live voice speaking practice in German, French & Italian with real-time transcript and spoken review.
+                      Live voice speaking practice in German, French & Italian
+                      with real-time transcript and spoken review.
                     </p>
                     <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                       <Badge variant="default">Live Voice AI</Badge>
@@ -1791,9 +1805,8 @@ export default function Home() {
 
             {false && (
               <>
-
-            {/* Features Banner */}
-            {/* <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                {/* Features Banner */}
+                {/* <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
               <Card className="p-4 sm:p-5 text-center hover-elevate">
                 <div className="inline-flex p-2 sm:p-3 bg-blue-500/10 rounded-lg mb-2">
                   <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-blue-500" />
@@ -1822,141 +1835,145 @@ export default function Home() {
 
             </div> */}
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {/* Blue Card */}
-              <Card
-                className="
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+                  {/* Blue Card */}
+                  <Card
+                    className="
                 p-4 sm:p-5 text-center rounded-2xl
                 bg-blue-700 dark:bg-blue-800
                 text-white
               "
-              >
-                <div className="inline-flex p-2 sm:p-3 bg-blue-600/30 dark:bg-blue-500/50 rounded-lg mb-2">
-                  <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
-                </div>
-                <h3 className="font-semibold text-base">{t("aligned")}</h3>
+                  >
+                    <div className="inline-flex p-2 sm:p-3 bg-blue-600/30 dark:bg-blue-500/50 rounded-lg mb-2">
+                      <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+                    </div>
+                    <h3 className="font-semibold text-base">{t("aligned")}</h3>
 
-                <p className="text-base text-white/80 mt-1">
-                  {t("aligned_desc")}
-                </p>
-              </Card>
+                    <p className="text-base text-white/80 mt-1">
+                      {t("aligned_desc")}
+                    </p>
+                  </Card>
 
-              {/* Green Card */}
-              <Card
-                className="
+                  {/* Green Card */}
+                  <Card
+                    className="
                 p-4 sm:p-5 text-center rounded-2xl
                 bg-green-700 dark:bg-green-800
                 text-white
               "
-              >
-                <div className="inline-flex p-2 sm:p-3 bg-green-600/30 dark:bg-green-500/50 rounded-lg mb-2">
-                  <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
-                </div>
-                <h3 className="font-semibold text-base">{t("ai_powered")}</h3>
+                  >
+                    <div className="inline-flex p-2 sm:p-3 bg-green-600/30 dark:bg-green-500/50 rounded-lg mb-2">
+                      <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+                    </div>
+                    <h3 className="font-semibold text-base">
+                      {t("ai_powered")}
+                    </h3>
 
-                <p className="text-base text-white/80 mt-1">
-                  {t("ai_powered_desc")}
-                </p>
-              </Card>
+                    <p className="text-base text-white/80 mt-1">
+                      {t("ai_powered_desc")}
+                    </p>
+                  </Card>
 
-              {/* Purple Card */}
-              <Card
-                className="
+                  {/* Purple Card */}
+                  <Card
+                    className="
                 p-4 sm:p-5 text-center rounded-2xl
                 bg-purple-700 dark:bg-purple-800
                 text-white
               "
-              >
-                <div className="inline-flex p-2 sm:p-3 bg-purple-600/30 dark:bg-purple-500/50 rounded-lg mb-2">
-                  <Trophy className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+                  >
+                    <div className="inline-flex p-2 sm:p-3 bg-purple-600/30 dark:bg-purple-500/50 rounded-lg mb-2">
+                      <Trophy className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+                    </div>
+                    <h3 className="font-semibold text-base">
+                      {t("track_progress")}
+                    </h3>
+
+                    <p className="text-base text-white/80 mt-1">
+                      {t("track_progress_desc")}
+                    </p>
+                  </Card>
                 </div>
-                <h3 className="font-semibold text-base">
-                  {t("track_progress")}
-                </h3>
 
-                <p className="text-base text-white/80 mt-1">
-                  {t("track_progress_desc")}
-                </p>
-              </Card>
-            </div>
+                {/* Language Selection */}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <h2 className="text-xl sm:text-2xl font-bold">
+                      {t("choose_language")}
+                    </h2>
 
-            {/* Language Selection */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <h2 className="text-xl sm:text-2xl font-bold">
-                  {t("choose_language")}
-                </h2>
+                    <Badge variant="secondary" className="text-base">
+                      {t("six_languages_available")}
+                    </Badge>
+                  </div>
 
-                <Badge variant="secondary" className="text-base">
-                  {t("six_languages_available")}
-                </Badge>
-              </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                    {availableLanguageSubjects.map((subjectKey: string) => {
+                      const subjectOptions: Record<
+                        string,
+                        {
+                          icon: typeof BookOpen;
+                          color: string;
+                          label: string;
+                        }
+                      > = {
+                        french: {
+                          icon: BookOpen,
+                          color:
+                            "bg-pink-50 dark:bg-pink-950/20 text-pink-600 dark:text-pink-400",
+                          label: t("subject_french"),
+                        },
+                        german: {
+                          icon: Languages,
+                          color:
+                            "bg-green-50 dark:bg-green-950/20 text-green-600 dark:text-green-400",
+                          label: t("subject_german"),
+                        },
+                        spanish: {
+                          icon: Sparkles,
+                          color:
+                            "bg-orange-50 dark:bg-orange-950/20 text-orange-600 dark:text-orange-400",
+                          label: t("subject_spanish"),
+                        },
+                        hindi: {
+                          icon: Book,
+                          color:
+                            "bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400",
+                          label: t("subject_hindi"),
+                        },
+                        marathi: {
+                          icon: Library,
+                          color:
+                            "bg-purple-50 dark:bg-purple-950/20 text-purple-600 dark:text-purple-400",
+                          label: t("subject_marathi"),
+                        },
+                        kannada: {
+                          icon: ScrollText,
+                          color:
+                            "bg-blue-50 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400",
+                          label: t("subject_kannada"),
+                        },
+                      };
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                {availableLanguageSubjects.map((subjectKey: string) => {
-                  const subjectOptions: Record<
-                    string,
-                    {
-                      icon: typeof BookOpen;
-                      color: string;
-                      label: string;
-                    }
-                  > = {
-                    french: {
-                      icon: BookOpen,
-                      color:
-                        "bg-pink-50 dark:bg-pink-950/20 text-pink-600 dark:text-pink-400",
-                      label: t("subject_french"),
-                    },
-                    german: {
-                      icon: Languages,
-                      color:
-                        "bg-green-50 dark:bg-green-950/20 text-green-600 dark:text-green-400",
-                      label: t("subject_german"),
-                    },
-                    spanish: {
-                      icon: Sparkles,
-                      color:
-                        "bg-orange-50 dark:bg-orange-950/20 text-orange-600 dark:text-orange-400",
-                      label: t("subject_spanish"),
-                    },
-                    hindi: {
-                      icon: Book,
-                      color:
-                        "bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400",
-                      label: t("subject_hindi"),
-                    },
-                    marathi: {
-                      icon: Library,
-                      color:
-                        "bg-purple-50 dark:bg-purple-950/20 text-purple-600 dark:text-purple-400",
-                      label: t("subject_marathi"),
-                    },
-                    kannada: {
-                      icon: ScrollText,
-                      color:
-                        "bg-blue-50 dark:bg-blue-950/20 text-blue-600 dark:text-blue-400",
-                      label: t("subject_kannada"),
-                    },
-                  };
+                      const option = subjectOptions[subjectKey];
+                      if (!option) return null;
 
-                  const option = subjectOptions[subjectKey];
-                  if (!option) return null;
+                      const Icon = option.icon;
 
-                  const Icon = option.icon;
-
-                  return (
-                    <LanguageCard
-                      key={subjectKey}
-                      language={option.label}
-                      icon={Icon}
-                      color={option.color}
-                      onClick={() => handleSubjectLanguageSelect(subjectKey)}
-                    />
-                  );
-                })}
-              </div>
-            </div>
+                      return (
+                        <LanguageCard
+                          key={subjectKey}
+                          language={option.label}
+                          icon={Icon}
+                          color={option.color}
+                          onClick={() =>
+                            handleSubjectLanguageSelect(subjectKey)
+                          }
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
               </>
             )}
           </div>

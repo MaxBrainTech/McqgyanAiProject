@@ -359,7 +359,7 @@ export default function StudentProfile() {
       setError("");
 
       try {
-        await ensureStudentToken(user.uid, user.email);
+        await ensureStudentToken(user.uid, user.email, await user.getIdToken());
         const res = await authFetch(
           `/api/student-profile?userId=${encodeURIComponent(user.uid)}`,
           {

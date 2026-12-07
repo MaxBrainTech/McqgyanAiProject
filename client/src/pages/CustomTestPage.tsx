@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -163,24 +163,42 @@ const getTestDurationMinutes = (test: any) =>
 export default function CustomTestPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
 
-  const initialSessionRef = useRef<StoredSession | null>(loadInitialStoredSession());
+  const initialSessionRef = useRef<StoredSession | null>(
+    loadInitialStoredSession(),
+  );
   const initialSession = initialSessionRef.current;
 
-  const [shareCode, setShareCode] = useState(initialSession?.shareCode || "");
+  const linkedShareCode = searchParams.get("code");
+  const [shareCode, setShareCode] = useState(
+    linkedShareCode?.trim().toUpperCase() || initialSession?.shareCode || "",
+  );
   const [studentName, setStudentName] = useState(
     () => initialSession?.studentName || auth.currentUser?.displayName || "",
   );
-  const [testData, setTestData] = useState<any>(initialSession?.testData || null);
-  const [testStarted, setTestStarted] = useState(Boolean(initialSession?.testStarted));
+  const [testData, setTestData] = useState<any>(
+    initialSession?.testData || null,
+  );
+  const [testStarted, setTestStarted] = useState(
+    Boolean(initialSession?.testStarted),
+  );
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(
     initialSession?.currentQuestionIndex || 0,
   );
-  const [answers, setAnswers] = useState<AnswerMap>(initialSession?.answers || {});
-  const [results, setResults] = useState<ResultMap>(initialSession?.results || {});
-  const [testCompleted, setTestCompleted] = useState(Boolean(initialSession?.testCompleted));
-  const [finalResult, setFinalResult] = useState<any>(initialSession?.finalResult || null);
+  const [answers, setAnswers] = useState<AnswerMap>(
+    initialSession?.answers || {},
+  );
+  const [results, setResults] = useState<ResultMap>(
+    initialSession?.results || {},
+  );
+  const [testCompleted, setTestCompleted] = useState(
+    Boolean(initialSession?.testCompleted),
+  );
+  const [finalResult, setFinalResult] = useState<any>(
+    initialSession?.finalResult || null,
+  );
   const [submissionId, setSubmissionId] = useState<string | null>(
     initialSession?.submissionId || null,
   );
@@ -197,14 +215,20 @@ export default function CustomTestPage() {
     if (!initialSession?.endTime) return 0;
     return Math.max(
       0,
-      Math.ceil((new Date(initialSession.endTime).getTime() - Date.now()) / 1000),
+      Math.ceil(
+        (new Date(initialSession.endTime).getTime() - Date.now()) / 1000,
+      ),
     );
   });
   const [isFinalizing, setIsFinalizing] = useState(false);
   const [isLoadingTest, setIsLoadingTest] = useState(false);
+  const [isCheckingLinkedTest, setIsCheckingLinkedTest] = useState(false);
+  const [linkAccessError, setLinkAccessError] = useState("");
   const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
   const finalizingRef = useRef(false);
-  const scoreHistorySavedRef = useRef(Boolean(initialSession?.scoreHistorySaved));
+  const scoreHistorySavedRef = useRef(
+    Boolean(initialSession?.scoreHistorySaved),
+  );
   const latestSessionRef = useRef({
     submissionId: initialSession?.submissionId || (null as string | null),
     studentName: initialSession?.studentName || "",
@@ -215,6 +239,12 @@ export default function CustomTestPage() {
   });
 
   const storageKey = getStorageKey(shareCode);
+
+  useEffect(() => {
+    if (linkedShareCode) {
+      setShareCode(linkedShareCode.trim().toUpperCase());
+    }
+  }, [linkedShareCode]);
 
   const currentQuestion = testData?.questions?.[currentQuestionIndex];
   const currentQuestionType = normalizeQuestionType(
@@ -377,10 +407,7 @@ export default function CustomTestPage() {
       ...patch,
     };
 
-    void setEncryptedStorageItem(
-      getStorageKey(session.shareCode),
-      session,
-    );
+    void setEncryptedStorageItem(getStorageKey(session.shareCode), session);
     localStorage.setItem(ACTIVE_CODE_KEY, session.shareCode);
   };
 
@@ -397,11 +424,32 @@ export default function CustomTestPage() {
 
   const loadTestData = async (code: string) => {
     const res = await authFetch(`/api/custom-test/${code}`);
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error("Test not found");
+      throw new Error(data?.error || "Test not found");
     }
-    return res.json();
+    return data;
   };
+
+  useEffect(() => {
+    if (!linkedShareCode || testStarted) return;
+    let cancelled = false;
+    setIsCheckingLinkedTest(true);
+    setLinkAccessError("");
+    void loadTestData(linkedShareCode.trim().toUpperCase())
+      .then(() => {
+        if (!cancelled) setIsCheckingLinkedTest(false);
+      })
+      .catch((error: any) => {
+        if (!cancelled) {
+          setLinkAccessError(error?.message || "You cannot access this test.");
+          setIsCheckingLinkedTest(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [linkedShareCode, testStarted]);
 
   useEffect(() => {
     if (!shareCode || testData || !testStarted) return;
@@ -413,7 +461,10 @@ export default function CustomTestPage() {
         if (cancelled) return;
         setTestData(data);
         setDurationMinutes(getTestDurationMinutes(data.test));
-        persistSession({ testData: data, durationMinutes: getTestDurationMinutes(data.test) });
+        persistSession({
+          testData: data,
+          durationMinutes: getTestDurationMinutes(data.test),
+        });
       } catch {
         if (!cancelled) {
           clearStoredSession(shareCode);
@@ -621,6 +672,7 @@ export default function CustomTestPage() {
       setShareCode(normalizedCode);
 
       const data = await loadTestData(normalizedCode);
+      setLinkAccessError("");
       const session = await startBackendSession(
         data.test.id,
         studentName.trim(),
@@ -652,26 +704,23 @@ export default function CustomTestPage() {
         ),
       );
 
-      void setEncryptedStorageItem(
-        getStorageKey(normalizedCode),
-        {
-          shareCode: normalizedCode,
-          studentName: studentName.trim(),
-          testId: data.test.id,
-          testData: data,
-          submissionId: session.submissionId,
-          startTime: resolvedStartTime,
-          endTime: resolvedEndTime,
-          durationMinutes: testDuration,
-          currentQuestionIndex: 0,
-          answers: {},
-          results: {},
-          testStarted: true,
-          testCompleted: false,
-          scoreHistorySaved: false,
-          updatedAt: Date.now(),
-        },
-      );
+      void setEncryptedStorageItem(getStorageKey(normalizedCode), {
+        shareCode: normalizedCode,
+        studentName: studentName.trim(),
+        testId: data.test.id,
+        testData: data,
+        submissionId: session.submissionId,
+        startTime: resolvedStartTime,
+        endTime: resolvedEndTime,
+        durationMinutes: testDuration,
+        currentQuestionIndex: 0,
+        answers: {},
+        results: {},
+        testStarted: true,
+        testCompleted: false,
+        scoreHistorySaved: false,
+        updatedAt: Date.now(),
+      });
       localStorage.setItem(ACTIVE_CODE_KEY, normalizedCode);
     } catch (error: any) {
       let description = error?.message || t("invalid_share_code");
@@ -862,9 +911,11 @@ export default function CustomTestPage() {
     }
 
     if (!scoreHistorySavedRef.current) {
-      await saveCurrentAttemptToHistory(submittedData || undefined).catch((error) => {
-        console.warn("Failed to save custom test history on exit", error);
-      });
+      await saveCurrentAttemptToHistory(submittedData || undefined).catch(
+        (error) => {
+          console.warn("Failed to save custom test history on exit", error);
+        },
+      );
     }
 
     clearStoredSession(shareCode);
@@ -988,6 +1039,16 @@ export default function CustomTestPage() {
             <CardDescription>{t("enter_share_code_teacher")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            {isCheckingLinkedTest && (
+              <p className="text-sm text-muted-foreground">
+                Checking test access...
+              </p>
+            )}
+            {linkAccessError && (
+              <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                {linkAccessError}
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="studentName">{t("student_name")}</Label>
               <Input
@@ -1004,7 +1065,10 @@ export default function CustomTestPage() {
                 id="shareCode"
                 placeholder={t("enter_code_placeholder")}
                 value={shareCode}
-                onChange={(e) => setShareCode(e.target.value.toUpperCase())}
+                onChange={(e) => {
+                  setShareCode(e.target.value.toUpperCase());
+                  setLinkAccessError("");
+                }}
                 maxLength={6}
                 data-testid="input-share-code"
               />
@@ -1012,7 +1076,11 @@ export default function CustomTestPage() {
             <div className="flex flex-wrap gap-2">
               <Button
                 onClick={handleStartTest}
-                disabled={isLoadingTest}
+                disabled={
+                  isLoadingTest ||
+                  isCheckingLinkedTest ||
+                  Boolean(linkAccessError)
+                }
                 className="rounded-xl px-4"
                 data-testid="button-start-test"
               >

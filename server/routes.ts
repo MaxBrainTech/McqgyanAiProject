@@ -1,3 +1,4 @@
+import { verifyFirebaseIdToken } from "./firebaseStudentAuth";
 import crypto from "crypto";
 import { registerSchoolRoutes } from "./schoolRoutes";
 import {
@@ -207,7 +208,8 @@ const CHAPTERS: Record<
       id: 2,
       title: { english: "Tenses & Verbs", hindi: "काल और क्रियाएँ" },
       description: {
-        english: "Present, past, and future tense usage with subject-verb agreement",
+        english:
+          "Present, past, and future tense usage with subject-verb agreement",
         hindi: "वर्तमान, भूत और भविष्य काल तथा क्रिया-कर्ता संगति",
       },
     },
@@ -229,7 +231,10 @@ const CHAPTERS: Record<
     },
     {
       id: 5,
-      title: { english: "Prepositions & Conjunctions", hindi: "पूर्वसर्ग और समुच्चयबोधक" },
+      title: {
+        english: "Prepositions & Conjunctions",
+        hindi: "पूर्वसर्ग और समुच्चयबोधक",
+      },
       description: {
         english: "Correct usage of prepositions of time, place, and connectors",
         hindi: "समय, स्थान के पूर्वसर्ग और योजक शब्दों का सही उपयोग",
@@ -237,7 +242,10 @@ const CHAPTERS: Record<
     },
     {
       id: 6,
-      title: { english: "Active & Passive Voice", hindi: "कर्तृवाच्य और कर्मवाच्य" },
+      title: {
+        english: "Active & Passive Voice",
+        hindi: "कर्तृवाच्य और कर्मवाच्य",
+      },
       description: {
         english: "Transforming sentences between active and passive voice",
         hindi: "कर्तृवाच्य और कर्मवाच्य के बीच वाक्य रूपांतरण",
@@ -245,9 +253,13 @@ const CHAPTERS: Record<
     },
     {
       id: 7,
-      title: { english: "Direct & Indirect Speech", hindi: "प्रत्यक्ष और अप्रत्यक्ष कथन" },
+      title: {
+        english: "Direct & Indirect Speech",
+        hindi: "प्रत्यक्ष और अप्रत्यक्ष कथन",
+      },
       description: {
-        english: "Reported speech rules for statements, questions, and commands",
+        english:
+          "Reported speech rules for statements, questions, and commands",
         hindi: "कथन, प्रश्न और आदेश के अप्रत्यक्ष रूप के नियम",
       },
     },
@@ -343,7 +355,10 @@ const CHAPTERS: Record<
     },
     {
       id: 9,
-      title: { english: "I Giorni, i Mesi e le Stagioni", hindi: "दिन, महीने और मौसम" },
+      title: {
+        english: "I Giorni, i Mesi e le Stagioni",
+        hindi: "दिन, महीने और मौसम",
+      },
       description: {
         english: "Days of the week, months, dates, and seasons",
         hindi: "सप्ताह के दिन, महीने, तिथियाँ और ऋतुएँ",
@@ -367,9 +382,13 @@ const CHAPTERS: Record<
     },
     {
       id: 12,
-      title: { english: "Domande e Preposizioni", hindi: "प्रश्न और पूर्वसर्ग" },
+      title: {
+        english: "Domande e Preposizioni",
+        hindi: "प्रश्न और पूर्वसर्ग",
+      },
       description: {
-        english: "Question words (chi, che, dove, quando) and basic prepositions",
+        english:
+          "Question words (chi, che, dove, quando) and basic prepositions",
         hindi: "प्रश्नवाचक शब्द और सामान्य पूर्वसर्ग",
       },
     },
@@ -2722,12 +2741,7 @@ function getAllowedChapterSubjectKeys(classLevel: number, board?: string) {
     return [];
   }
 
-  const languageSubjectKeys = [
-    "english",
-    "french",
-    "german",
-    "italian",
-  ];
+  const languageSubjectKeys = ["english", "french", "german", "italian"];
   const scienceSubjectKeys =
     classLevel >= 9
       ? ["physics", "chemistry", "biology", "general"]
@@ -3128,15 +3142,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/student/auth-token", async (req, res) => {
     try {
       const userId = String(req.body?.userId ?? "").trim();
-      const email = req.body?.email ? String(req.body.email).trim() : null;
+      const email = req.body?.email
+        ? String(req.body.email).trim().toLowerCase()
+        : null;
+      const authorization = String(req.headers.authorization || "");
+      const firebaseIdToken = authorization.startsWith("Bearer ")
+        ? authorization.slice(7)
+        : "";
 
-      if (!userId) {
-        return res
-          .status(400)
-          .json({ error: "userId is required to generate student token" });
+      if (!userId || !firebaseIdToken) {
+        return res.status(400).json({
+          error:
+            "A Firebase ID token and userId are required to generate a student token.",
+        });
       }
 
-      const token = generateStudentToken({ userId, email });
+      const firebaseUser = await verifyFirebaseIdToken(firebaseIdToken);
+      if (
+        firebaseUser.uid !== userId ||
+        (email && firebaseUser.email?.trim().toLowerCase() !== email)
+      ) {
+        return res.status(403).json({
+          error:
+            "Firebase identity does not match the requested student session.",
+        });
+      }
+
+      const token = generateStudentToken({
+        userId,
+        email: firebaseUser.email || email,
+      });
 
       // Set HttpOnly Secure Cookie
       setAuthCookie(res, token);
@@ -3145,8 +3180,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error generating student token:", error);
       return res
-        .status(500)
-        .json({ error: "Failed to generate student auth token" });
+        .status(401)
+        .json({ error: "Firebase student authentication failed." });
     }
   });
 

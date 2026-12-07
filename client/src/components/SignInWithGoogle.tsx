@@ -13,15 +13,18 @@ import { Loader2 } from "lucide-react";
 import { auth } from "@/pages/firebase";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { setStudentSession, setTeacherSession, ensureStudentToken } from "@/lib/authSession";
+import {
+  setStudentSession,
+  setTeacherSession,
+  ensureStudentToken,
+  claimSchoolStudentByEmail,
+} from "@/lib/authSession";
 
 interface SignInWithGoogleProps {
   role: "student" | "teacher";
 }
 
-export default function SignInWithGoogle({
-  role,
-}: SignInWithGoogleProps) {
+export default function SignInWithGoogle({ role }: SignInWithGoogleProps) {
   const { toast } = useToast();
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -42,9 +45,11 @@ export default function SignInWithGoogle({
       const hostname = window.location.hostname;
       description = `Domain "${hostname}" is not authorized in Firebase Console. Please add "${hostname}" to Firebase Console -> Authentication -> Settings -> Authorized Domains.`;
     } else if (error.code === "auth/operation-not-allowed") {
-      description = "Google sign-in is not enabled in Firebase Console. Please enable Google in Firebase Console -> Authentication -> Sign-in method.";
+      description =
+        "Google sign-in is not enabled in Firebase Console. Please enable Google in Firebase Console -> Authentication -> Sign-in method.";
     } else if (error.code === "auth/network-request-failed") {
-      description = "Network connection failed. Please verify your internet connection and try again.";
+      description =
+        "Network connection failed. Please verify your internet connection and try again.";
     }
 
     toast({
@@ -61,15 +66,11 @@ export default function SignInWithGoogle({
     if (role === "teacher") {
       console.log("Calling Teacher Google Login API...", { email: user.email });
 
-      const teacherRes = await apiRequest(
-        "POST",
-        "/api/teacher/google-login",
-        {
-          email: user.email,
-          fullName: user.displayName,
-          photoURL: user.photoURL,
-        }
-      );
+      const teacherRes = await apiRequest("POST", "/api/teacher/google-login", {
+        email: user.email,
+        fullName: user.displayName,
+        photoURL: user.photoURL,
+      });
 
       const teacher = await teacherRes.json();
       console.log("Teacher Response:", teacher);
@@ -102,10 +103,7 @@ export default function SignInWithGoogle({
 
       toast({
         title: t("google.successTitle"),
-        description:
-          teacher.email ??
-          user.email ??
-          t("google.successDesc"),
+        description: teacher.email ?? user.email ?? t("google.successDesc"),
       });
 
       navigate("/teacher-dashboard", {
@@ -121,13 +119,47 @@ export default function SignInWithGoogle({
     // ==========================
     // Student Login
     // ==========================
+    const invitationToken = new URLSearchParams(window.location.search).get(
+      "schoolInvite",
+    );
+    if (invitationToken) {
+      if (!user.emailVerified) {
+        throw new Error(
+          "Please verify your email before accepting the school invitation.",
+        );
+      }
+      const idToken = await user.getIdToken(true);
+      const claimResponse = await fetch(
+        "/api/school/students/claim-invitation",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({ invitationToken }),
+        },
+      );
+      const claimData = await claimResponse.json();
+      if (!claimResponse.ok) {
+        throw new Error(
+          claimData.error || "Could not claim school invitation.",
+        );
+      }
+    } else if (user.emailVerified) {
+      try {
+        await claimSchoolStudentByEmail(await user.getIdToken(true));
+      } catch (linkError) {
+        // Keep ordinary Google sign-in available if no school link can be made.
+        console.warn("School student auto-link was not completed:", linkError);
+      }
+    }
     setStudentSession(user.uid);
-    await ensureStudentToken(user.uid, user.email);
+    await ensureStudentToken(user.uid, user.email, await user.getIdToken());
 
     toast({
       title: t("google.successTitle"),
-      description:
-        user.email ?? t("google.successDesc"),
+      description: user.email ?? t("google.successDesc"),
     });
 
     const redirectTo = sessionStorage.getItem("postLoginRedirect");
@@ -187,7 +219,9 @@ export default function SignInWithGoogle({
           popupErr?.code === "auth/popup-blocked" ||
           popupErr?.code === "auth/cancelled-popup-request"
         ) {
-          console.warn("Popup blocked or cancelled, falling back to signInWithRedirect...");
+          console.warn(
+            "Popup blocked or cancelled, falling back to signInWithRedirect...",
+          );
           await signInWithRedirect(auth, provider);
           return;
         }
@@ -206,9 +240,7 @@ export default function SignInWithGoogle({
 
   return (
     <div className="mt-4 text-center">
-      <p className="mb-3 text-sm text-muted-foreground">
-        {t("google.or")}
-      </p>
+      <p className="mb-3 text-sm text-muted-foreground">{t("google.or")}</p>
 
       <div
         className={`flex justify-center ${

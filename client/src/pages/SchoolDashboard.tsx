@@ -263,10 +263,8 @@ export default function SchoolDashboard() {
   const [editingTeacher, setEditingTeacher] = useState<any | null>(null);
   const [newTeacher, setNewTeacher] = useState({
     fullName: "",
-    email: "",
     username: "",
     subject: "",
-    classRange: "6-10",
     phone: "",
   });
 
@@ -285,10 +283,8 @@ export default function SchoolDashboard() {
       queryClient.invalidateQueries({ queryKey: ["/api/school/teachers"] });
       setNewTeacher({
         fullName: "",
-        email: "",
         username: "",
         subject: "",
-        classRange: "6-10",
         phone: "",
       });
       toast({
@@ -309,9 +305,7 @@ export default function SchoolDashboard() {
     mutationFn: async (payload: {
       id: string;
       fullName: string;
-      email: string;
       subject?: string;
-      classRange?: string;
       phone?: string;
       status: "active" | "inactive";
     }) => {
@@ -390,6 +384,7 @@ export default function SchoolDashboard() {
   const [newStudent, setNewStudent] = useState({
     fullName: "",
     email: "",
+    contactNo: "",
     rollNumber: "",
     classLevel: "9",
     section: "A",
@@ -415,6 +410,7 @@ export default function SchoolDashboard() {
       setNewStudent({
         fullName: "",
         email: "",
+        contactNo: "",
         rollNumber: "",
         classLevel: "9",
         section: "A",
@@ -422,7 +418,8 @@ export default function SchoolDashboard() {
       });
       toast({
         title: "Student Added",
-        description: "Student has been added to your school roster.",
+        description:
+          "Student added. A registration invitation has been emailed.",
       });
     },
     onError: (err: any) => {
@@ -438,10 +435,11 @@ export default function SchoolDashboard() {
     mutationFn: async (payload: {
       id: string;
       fullName: string;
-      email?: string;
-      rollNumber?: string;
+      email: string;
+      contactNo?: string;
+      rollNumber: string;
       classLevel: number;
-      section?: string;
+      section: string;
       medium: string;
       status: "active" | "inactive";
     }) => {
@@ -510,6 +508,8 @@ export default function SchoolDashboard() {
   const [reuseTitle, setReuseTitle] = useState("");
   const [isReusingTest, setIsReusingTest] = useState(false);
   const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
+  const getTestShareUrl = (code: string) =>
+    `${window.location.origin}/custom-test?code=${encodeURIComponent(code)}`;
   const [openResultsId, setOpenResultsId] = useState<string | null>(null);
   const [testSearch, setTestSearch] = useState("");
 
@@ -853,7 +853,6 @@ export default function SchoolDashboard() {
       (tch.full_name || "")
         .toLowerCase()
         .includes(teacherSearch.toLowerCase()) ||
-      (tch.email || "").toLowerCase().includes(teacherSearch.toLowerCase()) ||
       (tch.subject || "").toLowerCase().includes(teacherSearch.toLowerCase());
     const matchesSubject =
       teacherSubjectFilter === "all" ||
@@ -1745,8 +1744,25 @@ export default function SchoolDashboard() {
                             <Button
                               variant="outline"
                               size="sm"
+                              onClick={async () => {
+                                const url = getTestShareUrl(tst.shareCode);
+                                await navigator.clipboard.writeText(url);
+                                toast({
+                                  title: "Test link copied",
+                                  description: url,
+                                });
+                              }}
+                              className="rounded-xl text-xs"
+                            >
+                              <Copy className="h-3.5 w-3.5 mr-1" />
+                              Copy Test Link
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
                               onClick={() => {
-                                const msg = `School Test: ${tst.title}\nShare Code: ${tst.shareCode}`;
+                                const url = getTestShareUrl(tst.shareCode);
+                                const msg = `School Test: ${tst.title}\nOpen test: ${url}`;
                                 window.open(
                                   `https://wa.me/?text=${encodeURIComponent(msg)}`,
                                   "_blank",
@@ -1864,6 +1880,13 @@ export default function SchoolDashboard() {
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
+                      if (!newTeacher.fullName.trim()) {
+                        toast({
+                          variant: "destructive",
+                          title: "Teacher name is required",
+                        });
+                        return;
+                      }
                       addTeacherMutation.mutate();
                     }}
                     className="space-y-3"
@@ -1884,22 +1907,6 @@ export default function SchoolDashboard() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs font-bold">Email *</Label>
-                      <Input
-                        required
-                        type="email"
-                        value={newTeacher.email}
-                        onChange={(e) =>
-                          setNewTeacher({
-                            ...newTeacher,
-                            email: e.target.value,
-                          })
-                        }
-                        placeholder="teacher@school.edu.in"
-                        className="rounded-xl"
-                      />
-                    </div>
-                    <div className="space-y-1">
                       <Label className="text-xs font-bold">Subject</Label>
                       <Input
                         value={newTeacher.subject}
@@ -1913,35 +1920,21 @@ export default function SchoolDashboard() {
                         className="rounded-xl"
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="space-y-1">
-                        <Label className="text-xs font-bold">Classes</Label>
-                        <Input
-                          value={newTeacher.classRange}
-                          onChange={(e) =>
-                            setNewTeacher({
-                              ...newTeacher,
-                              classRange: e.target.value,
-                            })
-                          }
-                          placeholder="e.g., 6-10"
-                          className="rounded-xl"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs font-bold">Phone</Label>
-                        <Input
-                          value={newTeacher.phone}
-                          onChange={(e) =>
-                            setNewTeacher({
-                              ...newTeacher,
-                              phone: e.target.value,
-                            })
-                          }
-                          placeholder="Phone"
-                          className="rounded-xl"
-                        />
-                      </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold">Phone</Label>
+                      <Input
+                        type="tel"
+                        pattern="[+()0-9 -]{7,20}"
+                        value={newTeacher.phone}
+                        onChange={(e) =>
+                          setNewTeacher({
+                            ...newTeacher,
+                            phone: e.target.value,
+                          })
+                        }
+                        placeholder="Phone"
+                        className="rounded-xl"
+                      />
                     </div>
                     <Button
                       type="submit"
@@ -1964,8 +1957,7 @@ export default function SchoolDashboard() {
                     Bulk Import Teachers (Excel)
                   </CardTitle>
                   <CardDescription className="text-xs">
-                    Upload .xlsx or .xls with columns: full_name, email,
-                    subject, class_range, phone
+                    Upload .xlsx or .xls with columns: full_name, subject, phone
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2.5">
@@ -1980,16 +1972,12 @@ export default function SchoolDashboard() {
                         [
                           {
                             full_name: "Anita Sharma",
-                            email: "anita@school.edu.in",
                             subject: "Mathematics",
-                            class_range: "6-10",
                             phone: "9876543210",
                           },
                           {
                             full_name: "Rajesh Verma",
-                            email: "rajesh@school.edu.in",
                             subject: "Science",
-                            class_range: "8-10",
                             phone: "9876543211",
                           },
                         ],
@@ -2051,7 +2039,7 @@ export default function SchoolDashboard() {
                   <Input
                     value={teacherSearch}
                     onChange={(e) => setTeacherSearch(e.target.value)}
-                    placeholder="Search teacher name, email, subject..."
+                    placeholder="Search teacher name or subject..."
                     className="pl-9 rounded-xl bg-white dark:bg-slate-900"
                   />
                 </div>
@@ -2122,11 +2110,7 @@ export default function SchoolDashboard() {
                               </Badge>
                             </div>
                             <p className="text-xs text-slate-500 mt-0.5">
-                              {tch.email}
-                              {tch.subject ? ` • ${tch.subject}` : ""}
-                              {tch.class_range
-                                ? ` • Classes ${tch.class_range}`
-                                : ""}
+                              {tch.subject || "Faculty"}
                               {tch.phone ? ` • ${tch.phone}` : ""}
                             </p>
                           </div>
@@ -2140,9 +2124,7 @@ export default function SchoolDashboard() {
                                 setEditingTeacher({
                                   id: tch.id,
                                   fullName: tch.full_name || "",
-                                  email: tch.email || "",
                                   subject: tch.subject || "",
-                                  classRange: tch.class_range || "",
                                   phone: tch.phone || "",
                                   status: isInactive ? "inactive" : "active",
                                 })
@@ -2162,9 +2144,7 @@ export default function SchoolDashboard() {
                                 updateTeacherMutation.mutate({
                                   id: tch.id,
                                   fullName: tch.full_name,
-                                  email: tch.email,
                                   subject: tch.subject || "",
-                                  classRange: tch.class_range || "",
                                   phone: tch.phone || "",
                                   status: isInactive ? "active" : "inactive",
                                 })
@@ -2204,6 +2184,25 @@ export default function SchoolDashboard() {
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
+                      if (
+                        !newStudent.fullName.trim() ||
+                        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+                          newStudent.email.trim(),
+                        ) ||
+                        !newStudent.rollNumber.trim() ||
+                        !newStudent.section.trim() ||
+                        ![6, 7, 8, 9, 10].includes(
+                          Number(newStudent.classLevel),
+                        ) ||
+                        !["english", "hindi"].includes(newStudent.medium)
+                      ) {
+                        toast({
+                          variant: "destructive",
+                          title:
+                            "Please complete all required student fields with valid values.",
+                        });
+                        return;
+                      }
                       addStudentMutation.mutate();
                     }}
                     className="space-y-3"
@@ -2227,8 +2226,11 @@ export default function SchoolDashboard() {
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1">
-                        <Label className="text-xs font-bold">Roll Number</Label>
+                        <Label className="text-xs font-bold">
+                          Roll Number *
+                        </Label>
                         <Input
+                          required
                           value={newStudent.rollNumber}
                           onChange={(e) =>
                             setNewStudent({
@@ -2241,7 +2243,7 @@ export default function SchoolDashboard() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-xs font-bold">Class</Label>
+                        <Label className="text-xs font-bold">Class *</Label>
                         <Select
                           value={newStudent.classLevel}
                           onValueChange={(v) =>
@@ -2263,8 +2265,9 @@ export default function SchoolDashboard() {
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-1">
-                        <Label className="text-xs font-bold">Section</Label>
+                        <Label className="text-xs font-bold">Section *</Label>
                         <Input
+                          required
                           value={newStudent.section}
                           onChange={(e) =>
                             setNewStudent({
@@ -2277,7 +2280,7 @@ export default function SchoolDashboard() {
                         />
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-xs font-bold">Medium</Label>
+                        <Label className="text-xs font-bold">Medium *</Label>
                         <Select
                           value={newStudent.medium}
                           onValueChange={(v) =>
@@ -2295,10 +2298,9 @@ export default function SchoolDashboard() {
                       </div>
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs font-bold">
-                        Email (Optional)
-                      </Label>
+                      <Label className="text-xs font-bold">Email *</Label>
                       <Input
+                        required
                         type="email"
                         value={newStudent.email}
                         onChange={(e) =>
@@ -2308,6 +2310,24 @@ export default function SchoolDashboard() {
                           })
                         }
                         placeholder="student@email.com"
+                        className="rounded-xl"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs font-bold">
+                        Contact No. (Optional)
+                      </Label>
+                      <Input
+                        type="tel"
+                        value={newStudent.contactNo}
+                        onChange={(e) =>
+                          setNewStudent({
+                            ...newStudent,
+                            contactNo: e.target.value,
+                          })
+                        }
+                        pattern="[+()0-9 -]{7,20}"
+                        placeholder="Student contact number"
                         className="rounded-xl"
                       />
                     </div>
@@ -2332,8 +2352,9 @@ export default function SchoolDashboard() {
                     Bulk Import Students (Excel)
                   </CardTitle>
                   <CardDescription className="text-xs">
-                    Upload .xlsx or .xls with columns: full_name, roll_number,
-                    class_level, section, medium, email
+                    Upload .xlsx or .xls with required columns: full_name,
+                    email, roll_number, class_level, section, medium; optional:
+                    contact_no
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-2.5">
@@ -2353,6 +2374,7 @@ export default function SchoolDashboard() {
                             section: "A",
                             medium: "english",
                             email: "aarav@student.in",
+                            contact_no: "9876543210",
                           },
                           {
                             full_name: "Diya Patel",
@@ -2361,6 +2383,7 @@ export default function SchoolDashboard() {
                             section: "B",
                             medium: "hindi",
                             email: "diya@student.in",
+                            contact_no: "9876543211",
                           },
                         ],
                       )
@@ -2504,6 +2527,11 @@ export default function SchoolDashboard() {
                               >
                                 {isInactive ? "inactive" : "active"}
                               </Badge>
+                              <Badge variant="outline" className="text-[10px]">
+                                {stu.firebase_uid
+                                  ? "Registered"
+                                  : "Invitation pending"}
+                              </Badge>
                             </div>
                             <p className="text-xs text-slate-500 mt-0.5">
                               Class {stu.class_level}
@@ -2514,6 +2542,7 @@ export default function SchoolDashboard() {
                               • {stu.medium === "hindi" ? "Hindi" : "English"}{" "}
                               Medium
                               {stu.email ? ` • ${stu.email}` : ""}
+                              {stu.contact_no ? ` • ${stu.contact_no}` : ""}
                             </p>
                           </div>
 
@@ -2527,6 +2556,7 @@ export default function SchoolDashboard() {
                                   id: stu.id,
                                   fullName: stu.full_name || "",
                                   email: stu.email || "",
+                                  contactNo: stu.contact_no || "",
                                   rollNumber: stu.roll_number || "",
                                   classLevel: String(stu.class_level || 9),
                                   section: stu.section || "",
@@ -2553,6 +2583,7 @@ export default function SchoolDashboard() {
                                   id: stu.id,
                                   fullName: stu.full_name,
                                   email: stu.email || "",
+                                  contactNo: stu.contact_no || "",
                                   rollNumber: stu.roll_number || "",
                                   classLevel: Number(stu.class_level) || 9,
                                   section: stu.section || "",
@@ -2653,6 +2684,8 @@ export default function SchoolDashboard() {
                   <div className="space-y-1.5">
                     <Label className="text-xs font-bold">Phone</Label>
                     <Input
+                      type="tel"
+                      pattern="[+()0-9 -]{7,20}"
                       value={profileForm.phone}
                       onChange={(e) =>
                         setProfileForm({
@@ -2761,6 +2794,13 @@ export default function SchoolDashboard() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                if (!editingTeacher.fullName.trim()) {
+                  toast({
+                    variant: "destructive",
+                    title: "Teacher name is required",
+                  });
+                  return;
+                }
                 updateTeacherMutation.mutate(editingTeacher);
               }}
               className="space-y-3 pt-2"
@@ -2774,21 +2814,6 @@ export default function SchoolDashboard() {
                     setEditingTeacher({
                       ...editingTeacher,
                       fullName: e.target.value,
-                    })
-                  }
-                  className="rounded-xl"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-xs font-bold">Email *</Label>
-                <Input
-                  required
-                  type="email"
-                  value={editingTeacher.email}
-                  onChange={(e) =>
-                    setEditingTeacher({
-                      ...editingTeacher,
-                      email: e.target.value,
                     })
                   }
                   className="rounded-xl"
@@ -2808,24 +2833,13 @@ export default function SchoolDashboard() {
                     className="rounded-xl"
                   />
                 </div>
-                <div className="space-y-1">
-                  <Label className="text-xs font-bold">Classes</Label>
-                  <Input
-                    value={editingTeacher.classRange}
-                    onChange={(e) =>
-                      setEditingTeacher({
-                        ...editingTeacher,
-                        classRange: e.target.value,
-                      })
-                    }
-                    className="rounded-xl"
-                  />
-                </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <Label className="text-xs font-bold">Phone</Label>
                   <Input
+                    type="tel"
+                    pattern="[+()0-9 -]{7,20}"
                     value={editingTeacher.phone}
                     onChange={(e) =>
                       setEditingTeacher({
@@ -2899,9 +2913,28 @@ export default function SchoolDashboard() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                if (
+                  !editingStudent.fullName.trim() ||
+                  !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+                    editingStudent.email.trim(),
+                  ) ||
+                  !editingStudent.rollNumber.trim() ||
+                  !editingStudent.section.trim() ||
+                  ![6, 7, 8, 9, 10].includes(
+                    Number(editingStudent.classLevel),
+                  ) ||
+                  !["english", "hindi"].includes(editingStudent.medium)
+                ) {
+                  toast({
+                    variant: "destructive",
+                    title:
+                      "Please complete all required student fields with valid values.",
+                  });
+                  return;
+                }
                 updateStudentMutation.mutate({
                   ...editingStudent,
-                  classLevel: Number(editingStudent.classLevel) || 9,
+                  classLevel: Number(editingStudent.classLevel),
                 });
               }}
               className="space-y-3 pt-2"
@@ -2922,8 +2955,9 @@ export default function SchoolDashboard() {
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <Label className="text-xs font-bold">Roll Number</Label>
+                  <Label className="text-xs font-bold">Roll Number *</Label>
                   <Input
+                    required
                     value={editingStudent.rollNumber}
                     onChange={(e) =>
                       setEditingStudent({
@@ -2935,8 +2969,9 @@ export default function SchoolDashboard() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs font-bold">Class</Label>
+                  <Label className="text-xs font-bold">Class *</Label>
                   <Select
+                    required
                     value={String(editingStudent.classLevel)}
                     onValueChange={(v) =>
                       setEditingStudent({ ...editingStudent, classLevel: v })
@@ -2957,8 +2992,9 @@ export default function SchoolDashboard() {
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <Label className="text-xs font-bold">Section</Label>
+                  <Label className="text-xs font-bold">Section *</Label>
                   <Input
+                    required
                     value={editingStudent.section}
                     onChange={(e) =>
                       setEditingStudent({
@@ -2970,8 +3006,9 @@ export default function SchoolDashboard() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs font-bold">Medium</Label>
+                  <Label className="text-xs font-bold">Medium *</Label>
                   <Select
+                    required
                     value={editingStudent.medium}
                     onValueChange={(v) =>
                       setEditingStudent({ ...editingStudent, medium: v })
@@ -2989,8 +3026,9 @@ export default function SchoolDashboard() {
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
-                  <Label className="text-xs font-bold">Email</Label>
+                  <Label className="text-xs font-bold">Email *</Label>
                   <Input
+                    required
                     type="email"
                     value={editingStudent.email}
                     onChange={(e) =>
@@ -2999,6 +3037,23 @@ export default function SchoolDashboard() {
                         email: e.target.value,
                       })
                     }
+                    className="rounded-xl"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs font-bold">
+                    Contact No. (Optional)
+                  </Label>
+                  <Input
+                    type="tel"
+                    value={editingStudent.contactNo || ""}
+                    onChange={(e) =>
+                      setEditingStudent({
+                        ...editingStudent,
+                        contactNo: e.target.value,
+                      })
+                    }
+                    pattern="[+()0-9 -]{7,20}"
                     className="rounded-xl"
                   />
                 </div>

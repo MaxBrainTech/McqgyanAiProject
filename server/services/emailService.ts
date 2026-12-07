@@ -524,3 +524,20 @@ ${message}
     `,
   });
 }
+
+export async function sendSchoolStudentInvitationEmail(
+  email: string,
+  fullName: string,
+  schoolName: string,
+  invitationUrl: string,
+) {
+  await transporter.sendMail({
+    from: getSenderAddress(),
+    to: email,
+    replyTo: getReplyToAddress(),
+    headers: getStandardHeaders(),
+    subject: `Complete your student registration - ${schoolName}`,
+    text: `Hello ${fullName},\n\n${schoolName} has added you to MCQGyaan. Complete your student registration using this secure invitation link:\n\n${invitationUrl}\n\nThis link expires in 48 hours and can only be used once.\n\nIf you were not expecting this invitation, you can ignore this email.`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:28px;border:1px solid #e5e7eb;border-radius:12px"><h2>Student invitation</h2><p>Hello <strong>${fullName}</strong>,</p><p><strong>${schoolName}</strong> has added you to MCQGyaan. Complete your student registration using the secure link below.</p><p style="margin:24px 0"><a href="${invitationUrl}" style="background:#2563eb;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Complete Registration</a></p><p style="font-size:13px;color:#64748b">This link expires in 48 hours and can only be used once.</p></div>`,
+  });
+}

@@ -157,7 +157,7 @@ export function StudentRouteGuard({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      await ensureStudentToken(user.uid, user.email);
+      await ensureStudentToken(user.uid, user.email, await user.getIdToken());
       if (!cancelled) {
         setStatus("allowed");
       }

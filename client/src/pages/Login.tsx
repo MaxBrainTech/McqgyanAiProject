@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import AuthBackground from "@/components/auth/AuthBackground";
 import {
@@ -16,13 +16,25 @@ import { useTranslation } from "react-i18next";
 
 import { auth } from "@/pages/firebase";
 import SignInWithGoogle from "@/pages/signInWithGoogle";
-import { setStudentSession, ensureStudentToken } from "@/lib/authSession";
+import {
+  setStudentSession,
+  ensureStudentToken,
+  claimSchoolStudentByEmail,
+} from "@/lib/authSession";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const invitationToken = searchParams.get("schoolInvite") || "";
   const { t, i18n } = useTranslation();
 
   const [email, setEmail] = useState("");
@@ -40,8 +52,48 @@ export default function LoginPage() {
 
     try {
       const userCred = await signInWithEmailAndPassword(auth, email, password);
+      await userCred.user.reload();
+      if (invitationToken) {
+        if (!userCred.user.emailVerified) {
+          throw new Error(
+            "Please verify your email before accepting the school invitation.",
+          );
+        }
+        const idToken = await userCred.user.getIdToken(true);
+        const claimResponse = await fetch(
+          "/api/school/students/claim-invitation",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${idToken}`,
+            },
+            body: JSON.stringify({ invitationToken }),
+          },
+        );
+        const claimData = await claimResponse.json();
+        if (!claimResponse.ok)
+          throw new Error(
+            claimData.error || "Could not claim school invitation.",
+          );
+      } else if (userCred.user.emailVerified) {
+        // Existing school students may have created their account through normal signup.
+        try {
+          await claimSchoolStudentByEmail(await userCred.user.getIdToken(true));
+        } catch (linkError) {
+          // Do not block normal student login if no school link can be made.
+          console.warn(
+            "School student auto-link was not completed:",
+            linkError,
+          );
+        }
+      }
       setStudentSession(userCred.user.uid);
-      await ensureStudentToken(userCred.user.uid, userCred.user.email);
+      await ensureStudentToken(
+        userCred.user.uid,
+        userCred.user.email,
+        await userCred.user.getIdToken(),
+      );
       const redirectTo = sessionStorage.getItem("postLoginRedirect");
       if (redirectTo) {
         sessionStorage.removeItem("postLoginRedirect");
@@ -51,30 +103,35 @@ export default function LoginPage() {
       }
     } catch (err: any) {
       console.error("Student login failed:", err);
-      setError(t("loginPage.invalidCredentials"));
+      setError(
+        err?.message && invitationToken
+          ? err.message
+          : t("loginPage.invalidCredentials"),
+      );
     } finally {
       setLoading(false);
     }
   };
 
   return (
-  <AuthBackground>
-    <div className="relative z-10 mx-auto w-full max-w-md">
-
-      <Card
-        className="relative overflow-hidden rounded-2xl
+    <AuthBackground>
+      <div className="relative z-10 mx-auto w-full max-w-md">
+        <Card
+          className="relative overflow-hidden rounded-2xl
         border border-blue-200/70
         bg-white/90
         backdrop-blur-xl
         shadow-[0_20px_60px_rgba(59,130,246,0.18)]
         dark:border-blue-900/30
         dark:bg-slate-950/80"
-      >
+        >
           <CardHeader className="pt-4 pb-2 text-center">
             <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 shadow-md shadow-blue-500/25">
               <GraduationCap className="h-5 w-5 text-white" />
             </div>
-            <CardTitle className={`font-semibold text-slate-900 dark:text-slate-50 ${isHindi ? "text-xl" : "text-xl sm:text-2xl"}`}>
+            <CardTitle
+              className={`font-semibold text-slate-900 dark:text-slate-50 ${isHindi ? "text-xl" : "text-xl sm:text-2xl"}`}
+            >
               {t("loginPage.title")}
             </CardTitle>
             <CardDescription className="mt-0.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300">
@@ -116,7 +173,11 @@ export default function LoginPage() {
                     onClick={() => setShowPassword((value) => !value)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
                   </button>
                 </div>
               </div>
@@ -161,6 +222,6 @@ export default function LoginPage() {
           </CardContent>
         </Card>
       </div>
-  </AuthBackground>
+    </AuthBackground>
   );
 }
