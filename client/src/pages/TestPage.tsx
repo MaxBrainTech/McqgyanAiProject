@@ -71,40 +71,47 @@ export default function TestPage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const routeConfig = location.state?.config;
+  const TEST_RELOAD_KEY_STORAGE = "mcqgyaan_reloaded_test_nav_key";
 
-  const [isReload] = useState(() => {
-    if (typeof performance === "undefined") return false;
-    const navEntry = performance.getEntriesByType("navigation")[0] as
-      | PerformanceNavigationTiming
-      | undefined;
-    return navEntry?.type === "reload";
+  const [isBlockedReload] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const reloadedKey = sessionStorage.getItem(TEST_RELOAD_KEY_STORAGE);
+    if (reloadedKey && reloadedKey === location.key) {
+      sessionStorage.removeItem(TEST_RELOAD_KEY_STORAGE);
+      return true;
+    }
+    return false;
   });
 
-  const [initialRouteConfig] = useState(() => (isReload ? null : routeConfig));
   const [hydrating, setHydrating] = useState(true);
 
   useEffect(() => {
     clearStoredTestPageSession();
 
-    if (isReload || !initialRouteConfig) {
+    if (isBlockedReload || !routeConfig) {
       navigate("/", { replace: true });
       return;
     }
 
-    // Clear history state so refreshing /test never re-triggers test generation
-    try {
-      const currentState = window.history.state;
-      if (currentState && typeof currentState === "object") {
-        window.history.replaceState({ ...currentState, usr: null }, "");
-      }
-    } catch {
-      // Ignore history replace errors
-    }
-
     setHydrating(false);
-  }, [isReload, initialRouteConfig, navigate]);
 
-  if (hydrating || isReload || !initialRouteConfig) {
+    const markReloaded = () => {
+      try {
+        sessionStorage.setItem(TEST_RELOAD_KEY_STORAGE, location.key);
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    window.addEventListener("beforeunload", markReloaded);
+    window.addEventListener("pagehide", markReloaded);
+    return () => {
+      window.removeEventListener("beforeunload", markReloaded);
+      window.removeEventListener("pagehide", markReloaded);
+    };
+  }, [isBlockedReload, routeConfig, location.key, navigate]);
+
+  if (hydrating || isBlockedReload || !routeConfig) {
     return (
       <div className="min-h-[calc(100vh-72px)] bg-background flex items-center justify-center px-4 py-8">
         <div className="text-center space-y-4">
@@ -119,7 +126,7 @@ export default function TestPage() {
 
   return (
     <TestPageInner
-      routeConfig={initialRouteConfig}
+      routeConfig={routeConfig}
       restoredSession={null}
     />
   );

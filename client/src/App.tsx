@@ -208,7 +208,7 @@ export default function App() {
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      const key = event.key.toUpperCase();
+      const key = (event.key || "").toUpperCase();
       const isInspectShortcut =
         event.key === "F12" ||
         ((event.ctrlKey || event.metaKey) &&

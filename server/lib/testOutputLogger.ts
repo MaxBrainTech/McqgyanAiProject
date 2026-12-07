@@ -27,6 +27,11 @@ const LOG_DIR = path.resolve(process.cwd(), "generated-test-logs");
 
 export function saveGeneratedTestOutput(payload: GeneratedTestLogPayload): string | null {
   try {
+    // File logging to generated-test-logs/ is disabled by default
+    if (String(process.env.ENABLE_TEST_OUTPUT_FILE_LOGS || "").toLowerCase() !== "true") {
+      return null;
+    }
+
     if (!fs.existsSync(LOG_DIR)) {
       fs.mkdirSync(LOG_DIR, { recursive: true });
     }
