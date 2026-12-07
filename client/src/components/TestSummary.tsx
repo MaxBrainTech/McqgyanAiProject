@@ -351,6 +351,14 @@ export default function TestSummary({
     ? t("good_progress")
     : t("keep_practicing");
 
+  const sortedQuestionReview = useMemo(
+    () =>
+      [...questionReview].sort(
+        (a, b) => Number(a.questionNumber || 0) - Number(b.questionNumber || 0),
+      ),
+    [questionReview],
+  );
+
   useEffect(() => {
     if (didSaveResult.current) return;
     didSaveResult.current = true;
@@ -361,7 +369,7 @@ export default function TestSummary({
       classLevel: classLevel || null,
       difficulty,
       language: language || i18n.language || "en",
-      questions: questionReview.map((item, index) => {
+      questions: sortedQuestionReview.map((item, index) => {
         let optionsList: string[] = [];
         if (Array.isArray(item.options)) {
           optionsList = item.options;
@@ -562,16 +570,11 @@ export default function TestSummary({
               </div>
             </div>
 
-            {/* Right Side: Subject, Date & Time, Language */}
+            {/* Right Side: Subject, Language, Date & Time */}
             <div className="flex flex-wrap items-center gap-4 sm:gap-6 rounded-2xl border bg-background/85 backdrop-blur px-4 py-3 shrink-0">
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{t("result_subject")}</p>
                 <p className="text-sm font-semibold text-foreground">{subjectLabel}</p>
-              </div>
-              <div className="h-7 w-px bg-border hidden sm:block" />
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{t("result_date_time")}</p>
-                <p className="text-sm font-semibold text-foreground whitespace-nowrap">{formattedDate}</p>
               </div>
               <div className="h-7 w-px bg-border hidden sm:block" />
               <div>
@@ -581,6 +584,11 @@ export default function TestSummary({
                     ? t("language_hindi")
                     : t("language_english")}
                 </p>
+              </div>
+              <div className="h-7 w-px bg-border hidden sm:block" />
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{t("result_date_time")}</p>
+                <p className="text-sm font-semibold text-foreground whitespace-nowrap">{formattedDate}</p>
               </div>
             </div>
           </div>
@@ -724,7 +732,7 @@ export default function TestSummary({
               </Card>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3">
               <Card className="rounded-xl border bg-card px-3.5 py-2.5 shadow-sm">
                 <div className="flex items-center gap-2.5">
                   <BookOpen className="h-5 w-5 text-primary" />
@@ -817,7 +825,7 @@ export default function TestSummary({
 
               {showQuestionReview && (
               <div className="space-y-3 pt-1">
-                {questionReview.map((item, index) => (
+                {sortedQuestionReview.map((item, index) => (
                   <div
                     key={index}
                     className={`rounded-xl border p-4 transition-colors ${

@@ -1198,6 +1198,8 @@
     "clickCircleJump": "Click any circle to jump directly",
     "done": "Done",
     "answered": "Answered",
+    "correctLabel": "Correct",
+    "incorrectLabel": "Incorrect",
     "marked": "Marked",
     "current": "Current",
     "pending": "Pending",

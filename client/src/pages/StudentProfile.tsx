@@ -585,24 +585,24 @@ export default function StudentProfile() {
           /* Main Logged-In Profile Dashboard */
           <div className="space-y-6">
             {/* Top Navigation */}
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => navigate("/", { replace: true })}
-                className="rounded-xl border-slate-200 bg-white text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+                className="rounded-xl border-slate-200 bg-white text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 shrink-0"
               >
-                <ArrowLeft className="mr-2 h-4 w-4" />
+                <ArrowLeft className="mr-1.5 h-4 w-4" />
                 {t("back_home")}
               </Button>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <ActivePlanBadge />
                 <Badge
                   className={
                     profileComplete
-                      ? "bg-emerald-50 text-emerald-700 border-emerald-200 font-semibold text-xs"
-                      : "bg-amber-50 text-amber-700 border-amber-200 font-semibold text-xs"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200 font-semibold text-xs whitespace-nowrap"
+                      : "bg-amber-50 text-amber-700 border-amber-200 font-semibold text-xs whitespace-nowrap"
                   }
                 >
                   <Sparkles className="mr-1.5 h-3.5 w-3.5" />
@@ -784,7 +784,30 @@ export default function StudentProfile() {
                       {t("academic_description")}
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="p-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                  <CardContent className="p-5 grid grid-cols-2 gap-3">
+                    {/* Row 1: School */}
+                    <div className="col-span-2 rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <Building2 className="h-3.5 w-3.5 text-blue-500" />
+                        {t("school")}
+                      </p>
+                      <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white truncate">
+                        {formatValue(profile.school)}
+                      </p>
+                    </div>
+
+                    {/* Row 2: Education Board */}
+                    <div className="col-span-2 rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <BookOpen className="h-3.5 w-3.5 text-indigo-500" />
+                        {t("education_board")}
+                      </p>
+                      <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white">
+                        {getBoardLabel(profile.board, t)}
+                      </p>
+                    </div>
+
+                    {/* Row 3 (2 boxes): Class & Medium */}
                     <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
                       <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
                         <GraduationCap className="h-3.5 w-3.5 text-cyan-500" />
@@ -792,16 +815,6 @@ export default function StudentProfile() {
                       </p>
                       <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white">
                         {getClassLabel(profile.classLevel, t)}
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                        <Building2 className="h-3.5 w-3.5 text-blue-500" />
-                        {t("school")}
-                      </p>
-                      <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white truncate">
-                        {formatValue(profile.school)}
                       </p>
                     </div>
 
@@ -815,13 +828,16 @@ export default function StudentProfile() {
                       </p>
                     </div>
 
+                    {/* Row 4 (2 boxes): State & City + Country */}
                     <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
                       <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                        <BookOpen className="h-3.5 w-3.5 text-indigo-500" />
-                        {t("education_board")}
+                        <MapPin className="h-3.5 w-3.5 text-rose-500" />
+                        State & City
                       </p>
-                      <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white">
-                        {getBoardLabel(profile.board, t)}
+                      <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white truncate">
+                        {[profile.city, profile.state]
+                          .filter(Boolean)
+                          .join(", ") || "Not set"}
                       </p>
                     </div>
 
@@ -832,18 +848,6 @@ export default function StudentProfile() {
                       </p>
                       <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white truncate">
                         {formatValue(profile.country)}
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 text-rose-500" />
-                        State & City
-                      </p>
-                      <p className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-white truncate">
-                        {[profile.city, profile.state]
-                          .filter(Boolean)
-                          .join(", ") || "Not set"}
                       </p>
                     </div>
                   </CardContent>
@@ -1016,113 +1020,8 @@ export default function StudentProfile() {
                       </Select>
                     </div>
 
-                    {/* Country Selector */}
-                    <div className="space-y-1.5">
-                      <Label
-                        htmlFor="country"
-                        className="text-xs font-semibold text-slate-700 dark:text-slate-300"
-                      >
-                        {t("country")} <span className="text-rose-500">*</span>
-                      </Label>
-                      <Popover open={countryOpen} onOpenChange={setCountryOpen}>
-                        <PopoverTrigger asChild>
-                          <Button
-                            variant="outline"
-                            className="h-10 w-full justify-start rounded-xl border-slate-200 bg-slate-50/50 text-sm font-normal dark:border-slate-700 dark:bg-slate-800"
-                          >
-                            <MapPin className="mr-2 h-3.5 w-3.5 text-slate-400" />
-                            {profile.country || "Select Country"}
-                          </Button>
-                        </PopoverTrigger>
-
-                        <PopoverContent className="w-full p-0">
-                          <Command shouldFilter={false}>
-                            <CommandInput
-                              placeholder="Search Country..."
-                              value={countrySearch}
-                              onValueChange={setCountrySearch}
-                              autoComplete="off"
-                            />
-                            <CommandList
-                              ref={countryListRef}
-                              className="max-h-56 overflow-auto"
-                            >
-                              <CommandEmpty>No Country Found.</CommandEmpty>
-                              <CommandGroup>
-                                {filteredCountries.map((country) => (
-                                  <CommandItem
-                                    key={country}
-                                    onSelect={() => {
-                                      handleChange("country", country);
-                                      setCountryOpen(false);
-                                      setCountrySearch("");
-                                    }}
-                                  >
-                                    {country}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
-                    </div>
-
-                    {/* State & City Grid */}
+                    {/* City & State Grid */}
                     <div className="grid grid-cols-2 gap-3">
-                      {/* State Selector */}
-                      <div className="space-y-1.5">
-                        <Label
-                          htmlFor="state"
-                          className="text-xs font-semibold text-slate-700 dark:text-slate-300"
-                        >
-                          {t("state")} <span className="text-rose-500">*</span>
-                        </Label>
-                        <Popover open={stateOpen} onOpenChange={setStateOpen}>
-                          <PopoverTrigger asChild>
-                            <Button
-                              variant="outline"
-                              className="h-10 w-full justify-start rounded-xl border-slate-200 bg-slate-50/50 text-sm font-normal dark:border-slate-700 dark:bg-slate-800"
-                            >
-                              <span className="truncate">
-                                {profile.state || "Select State"}
-                              </span>
-                            </Button>
-                          </PopoverTrigger>
-
-                          <PopoverContent className="w-full p-0">
-                            <Command shouldFilter={false}>
-                              <CommandInput
-                                placeholder="Search State..."
-                                value={stateSearch}
-                                onValueChange={setStateSearch}
-                                autoComplete="off"
-                              />
-                              <CommandList
-                                ref={stateListRef}
-                                className="max-h-56 overflow-auto"
-                              >
-                                <CommandEmpty>No State Found.</CommandEmpty>
-                                <CommandGroup>
-                                  {filteredStates.map((state) => (
-                                    <CommandItem
-                                      key={state}
-                                      onSelect={() => {
-                                        handleChange("state", state);
-                                        setStateOpen(false);
-                                        setStateSearch("");
-                                      }}
-                                    >
-                                      {state}
-                                    </CommandItem>
-                                  ))}
-                                </CommandGroup>
-                              </CommandList>
-                            </Command>
-                          </PopoverContent>
-                        </Popover>
-                      </div>
-
                       {/* City Selector */}
                       <div className="space-y-1.5">
                         <Label
@@ -1175,6 +1074,111 @@ export default function StudentProfile() {
                           </PopoverContent>
                         </Popover>
                       </div>
+
+                      {/* State Selector */}
+                      <div className="space-y-1.5">
+                        <Label
+                          htmlFor="state"
+                          className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                        >
+                          {t("state")} <span className="text-rose-500">*</span>
+                        </Label>
+                        <Popover open={stateOpen} onOpenChange={setStateOpen}>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              className="h-10 w-full justify-start rounded-xl border-slate-200 bg-slate-50/50 text-sm font-normal dark:border-slate-700 dark:bg-slate-800"
+                            >
+                              <span className="truncate">
+                                {profile.state || "Select State"}
+                              </span>
+                            </Button>
+                          </PopoverTrigger>
+
+                          <PopoverContent className="w-full p-0">
+                            <Command shouldFilter={false}>
+                              <CommandInput
+                                placeholder="Search State..."
+                                value={stateSearch}
+                                onValueChange={setStateSearch}
+                                autoComplete="off"
+                              />
+                              <CommandList
+                                ref={stateListRef}
+                                className="max-h-56 overflow-auto"
+                              >
+                                <CommandEmpty>No State Found.</CommandEmpty>
+                                <CommandGroup>
+                                  {filteredStates.map((state) => (
+                                    <CommandItem
+                                      key={state}
+                                      onSelect={() => {
+                                        handleChange("state", state);
+                                        setStateOpen(false);
+                                        setStateSearch("");
+                                      }}
+                                    >
+                                      {state}
+                                    </CommandItem>
+                                  ))}
+                                </CommandGroup>
+                              </CommandList>
+                            </Command>
+                          </PopoverContent>
+                        </Popover>
+                      </div>
+                    </div>
+
+                    {/* Country Selector */}
+                    <div className="space-y-1.5">
+                      <Label
+                        htmlFor="country"
+                        className="text-xs font-semibold text-slate-700 dark:text-slate-300"
+                      >
+                        {t("country")} <span className="text-rose-500">*</span>
+                      </Label>
+                      <Popover open={countryOpen} onOpenChange={setCountryOpen}>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            className="h-10 w-full justify-start rounded-xl border-slate-200 bg-slate-50/50 text-sm font-normal dark:border-slate-700 dark:bg-slate-800"
+                          >
+                            <MapPin className="mr-2 h-3.5 w-3.5 text-slate-400" />
+                            {profile.country || "Select Country"}
+                          </Button>
+                        </PopoverTrigger>
+
+                        <PopoverContent className="w-full p-0">
+                          <Command shouldFilter={false}>
+                            <CommandInput
+                              placeholder="Search Country..."
+                              value={countrySearch}
+                              onValueChange={setCountrySearch}
+                              autoComplete="off"
+                            />
+                            <CommandList
+                              ref={countryListRef}
+                              className="max-h-56 overflow-auto"
+                            >
+                              <CommandEmpty>No Country Found.</CommandEmpty>
+                              <CommandGroup>
+                                {filteredCountries.map((country) => (
+                                  <CommandItem
+                                    key={country}
+                                    onSelect={() => {
+                                      handleChange("country", country);
+                                      setCountryOpen(false);
+                                      setCountrySearch("");
+                                    }}
+                                  >
+                                    {country}
+                                  </CommandItem>
+                                ))}
+                              </CommandGroup>
+                            </CommandList>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
                     </div>
                   </div>
 

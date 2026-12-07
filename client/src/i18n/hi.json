@@ -1196,6 +1196,8 @@
     "clickCircleJump": "सीधे जाने के लिए किसी भी नंबर पर क्लिक करें",
     "done": "पूर्ण",
     "answered": "उत्तर दिए",
+    "correctLabel": "सही",
+    "incorrectLabel": "गलत",
     "marked": "चिह्नित",
     "current": "वर्तमान",
     "pending": "बाकी",
