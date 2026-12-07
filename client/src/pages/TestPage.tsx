@@ -72,39 +72,39 @@ export default function TestPage() {
   const { t } = useTranslation();
   const routeConfig = location.state?.config;
 
-  const [hydrating, setHydrating] = useState(!routeConfig);
-  const [restoredSession, setRestoredSession] =
-    useState<StoredTestPageSession | null>(null);
+  const [isReload] = useState(() => {
+    if (typeof performance === "undefined") return false;
+    const navEntry = performance.getEntriesByType("navigation")[0] as
+      | PerformanceNavigationTiming
+      | undefined;
+    return navEntry?.type === "reload";
+  });
+
+  const [initialRouteConfig] = useState(() => (isReload ? null : routeConfig));
+  const [hydrating, setHydrating] = useState(true);
 
   useEffect(() => {
-    if (routeConfig) {
-      clearStoredTestPageSession();
-      setRestoredSession(null);
-      setHydrating(false);
+    clearStoredTestPageSession();
+
+    if (isReload || !initialRouteConfig) {
+      navigate("/", { replace: true });
       return;
     }
 
-    let cancelled = false;
-    (async () => {
-      const parsed = await getEncryptedStorageItem<StoredTestPageSession>(
-        TEST_SESSION_STORAGE_KEY,
-      );
-      if (cancelled) return;
-      if (!parsed?.config || parsed.showSummary) {
-        clearStoredTestPageSession();
-        navigate("/", { replace: true });
-        return;
+    // Clear history state so refreshing /test never re-triggers test generation
+    try {
+      const currentState = window.history.state;
+      if (currentState && typeof currentState === "object") {
+        window.history.replaceState({ ...currentState, usr: null }, "");
       }
-      setRestoredSession(parsed);
-      setHydrating(false);
-    })();
+    } catch {
+      // Ignore history replace errors
+    }
 
-    return () => {
-      cancelled = true;
-    };
-  }, [routeConfig, location.key, navigate]);
+    setHydrating(false);
+  }, [isReload, initialRouteConfig, navigate]);
 
-  if (hydrating || (!routeConfig && !restoredSession)) {
+  if (hydrating || isReload || !initialRouteConfig) {
     return (
       <div className="min-h-[calc(100vh-72px)] bg-background flex items-center justify-center px-4 py-8">
         <div className="text-center space-y-4">
@@ -119,8 +119,8 @@ export default function TestPage() {
 
   return (
     <TestPageInner
-      routeConfig={routeConfig}
-      restoredSession={restoredSession}
+      routeConfig={initialRouteConfig}
+      restoredSession={null}
     />
   );
 }
@@ -544,21 +544,23 @@ function TestPageInner({
 
       setTotalScore(newScore);
       setCorrectAnswers(newCorrect);
-      setQuestionReview((prev) => [
-        ...prev.filter((item) => item.questionNumber !== targetQuestionNumber),
-        {
-          questionNumber: targetQuestionNumber,
-          question: currentQ.question,
-          options: [...(currentQ.options || [])],
-          userAnswer: submittedAnswer,
-          correctAnswer,
-          isCorrect,
-          explanation:
-            getLocalizedText(currentQ.explanation, i18n.language) ||
-            (isCorrect ? t("answer_correct_explanation_fallback") : t("answer_wrong_explanation_fallback")),
-          questionType: currentQ.questionType || questionType,
-        },
-      ]);
+      setQuestionReview((prev) =>
+        [
+          ...prev.filter((item) => item.questionNumber !== targetQuestionNumber),
+          {
+            questionNumber: targetQuestionNumber,
+            question: currentQ.question,
+            options: [...(currentQ.options || [])],
+            userAnswer: submittedAnswer,
+            correctAnswer,
+            isCorrect,
+            explanation:
+              getLocalizedText(currentQ.explanation, i18n.language) ||
+              (isCorrect ? t("answer_correct_explanation_fallback") : t("answer_wrong_explanation_fallback")),
+            questionType: currentQ.questionType || questionType,
+          },
+        ].sort((a, b) => Number(a.questionNumber) - Number(b.questionNumber)),
+      );
 
       // Build feedback data matching the API response shape
       setFeedbackData({
@@ -826,6 +828,16 @@ function TestPageInner({
   const answeredQuestionNumbers = new Set(
     questionReview.map((item) => Number(item.questionNumber)),
   );
+  const correctQuestionNumbers = new Set(
+    questionReview
+      .filter((item) => Boolean(item.isCorrect))
+      .map((item) => Number(item.questionNumber)),
+  );
+  const incorrectQuestionNumbers = new Set(
+    questionReview
+      .filter((item) => !item.isCorrect)
+      .map((item) => Number(item.questionNumber)),
+  );
   const markedQuestionNumbers = new Set(markedQuestions);
   const canJumpQuestions = customQuestions.length > 0;
   const progressPercent = totalQuestions > 0
@@ -838,9 +850,32 @@ function TestPageInner({
   return (
     <div className="min-h-[calc(100vh-72px)] bg-background">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 lg:py-4">
-        <div className="flex flex-col lg:flex-row items-start gap-4 lg:gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px] items-start gap-3 lg:gap-x-5 lg:gap-y-3">
+          {/* TIMER: Top on Mobile (order-1), Top-Right on Desktop */}
+          {endTime && (
+            <div className="order-1 w-full lg:col-start-2 lg:row-start-1">
+              <TestTimerBar
+                variant="sidebar"
+                endTime={endTime}
+                shareCode={timerBadgeLabel}
+                studentName={timerStudentName}
+                classLabel={timerClassLabel}
+                durationMinutes={durationMinutes}
+                onExpire={() => {
+                  if (!showSummary) {
+                    toast({
+                      title: t("testUi.timesUpTitle"),
+                      description: t("testUi.timesUpDesc"),
+                    });
+                    setShowSummary(true);
+                  }
+                }}
+              />
+            </div>
+          )}
+
           {/* LEFT COLUMN: Header, Progress & Question Card */}
-          <div className="w-full lg:flex-1 min-w-0 space-y-3">
+          <div className="order-2 w-full min-w-0 space-y-3 lg:col-start-1 lg:row-start-1 lg:row-span-2">
             {/* Compact Header + Progress Bar */}
             <div className="rounded-2xl border bg-card px-4 py-3 shadow-sm space-y-2.5">
               <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -946,28 +981,8 @@ function TestPageInner({
             )}
           </div>
 
-          {/* RIGHT SIDEBAR: Timer on Top + Question Navigator Circles Below */}
-          <aside className="w-full lg:w-[340px] xl:w-[360px] shrink-0 space-y-3">
-            {endTime && (
-              <TestTimerBar
-                variant="sidebar"
-                endTime={endTime}
-                shareCode={timerBadgeLabel}
-                studentName={timerStudentName}
-                classLabel={timerClassLabel}
-                durationMinutes={durationMinutes}
-                onExpire={() => {
-                  if (!showSummary) {
-                    toast({
-                      title: t("testUi.timesUpTitle"),
-                      description: t("testUi.timesUpDesc"),
-                    });
-                    setShowSummary(true);
-                  }
-                }}
-              />
-            )}
-
+          {/* QUESTION NAVIGATOR: Below Question on Mobile (order-3), Bottom-Right on Desktop */}
+          <aside className={`order-3 w-full lg:col-start-2 ${endTime ? "lg:row-start-2" : "lg:row-start-1"}`}>
             {/* Question Navigator Box */}
             <div className="rounded-2xl border bg-card p-4 shadow-sm space-y-3">
               <div className="flex items-center justify-between gap-2">
@@ -991,7 +1006,9 @@ function TestPageInner({
               >
                 {Array.from({ length: totalQuestions }, (_, idx) => {
                   const num = idx + 1;
-                  const isAnswered = answeredQuestionNumbers.has(num);
+                  const isCorrect = correctQuestionNumbers.has(num);
+                  const isIncorrect = incorrectQuestionNumbers.has(num);
+                  const isAnswered = isCorrect || isIncorrect;
                   const isMarked = markedQuestionNumbers.has(num);
                   const isCurrent = questionNumber === num;
                   const isClickable = canJumpQuestions || isAnswered || isCurrent;
@@ -1007,21 +1024,25 @@ function TestPageInner({
                         }
                       }}
                       data-testid={`nav-question-${num}`}
-                      title={`Question ${num}${isAnswered ? " (Answered)" : ""}${isMarked ? " (Marked for Review)" : ""}`}
+                      title={`Question ${num}${isCorrect ? " (Correct)" : isIncorrect ? " (Incorrect)" : ""}${isMarked ? " (Marked for Review)" : ""}`}
                       className={`relative mx-auto flex h-10 w-10 items-center justify-center rounded-full border text-sm font-semibold transition-all ${
-                        isAnswered
+                        isCorrect
                           ? `bg-emerald-500 text-white border-emerald-600 shadow-sm hover:bg-emerald-600 ${
                               isCurrent ? "ring-2 ring-offset-2 ring-primary" : ""
                             }`
-                          : isMarked
-                            ? `bg-amber-500 text-white border-amber-600 shadow-sm hover:bg-amber-600 ${
+                          : isIncorrect
+                            ? `bg-rose-500 text-white border-rose-600 shadow-sm hover:bg-rose-600 ${
                                 isCurrent ? "ring-2 ring-offset-2 ring-primary" : ""
                               }`
-                            : isCurrent
-                              ? "bg-primary text-primary-foreground border-primary ring-2 ring-primary/30 shadow-sm"
-                              : isClickable
-                                ? "bg-muted/40 text-foreground border-border hover:border-primary/60 hover:bg-primary/5"
-                                : "bg-muted/20 text-muted-foreground/50 border-border/50 cursor-not-allowed"
+                            : isMarked
+                              ? `bg-amber-500 text-white border-amber-600 shadow-sm hover:bg-amber-600 ${
+                                  isCurrent ? "ring-2 ring-offset-2 ring-primary" : ""
+                                }`
+                              : isCurrent
+                                ? "bg-primary text-primary-foreground border-primary ring-2 ring-primary/30 shadow-sm"
+                                : isClickable
+                                  ? "bg-muted/40 text-foreground border-border hover:border-primary/60 hover:bg-primary/5"
+                                  : "bg-muted/20 text-muted-foreground/50 border-border/50 cursor-not-allowed"
                       }`}
                     >
                       {num}
@@ -1037,7 +1058,11 @@ function TestPageInner({
               <div className="grid grid-cols-2 gap-y-1.5 gap-x-2 border-t pt-2.5 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-                  {t("testUi.answered")} ({answeredQuestionNumbers.size})
+                  {t("testUi.correctLabel")} ({correctQuestionNumbers.size})
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
+                  {t("testUi.incorrectLabel")} ({incorrectQuestionNumbers.size})
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />

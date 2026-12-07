@@ -1,4 +1,4 @@
-export const PRODUCTION_APP_URL = "https://mocktest.maxbraintech.com";
+export const PRODUCTION_APP_URL = "https://mcqgyaanai.maxbraintech.com";
 
 export function normalizeAppUrl(value: string | null | undefined): string {
   const trimmed = String(value ?? "").trim();

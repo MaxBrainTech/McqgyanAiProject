@@ -246,7 +246,9 @@ export default function ScoreHistoryReportDialog({
           .filter(Boolean)
       : [];
 
-    const questions = normalizedQuestions.length > 0 ? normalizedQuestions : fallbackQuestions;
+    const questions = [
+      ...(normalizedQuestions.length > 0 ? normalizedQuestions : fallbackQuestions),
+    ].sort((a, b) => Number(a?.questionNumber || 0) - Number(b?.questionNumber || 0));
 
     if (!selectedQuestionPaper && questions.length === 0) {
       return null;
@@ -855,7 +857,7 @@ export default function ScoreHistoryReportDialog({
                         </div>
                       </div>
 
-                      <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 xl:mt-6 xl:grid-cols-4 xl:gap-4">
+                      <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4 xl:mt-6 xl:gap-4">
                         <Card className="flex min-h-[76px] flex-col justify-between rounded-3xl border border-slate-200/60 bg-white/90 p-2.5 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900/70 sm:min-h-[112px] sm:p-4">
                           <div className="flex items-start gap-2 sm:items-center">
                             <p className="text-xs leading-5 text-muted-foreground dark:text-slate-400 sm:text-sm">
@@ -960,13 +962,13 @@ export default function ScoreHistoryReportDialog({
                     </Card>
 
                     <div className="grid gap-4 lg:gap-6 xl:grid-cols-[1.12fr_0.88fr]">
-                      <Card className="rounded-[1.75rem] border border-slate-200/70 bg-white/95 p-5 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900/70 xl:p-6">
-                        <div className="flex items-center justify-between gap-2 sm:gap-4 flex-nowrap">
+                      <Card className="overflow-hidden rounded-[1.75rem] border border-slate-200/70 bg-white/95 p-4 sm:p-5 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900/70 xl:p-6">
+                        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
                           <div className="flex items-center gap-2 shrink-0">
                             <Brain className="h-5 w-5 text-primary shrink-0" />
                             <h4 className="text-base sm:text-lg font-bold text-slate-950 dark:text-slate-50 whitespace-nowrap">{t("ai_feedback")}</h4>
                           </div>
-                          <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap shrink-0">
+                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                             <Button
                               variant={speakingLang === "hi" ? "default" : "outline"}
                               size="sm"
@@ -1005,9 +1007,11 @@ export default function ScoreHistoryReportDialog({
                             </Button>
                           </div>
                         </div>
-                      <p className="mt-2 text-sm text-muted-foreground dark:text-slate-300">
-                        {translateInsightText(selectedInsights.recommendations[0] || t("analysis_hint_desc"))}
-                      </p>
+                      {selectedInsights.recommendations.length === 0 && (
+                        <p className="mt-2 text-sm text-muted-foreground dark:text-slate-300">
+                          {t("analysis_hint_desc")}
+                        </p>
+                      )}
                       <div className="mt-4 space-y-3">
                         {selectedInsights.recommendations.map((item) => (
                           <div

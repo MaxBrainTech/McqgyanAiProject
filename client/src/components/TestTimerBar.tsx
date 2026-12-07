@@ -87,7 +87,7 @@ export default function TestTimerBar({
             bg-white/90 dark:bg-zinc-900/90
             backdrop-blur-xl
             border border-white/30
-            ${isSidebar ? "px-4 py-3" : "px-5 py-4 transition-transform duration-300 hover:scale-[1.01]"}
+            ${isSidebar ? "px-4 py-3" : "px-3.5 py-2.5 sm:px-5 sm:py-4 transition-transform duration-300 hover:scale-[1.01]"}
           `}>
 
             {/* TOP ROW */}
@@ -144,7 +144,7 @@ export default function TestTimerBar({
 
                 <div
                   className={`relative rounded-xl font-mono tracking-widest transition-all duration-300
-                  ${isSidebar ? "px-3.5 py-1.5 text-lg" : "px-5 py-2 text-2xl"}
+                  ${isSidebar ? "px-3.5 py-1.5 text-lg" : "px-3.5 py-1.5 text-lg sm:px-5 sm:py-2 sm:text-2xl"}
                   ${
                     timeWarning
                       ? "bg-red-600 text-white shadow-[0_0_20px_rgba(255,0,0,0.5)]"
