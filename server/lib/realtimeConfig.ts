@@ -28,7 +28,10 @@ export interface RealtimeModelPricing {
  * Official OpenAI Realtime API pricing (USD per 1M tokens) + transcription rate.
  * Update PRICING_VERSION whenever rates change so historical sessions keep their audit trail.
  */
-export const REALTIME_MODEL_PRICING: Record<RealtimeModelId, RealtimeModelPricing> = {
+export const REALTIME_MODEL_PRICING: Record<
+  RealtimeModelId,
+  RealtimeModelPricing
+> = {
   "gpt-realtime-2.1-mini": {
     audioInputPer1MUsd: 10.0,
     cachedAudioInputPer1MUsd: 0.3,
@@ -55,30 +58,75 @@ export interface VoicePlanQuota {
   allowConcurrentSessions: boolean;
 }
 
-export const VOICE_PLAN_QUOTAS: Record<"free" | "pro" | "premium", VoicePlanQuota> = {
-  free: {
-    dailyMinutes: Number(process.env.VOICE_QUOTA_FREE_DAILY_MIN || 10),
-    monthlyMinutes: Number(process.env.VOICE_QUOTA_FREE_MONTHLY_MIN || 60),
-    allowConcurrentSessions: false,
-  },
-  pro: {
-    dailyMinutes: Number(process.env.VOICE_QUOTA_PRO_DAILY_MIN || 30),
-    monthlyMinutes: Number(process.env.VOICE_QUOTA_PRO_MONTHLY_MIN || 300),
-    allowConcurrentSessions: false,
-  },
-  premium: {
-    dailyMinutes: Number(process.env.VOICE_QUOTA_PREMIUM_DAILY_MIN || 60),
-    monthlyMinutes: Number(process.env.VOICE_QUOTA_PREMIUM_MONTHLY_MIN || 900),
-    allowConcurrentSessions: false,
-  },
-};
+function parseQuotaMinutesEnv(
+  raw: string | undefined,
+  fallback: number,
+): number {
+  if (raw === undefined || raw.trim() === "") return fallback;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
+export function getVoicePlanQuotas(): Record<
+  "free" | "pro" | "premium",
+  VoicePlanQuota
+> {
+  return {
+    free: {
+      dailyMinutes: parseQuotaMinutesEnv(
+        process.env.VOICE_QUOTA_FREE_DAILY_MIN,
+        10,
+      ),
+      monthlyMinutes: parseQuotaMinutesEnv(
+        process.env.VOICE_QUOTA_FREE_MONTHLY_MIN,
+        60,
+      ),
+      allowConcurrentSessions: false,
+    },
+    pro: {
+      dailyMinutes: parseQuotaMinutesEnv(
+        process.env.VOICE_QUOTA_PRO_DAILY_MIN,
+        30,
+      ),
+      monthlyMinutes: parseQuotaMinutesEnv(
+        process.env.VOICE_QUOTA_PRO_MONTHLY_MIN,
+        300,
+      ),
+      allowConcurrentSessions: false,
+    },
+    premium: {
+      dailyMinutes: parseQuotaMinutesEnv(
+        process.env.VOICE_QUOTA_PREMIUM_DAILY_MIN,
+        60,
+      ),
+      monthlyMinutes: parseQuotaMinutesEnv(
+        process.env.VOICE_QUOTA_PREMIUM_MONTHLY_MIN,
+        900,
+      ),
+      allowConcurrentSessions: false,
+    },
+  };
+}
+
+export function getVoicePlanQuota(
+  plan: "free" | "pro" | "premium",
+): VoicePlanQuota {
+  return getVoicePlanQuotas()[plan];
+}
+
+export const VOICE_PLAN_QUOTAS: Record<
+  "free" | "pro" | "premium",
+  VoicePlanQuota
+> = getVoicePlanQuotas();
 
 export function getUsdToInrRate(): number {
   const parsed = Number(process.env.USD_TO_INR_RATE);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 85.0;
 }
 
-export function isSupportedRealtimeModel(value: unknown): value is RealtimeModelId {
+export function isSupportedRealtimeModel(
+  value: unknown,
+): value is RealtimeModelId {
   return (
     typeof value === "string" &&
     (SUPPORTED_REALTIME_MODELS as readonly string[]).includes(value.trim())
@@ -113,16 +161,18 @@ export function resolveSessionRealtimeModel(options?: {
   modelId: RealtimeModelId;
   abTestGroup: "mini" | "full" | "default";
 } {
-  if (options?.requestedModel && isSupportedRealtimeModel(options.requestedModel)) {
+  const trimmedRequestedModel = options?.requestedModel?.trim();
+  if (trimmedRequestedModel && isSupportedRealtimeModel(trimmedRequestedModel)) {
     return {
-      modelId: options.requestedModel,
+      modelId: trimmedRequestedModel,
       abTestGroup:
-        options.requestedModel === ADVANCED_REALTIME_MODEL ? "full" : "mini",
+        trimmedRequestedModel === ADVANCED_REALTIME_MODEL ? "full" : "mini",
     };
   }
 
   const abEnabled =
-    String(process.env.OPENAI_REALTIME_AB_TEST_ENABLED || "").toLowerCase() === "true";
+    String(process.env.OPENAI_REALTIME_AB_TEST_ENABLED || "").toLowerCase() ===
+    "true";
 
   if (abEnabled && options?.userId) {
     // Deterministic 50/50 split by userId hash for controlled A/B comparison
@@ -196,6 +246,44 @@ export interface ComputedTurnUsage {
   hasMissingBreakdown: boolean;
 }
 
+function toNonNegativeInt(value: unknown): number {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+/**
+ * Computes transcription cost in USD and INR from session audio duration in seconds.
+ */
+export function calculateRealtimeTranscriptionCost(
+  modelId: RealtimeModelId,
+  durationSeconds: number,
+  usdToInrRate: number = getUsdToInrRate(),
+): {
+  estimatedCostUsd: number;
+  estimatedCostInr: number;
+} {
+  const resolvedModelId: RealtimeModelId = isSupportedRealtimeModel(modelId)
+    ? (modelId.trim() as RealtimeModelId)
+    : DEFAULT_REALTIME_MODEL;
+  const pricing = REALTIME_MODEL_PRICING[resolvedModelId];
+  const safeRate =
+    Number.isFinite(usdToInrRate) && usdToInrRate > 0
+      ? usdToInrRate
+      : getUsdToInrRate();
+  const safeSeconds =
+    Number.isFinite(durationSeconds) && durationSeconds > 0
+      ? durationSeconds
+      : 0;
+  const estimatedCostUsd =
+    (safeSeconds / 60) * pricing.transcriptionPerMinuteUsd;
+  const estimatedCostInr = estimatedCostUsd * safeRate;
+
+  return {
+    estimatedCostUsd: Number(estimatedCostUsd.toFixed(6)),
+    estimatedCostInr: Number(estimatedCostInr.toFixed(4)),
+  };
+}
+
 /**
  * Computes token breakdown, cache hit rate, and exact USD/INR cost from a Realtime `response.done` usage object.
  * Cached tokens are a subset of input_tokens and are never double-counted.
@@ -205,64 +293,170 @@ export function calculateRealtimeTurnCost(
   usage: RealtimeUsagePayload | undefined | null,
   usdToInrRate: number = getUsdToInrRate(),
 ): ComputedTurnUsage {
-  const pricing = REALTIME_MODEL_PRICING[modelId] ?? REALTIME_MODEL_PRICING[DEFAULT_REALTIME_MODEL];
+  const resolvedModelId: RealtimeModelId = isSupportedRealtimeModel(modelId)
+    ? (modelId.trim() as RealtimeModelId)
+    : DEFAULT_REALTIME_MODEL;
+  const pricing = REALTIME_MODEL_PRICING[resolvedModelId];
+  const safeUsdToInrRate =
+    Number.isFinite(usdToInrRate) && usdToInrRate > 0
+      ? usdToInrRate
+      : getUsdToInrRate();
 
-  const totalInputTokens = Math.max(0, Number(usage?.input_tokens ?? 0));
-  const outputTokens = Math.max(0, Number(usage?.output_tokens ?? 0));
+  const hasAudioInputDetail =
+    typeof usage?.input_token_details?.audio_tokens === "number";
+  const hasTextInputDetail =
+    typeof usage?.input_token_details?.text_tokens === "number";
+  const rawAudioIn = hasAudioInputDetail
+    ? toNonNegativeInt(usage?.input_token_details?.audio_tokens)
+    : 0;
+  const rawTextIn = hasTextInputDetail
+    ? toNonNegativeInt(usage?.input_token_details?.text_tokens)
+    : 0;
 
-  const rawCachedInput = Math.max(
-    0,
-    Number(usage?.input_token_details?.cached_tokens ?? 0),
-  );
+  const totalInputTokens =
+    typeof usage?.input_tokens === "number"
+      ? toNonNegativeInt(usage.input_tokens)
+      : rawAudioIn + rawTextIn;
+
+  const hasAudioOutDetail =
+    typeof usage?.output_token_details?.audio_tokens === "number";
+  const hasTextOutDetail =
+    typeof usage?.output_token_details?.text_tokens === "number";
+  const rawAudioOut = hasAudioOutDetail
+    ? toNonNegativeInt(usage?.output_token_details?.audio_tokens)
+    : 0;
+  const rawTextOut = hasTextOutDetail
+    ? toNonNegativeInt(usage?.output_token_details?.text_tokens)
+    : 0;
+  const reasoningOut =
+    typeof usage?.output_token_details?.reasoning_tokens === "number"
+      ? toNonNegativeInt(usage?.output_token_details?.reasoning_tokens)
+      : 0;
+
+  const outputTokens =
+    typeof usage?.output_tokens === "number"
+      ? toNonNegativeInt(usage.output_tokens)
+      : rawAudioOut + rawTextOut + reasoningOut;
+
+  const rawCachedAudio =
+    usage?.input_token_details?.cached_tokens_details?.audio_tokens;
+  const rawCachedText =
+    usage?.input_token_details?.cached_tokens_details?.text_tokens;
+  const hasCachedAudioDetail = typeof rawCachedAudio === "number";
+  const hasCachedTextDetail = typeof rawCachedText === "number";
+
+  const rawCachedInput =
+    typeof usage?.input_token_details?.cached_tokens === "number"
+      ? toNonNegativeInt(usage.input_token_details.cached_tokens)
+      : toNonNegativeInt(rawCachedAudio) + toNonNegativeInt(rawCachedText);
   const cachedInputTokens = Math.min(totalInputTokens, rawCachedInput);
   const uncachedInputTokens = Math.max(0, totalInputTokens - cachedInputTokens);
 
-  const hasAudioInputDetail = typeof usage?.input_token_details?.audio_tokens === "number";
-  const hasTextInputDetail = typeof usage?.input_token_details?.text_tokens === "number";
-  const audioInputTokens = hasAudioInputDetail
-    ? Math.max(0, Number(usage?.input_token_details?.audio_tokens ?? 0))
-    : 0;
-  const textInputTokens = hasTextInputDetail
-    ? Math.max(0, Number(usage?.input_token_details?.text_tokens ?? 0))
-    : totalInputTokens > 0 && !hasAudioInputDetail
-      ? totalInputTokens
-      : 0;
+  let audioInputTokens = 0;
+  let textInputTokens = 0;
 
-  const rawCachedAudio = usage?.input_token_details?.cached_tokens_details?.audio_tokens;
-  const rawCachedText = usage?.input_token_details?.cached_tokens_details?.text_tokens;
+  if (hasAudioInputDetail && hasTextInputDetail) {
+    audioInputTokens = Math.min(totalInputTokens, rawAudioIn);
+    textInputTokens = Math.min(
+      Math.max(0, totalInputTokens - audioInputTokens),
+      rawTextIn,
+    );
+    const leftoverInput = Math.max(
+      0,
+      totalInputTokens - (audioInputTokens + textInputTokens),
+    );
+    textInputTokens += leftoverInput;
+  } else if (hasAudioInputDetail) {
+    audioInputTokens = Math.min(totalInputTokens, rawAudioIn);
+    textInputTokens = Math.max(0, totalInputTokens - audioInputTokens);
+  } else if (hasTextInputDetail) {
+    textInputTokens = Math.min(totalInputTokens, rawTextIn);
+    audioInputTokens = Math.max(0, totalInputTokens - textInputTokens);
+  } else {
+    textInputTokens = totalInputTokens;
+  }
 
   let cachedAudioInputTokens = 0;
   let cachedTextInputTokens = 0;
 
-  if (typeof rawCachedAudio === "number" || typeof rawCachedText === "number") {
-    cachedAudioInputTokens = Math.min(audioInputTokens, Math.max(0, Number(rawCachedAudio ?? 0)));
-    cachedTextInputTokens = Math.min(textInputTokens, Math.max(0, Number(rawCachedText ?? 0)));
-  } else if (cachedInputTokens > 0 && totalInputTokens > 0) {
-    // Proportional allocation when cached_tokens_details is omitted by API
-    const audioRatio = audioInputTokens / Math.max(1, audioInputTokens + textInputTokens);
+  if (hasCachedAudioDetail && hasCachedTextDetail) {
     cachedAudioInputTokens = Math.min(
       audioInputTokens,
+      cachedInputTokens,
+      toNonNegativeInt(rawCachedAudio),
+    );
+    cachedTextInputTokens = Math.min(
+      textInputTokens,
+      Math.max(0, cachedInputTokens - cachedAudioInputTokens),
+      toNonNegativeInt(rawCachedText),
+    );
+  } else if (hasCachedAudioDetail) {
+    cachedAudioInputTokens = Math.min(
+      audioInputTokens,
+      cachedInputTokens,
+      toNonNegativeInt(rawCachedAudio),
+    );
+    cachedTextInputTokens = Math.min(
+      textInputTokens,
+      Math.max(0, cachedInputTokens - cachedAudioInputTokens),
+    );
+  } else if (hasCachedTextDetail) {
+    cachedTextInputTokens = Math.min(
+      textInputTokens,
+      cachedInputTokens,
+      toNonNegativeInt(rawCachedText),
+    );
+    cachedAudioInputTokens = Math.min(
+      audioInputTokens,
+      Math.max(0, cachedInputTokens - cachedTextInputTokens),
+    );
+  } else if (cachedInputTokens > 0 && totalInputTokens > 0) {
+    // Proportional allocation when cached_tokens_details is omitted by API
+    const audioRatio =
+      audioInputTokens / Math.max(1, audioInputTokens + textInputTokens);
+    cachedAudioInputTokens = Math.min(
+      audioInputTokens,
+      cachedInputTokens,
       Math.round(cachedInputTokens * audioRatio),
     );
     cachedTextInputTokens = Math.min(
       textInputTokens,
       Math.max(0, cachedInputTokens - cachedAudioInputTokens),
     );
+    const remainingCached = Math.max(
+      0,
+      cachedInputTokens - (cachedAudioInputTokens + cachedTextInputTokens),
+    );
+    if (remainingCached > 0 && audioInputTokens > cachedAudioInputTokens) {
+      cachedAudioInputTokens = Math.min(
+        audioInputTokens,
+        cachedAudioInputTokens + remainingCached,
+      );
+    }
   }
 
-  const uncachedAudioInputTokens = Math.max(0, audioInputTokens - cachedAudioInputTokens);
-  const uncachedTextInputTokens = Math.max(0, textInputTokens - cachedTextInputTokens);
+  const uncachedAudioInputTokens = Math.max(
+    0,
+    audioInputTokens - cachedAudioInputTokens,
+  );
+  const uncachedTextInputTokens = Math.max(
+    0,
+    textInputTokens - cachedTextInputTokens,
+  );
 
-  const hasAudioOutDetail = typeof usage?.output_token_details?.audio_tokens === "number";
-  const hasTextOutDetail = typeof usage?.output_token_details?.text_tokens === "number";
-  const audioOutputTokens = hasAudioOutDetail
-    ? Math.max(0, Number(usage?.output_token_details?.audio_tokens ?? 0))
-    : 0;
-  const textOutputTokens = hasTextOutDetail
-    ? Math.max(0, Number(usage?.output_token_details?.text_tokens ?? 0))
-    : outputTokens > 0 && !hasAudioOutDetail
-      ? outputTokens
-      : 0;
+  let audioOutputTokens = 0;
+  let textOutputTokens = 0;
+
+  if (hasAudioOutDetail) {
+    audioOutputTokens = Math.min(outputTokens, rawAudioOut);
+    // Remaining output tokens (including text_tokens and reasoning_tokens) bill at text output rate
+    textOutputTokens = Math.max(0, outputTokens - audioOutputTokens);
+  } else if (hasTextOutDetail) {
+    textOutputTokens = Math.min(outputTokens, rawTextOut + reasoningOut);
+    audioOutputTokens = Math.max(0, outputTokens - textOutputTokens);
+  } else {
+    textOutputTokens = outputTokens;
+  }
 
   const estimatedCostUsd =
     (uncachedAudioInputTokens / 1_000_000) * pricing.audioInputPer1MUsd +
@@ -272,13 +466,13 @@ export function calculateRealtimeTurnCost(
     (cachedTextInputTokens / 1_000_000) * pricing.cachedTextInputPer1MUsd +
     (textOutputTokens / 1_000_000) * pricing.textOutputPer1MUsd;
 
-  const estimatedCostInr = estimatedCostUsd * usdToInrRate;
+  const estimatedCostInr = estimatedCostUsd * safeUsdToInrRate;
   const cacheHitPct =
     totalInputTokens > 0 ? (cachedInputTokens / totalInputTokens) * 100 : 0;
 
   const hasMissingBreakdown =
-    (totalInputTokens > 0 && !hasAudioInputDetail && !hasTextInputDetail) ||
-    (outputTokens > 0 && !hasAudioOutDetail && !hasTextOutDetail);
+    (totalInputTokens > 0 && (!hasAudioInputDetail || !hasTextInputDetail)) ||
+    (outputTokens > 0 && (!hasAudioOutDetail || !hasTextOutDetail));
 
   return {
     totalInputTokens,

@@ -51,6 +51,7 @@ import { openai } from "./openai";
 import { registerAdminAuthRoutes } from "./adminAuth";
 import { registerAdminTeacherRoutes } from "./adminTeachers";
 import { registerAdminGeneratedTestRoutes } from "./adminGeneratedTests";
+import { registerAdminQuestionBankRoutes } from "./adminQuestionBank";
 import {
   initializePredefinedTopics,
   registerAdminTopicRoutes,
@@ -2824,6 +2825,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerAdminAuthRoutes(app);
   registerAdminTeacherRoutes(app);
   registerAdminGeneratedTestRoutes(app);
+  registerAdminQuestionBankRoutes(app);
   registerAdminTopicRoutes(app, CHAPTERS);
   registerRazorpayRoutes(app);
   registerLanguageTutorRoutes(app);
