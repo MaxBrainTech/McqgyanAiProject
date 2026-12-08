@@ -17,6 +17,7 @@ import MemoryStoreFactory from "memorystore";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 import { ensureBaseTables } from "./db";
+import { startStudentTrashCleanup } from "./studentTrashCleanup";
 
 console.log("DATABASE_URL:", process.env.DATABASE_URL);
 
@@ -69,6 +70,7 @@ app.use((req, res, next) => {
 
 (async () => {
   await ensureBaseTables();
+  startStudentTrashCleanup();
   const server = await registerRoutes(app);
   log(
     "✔ Registered admin email routes: POST /api/admin/send-email, GET /api/admin/email-health",
