@@ -312,13 +312,14 @@ export type AdminStudentsResponse = {
 
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const authHeaders = getAdminAuthHeaders();
+  const isFormData = typeof FormData !== "undefined" && init?.body instanceof FormData;
   const res = await fetch(url, {
     credentials: "include",
     ...init,
     headers: {
       ...authHeaders,
       ...(init?.headers || {}),
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...(init?.body && !isFormData ? { "Content-Type": "application/json" } : {}),
     },
   });
 
@@ -692,6 +693,234 @@ export const getAdminLanguageTutorAnalytics = (filters?: {
     `/api/admin/language-tutor/analytics${qs ? `?${qs}` : ""}`,
   );
 };
+
+// Question Bank API types and helpers
+export type QuestionBankDifficulty = "Easy" | "Medium" | "Hard";
+
+export type QuestionBankTreeResponse = {
+  classes: Array<{
+    id: string;
+    classLevel: number;
+    name: string;
+    subjectCount: number;
+    chapterCount: number;
+    topicCount: number;
+    questionCount: number;
+  }>;
+  selectedClassId: string | null;
+  subjects: Array<{
+    id: string;
+    classId: string;
+    name: string;
+    questionCount: number;
+  }>;
+  chapters: Array<{
+    id: string;
+    subjectId: string;
+    chapterNo: string;
+    chapterName: string;
+    questionCount: number;
+  }>;
+  topics: Array<{
+    id: string;
+    chapterId: string;
+    parentTopicId: string | null;
+    name: string;
+    questionCount: number;
+  }>;
+  difficulties: Array<{
+    id: string;
+    topicId: string;
+    level: QuestionBankDifficulty;
+    questionCount: number;
+  }>;
+};
+
+export type QuestionBankPreviewResponse = {
+  fileName: string;
+  classLevel: number;
+  sheetName: string;
+  totalRows: number;
+  validRowCount: number;
+  inFileDuplicateCount: number;
+  errorCount: number;
+  errors: Array<{ rowNumber: number; reason: string }>;
+  breakdown: {
+    subjects: string[];
+    chapterCount: number;
+    topicCount: number;
+    byDifficulty: Record<QuestionBankDifficulty, number>;
+  };
+  excludedColumns: string[];
+  sampleRows: Array<{
+    rowNumber: number;
+    subject: string;
+    chapterNo: string;
+    chapterName: string;
+    topicName: string;
+    difficulty: QuestionBankDifficulty;
+    questionText: string;
+    correctOption: string;
+  }>;
+};
+
+export type QuestionBankUploadResponse = {
+  batchId: string;
+  classId: string;
+  classLevel: number;
+  fileName: string;
+  sheetName: string;
+  totalRows: number;
+  validRowCount: number;
+  insertedCount: number;
+  skippedCount: number;
+  inFileDuplicateCount: number;
+  dbDuplicateCount: number;
+  errorCount: number;
+  errors: Array<{ rowNumber: number; reason: string }>;
+  folderSummary: {
+    subjectsTouched: number;
+    chaptersTouched: number;
+    topicsTouched: number;
+    difficultiesTouched: number;
+  };
+};
+
+export type QuestionBankQuestionItem = {
+  id: string;
+  classId: string;
+  classLevel: number;
+  className: string;
+  subjectId: string;
+  subjectName: string;
+  chapterId: string;
+  chapterNo: string;
+  chapterName: string;
+  topicId: string;
+  parentTopicId: string | null;
+  parentTopicName: string | null;
+  topicName: string;
+  difficultyId: string;
+  difficulty: QuestionBankDifficulty;
+  questionText: string;
+  optionA: string;
+  optionB: string;
+  optionC: string;
+  optionD: string;
+  correctOption: "A" | "B" | "C" | "D";
+  correctAnswer: string;
+  explanation: string | null;
+  uploadBatchId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type QuestionBankQuestionsResponse = {
+  questions: QuestionBankQuestionItem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+};
+
+export type QuestionBankBatchItem = {
+  id: string;
+  classId: string;
+  classLevel: number;
+  fileName: string;
+  uploadedBy: string | null;
+  totalRows: number;
+  insertedCount: number;
+  skippedCount: number;
+  errorCount: number;
+  activeQuestionsCount: number;
+  createdAt: string;
+};
+
+export const getAdminQuestionBankTree = (classId?: string | null) => {
+  const qs = classId && classId !== "all" ? `?classId=${encodeURIComponent(classId)}` : "";
+  return fetchJson<QuestionBankTreeResponse>(`/api/admin/question-bank/tree${qs}`);
+};
+
+export const previewQuestionBankExcel = (file: File, classLevel: number) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("classLevel", String(classLevel));
+  return fetchJson<QuestionBankPreviewResponse>("/api/admin/question-bank/preview", {
+    method: "POST",
+    body: formData,
+  });
+};
+
+export const uploadQuestionBankExcel = (file: File, classLevel: number) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("classLevel", String(classLevel));
+  return fetchJson<QuestionBankUploadResponse>("/api/admin/question-bank/upload", {
+    method: "POST",
+    body: formData,
+  });
+};
+
+export const getAdminQuestionBankQuestions = (filters: {
+  classId?: string;
+  subjectId?: string;
+  chapterId?: string;
+  topicId?: string;
+  difficultyId?: string;
+  difficulty?: string;
+  search?: string;
+  page?: number;
+  limit?: number;
+}) => {
+  const params = new URLSearchParams();
+  if (filters.classId && filters.classId !== "all") params.set("classId", filters.classId);
+  if (filters.subjectId && filters.subjectId !== "all") params.set("subjectId", filters.subjectId);
+  if (filters.chapterId && filters.chapterId !== "all") params.set("chapterId", filters.chapterId);
+  if (filters.topicId && filters.topicId !== "all") params.set("topicId", filters.topicId);
+  if (filters.difficultyId && filters.difficultyId !== "all") params.set("difficultyId", filters.difficultyId);
+  if (filters.difficulty && filters.difficulty !== "all") params.set("difficulty", filters.difficulty);
+  if (filters.search?.trim()) params.set("search", filters.search.trim());
+  if (filters.page) params.set("page", String(filters.page));
+  if (filters.limit) params.set("limit", String(filters.limit));
+  const qs = params.toString();
+  return fetchJson<QuestionBankQuestionsResponse>(
+    `/api/admin/question-bank/questions${qs ? `?${qs}` : ""}`,
+  );
+};
+
+export const updateAdminQuestionBankQuestion = (
+  id: string,
+  payload: Partial<{
+    difficulty: QuestionBankDifficulty;
+    questionText: string;
+    optionA: string;
+    optionB: string;
+    optionC: string;
+    optionD: string;
+    correctOption: "A" | "B" | "C" | "D";
+    correctAnswer: string;
+    explanation: string;
+  }>,
+) =>
+  fetchJson<{ message: string; id: string }>(`/api/admin/question-bank/questions/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+
+export const deleteAdminQuestionBankQuestion = (id: string) =>
+  fetchJson<{ message: string; id: string }>(`/api/admin/question-bank/questions/${id}`, {
+    method: "DELETE",
+  });
+
+export const getAdminQuestionBankBatches = () =>
+  fetchJson<{ batches: QuestionBankBatchItem[] }>("/api/admin/question-bank/batches");
+
+export const deleteAdminQuestionBankBatch = (batchId: string) =>
+  fetchJson<{ message: string; batchId: string; deletedQuestions: number }>(
+    `/api/admin/question-bank/batches/${batchId}`,
+    { method: "DELETE" },
+  );
 
 
 

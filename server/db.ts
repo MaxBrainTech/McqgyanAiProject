@@ -574,6 +574,121 @@ export async function ensureBaseTables() {
         `CREATE UNIQUE INDEX IF NOT EXISTS "uq_lt_usage_session_response" ON "language_tutor_usage_events" ("session_id", "response_id");`,
       )
       .catch(() => {});
+
+    // Question Bank normalized folder-ID hierarchy tables
+    await safeCreateTable(
+      "question_bank_classes",
+      `CREATE TABLE IF NOT EXISTS "question_bank_classes" (
+        "id" varchar(64) PRIMARY KEY DEFAULT gen_random_uuid()::text NOT NULL,
+        "class_level" integer NOT NULL,
+        "name" varchar(64) NOT NULL,
+        "created_at" timestamp DEFAULT now() NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS "uq_qb_classes_level" ON "question_bank_classes" ("class_level");`,
+    );
+
+    await safeCreateTable(
+      "question_bank_subjects",
+      `CREATE TABLE IF NOT EXISTS "question_bank_subjects" (
+        "id" varchar(64) PRIMARY KEY DEFAULT gen_random_uuid()::text NOT NULL,
+        "class_id" varchar(64) NOT NULL REFERENCES "question_bank_classes"("id") ON DELETE CASCADE,
+        "name" varchar(128) NOT NULL,
+        "subject_key" varchar(128) NOT NULL,
+        "created_at" timestamp DEFAULT now() NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS "uq_qb_subjects_class_key" ON "question_bank_subjects" ("class_id", "subject_key");
+      CREATE INDEX IF NOT EXISTS "idx_qb_subjects_class" ON "question_bank_subjects" ("class_id");`,
+    );
+
+    await safeCreateTable(
+      "question_bank_chapters",
+      `CREATE TABLE IF NOT EXISTS "question_bank_chapters" (
+        "id" varchar(64) PRIMARY KEY DEFAULT gen_random_uuid()::text NOT NULL,
+        "subject_id" varchar(64) NOT NULL REFERENCES "question_bank_subjects"("id") ON DELETE CASCADE,
+        "chapter_no" varchar(32) NOT NULL,
+        "chapter_no_key" varchar(32) NOT NULL,
+        "chapter_name" text NOT NULL,
+        "created_at" timestamp DEFAULT now() NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS "uq_qb_chapters_subject_no" ON "question_bank_chapters" ("subject_id", "chapter_no_key");
+      CREATE INDEX IF NOT EXISTS "idx_qb_chapters_subject" ON "question_bank_chapters" ("subject_id");`,
+    );
+
+    await safeCreateTable(
+      "question_bank_topics",
+      `CREATE TABLE IF NOT EXISTS "question_bank_topics" (
+        "id" varchar(64) PRIMARY KEY DEFAULT gen_random_uuid()::text NOT NULL,
+        "chapter_id" varchar(64) NOT NULL REFERENCES "question_bank_chapters"("id") ON DELETE CASCADE,
+        "parent_topic_id" varchar(64) REFERENCES "question_bank_topics"("id") ON DELETE CASCADE,
+        "parent_topic_key" text DEFAULT '' NOT NULL,
+        "name" text NOT NULL,
+        "topic_key" text NOT NULL,
+        "created_at" timestamp DEFAULT now() NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS "uq_qb_topics_chapter_parent_key" ON "question_bank_topics" ("chapter_id", "parent_topic_key", "topic_key");
+      CREATE INDEX IF NOT EXISTS "idx_qb_topics_chapter" ON "question_bank_topics" ("chapter_id");
+      CREATE INDEX IF NOT EXISTS "idx_qb_topics_parent" ON "question_bank_topics" ("parent_topic_id");`,
+    );
+
+    await safeCreateTable(
+      "question_bank_difficulties",
+      `CREATE TABLE IF NOT EXISTS "question_bank_difficulties" (
+        "id" varchar(64) PRIMARY KEY DEFAULT gen_random_uuid()::text NOT NULL,
+        "topic_id" varchar(64) NOT NULL REFERENCES "question_bank_topics"("id") ON DELETE CASCADE,
+        "level" varchar(16) NOT NULL CHECK ("level" IN ('Easy', 'Medium', 'Hard')),
+        "created_at" timestamp DEFAULT now() NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS "uq_qb_difficulties_topic_level" ON "question_bank_difficulties" ("topic_id", "level");
+      CREATE INDEX IF NOT EXISTS "idx_qb_difficulties_topic" ON "question_bank_difficulties" ("topic_id");`,
+    );
+
+    await safeCreateTable(
+      "question_bank_upload_batches",
+      `CREATE TABLE IF NOT EXISTS "question_bank_upload_batches" (
+        "id" varchar(64) PRIMARY KEY DEFAULT gen_random_uuid()::text NOT NULL,
+        "class_id" varchar(64) NOT NULL REFERENCES "question_bank_classes"("id") ON DELETE CASCADE,
+        "class_level" integer NOT NULL,
+        "file_name" text NOT NULL,
+        "uploaded_by" text,
+        "total_rows" integer DEFAULT 0 NOT NULL,
+        "inserted_count" integer DEFAULT 0 NOT NULL,
+        "skipped_count" integer DEFAULT 0 NOT NULL,
+        "error_count" integer DEFAULT 0 NOT NULL,
+        "errors_json" json,
+        "created_at" timestamp DEFAULT now() NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS "idx_qb_batches_class" ON "question_bank_upload_batches" ("class_id");
+      CREATE INDEX IF NOT EXISTS "idx_qb_batches_created" ON "question_bank_upload_batches" ("created_at");`,
+    );
+
+    await safeCreateTable(
+      "question_bank_questions",
+      `CREATE TABLE IF NOT EXISTS "question_bank_questions" (
+        "id" varchar(64) PRIMARY KEY DEFAULT gen_random_uuid()::text NOT NULL,
+        "class_id" varchar(64) NOT NULL REFERENCES "question_bank_classes"("id") ON DELETE CASCADE,
+        "subject_id" varchar(64) NOT NULL REFERENCES "question_bank_subjects"("id") ON DELETE CASCADE,
+        "chapter_id" varchar(64) NOT NULL REFERENCES "question_bank_chapters"("id") ON DELETE CASCADE,
+        "topic_id" varchar(64) NOT NULL REFERENCES "question_bank_topics"("id") ON DELETE CASCADE,
+        "difficulty_id" varchar(64) NOT NULL REFERENCES "question_bank_difficulties"("id") ON DELETE CASCADE,
+        "difficulty" varchar(16) NOT NULL CHECK ("difficulty" IN ('Easy', 'Medium', 'Hard')),
+        "question_text" text NOT NULL,
+        "option_a" text NOT NULL,
+        "option_b" text NOT NULL,
+        "option_c" text NOT NULL,
+        "option_d" text NOT NULL,
+        "correct_option" varchar(1) NOT NULL CHECK ("correct_option" IN ('A', 'B', 'C', 'D')),
+        "correct_answer" text NOT NULL,
+        "explanation" text,
+        "question_hash" varchar(64) NOT NULL,
+        "upload_batch_id" varchar(64) REFERENCES "question_bank_upload_batches"("id") ON DELETE SET NULL,
+        "is_active" boolean DEFAULT true NOT NULL,
+        "created_at" timestamp DEFAULT now() NOT NULL,
+        "updated_at" timestamp DEFAULT now() NOT NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS "uq_qb_questions_diff_hash" ON "question_bank_questions" ("difficulty_id", "question_hash");
+      CREATE INDEX IF NOT EXISTS "idx_qb_questions_hierarchy" ON "question_bank_questions" ("class_id", "subject_id", "chapter_id", "topic_id", "difficulty_id");
+      CREATE INDEX IF NOT EXISTS "idx_qb_questions_batch" ON "question_bank_questions" ("upload_batch_id");`,
+    );
   })();
 
   return baseTablesPromise;

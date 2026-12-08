@@ -426,4 +426,169 @@ export const languageTutorUsageEvents = pgTable(
 
 export type LanguageTutorUsageEvent = typeof languageTutorUsageEvents.$inferSelect;
 
+// Question Bank normalized folder-ID hierarchy (Class -> Subject -> Chapter -> Topic/Sub-topic -> Difficulty -> Questions)
+export const questionBankClasses = pgTable(
+  "question_bank_classes",
+  {
+    id: varchar("id", { length: 64 }).primaryKey().default(sql`gen_random_uuid()::text`),
+    classLevel: integer("class_level").notNull(),
+    name: varchar("name", { length: 64 }).notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    classLevelUq: uniqueIndex("uq_qb_classes_level").on(table.classLevel),
+  }),
+);
+
+export const questionBankSubjects = pgTable(
+  "question_bank_subjects",
+  {
+    id: varchar("id", { length: 64 }).primaryKey().default(sql`gen_random_uuid()::text`),
+    classId: varchar("class_id", { length: 64 })
+      .notNull()
+      .references(() => questionBankClasses.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 128 }).notNull(),
+    subjectKey: varchar("subject_key", { length: 128 }).notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    classSubjectUq: uniqueIndex("uq_qb_subjects_class_key").on(table.classId, table.subjectKey),
+    classIdx: index("idx_qb_subjects_class").on(table.classId),
+  }),
+);
+
+export const questionBankChapters = pgTable(
+  "question_bank_chapters",
+  {
+    id: varchar("id", { length: 64 }).primaryKey().default(sql`gen_random_uuid()::text`),
+    subjectId: varchar("subject_id", { length: 64 })
+      .notNull()
+      .references(() => questionBankSubjects.id, { onDelete: "cascade" }),
+    chapterNo: varchar("chapter_no", { length: 32 }).notNull(),
+    chapterNoKey: varchar("chapter_no_key", { length: 32 }).notNull(),
+    chapterName: text("chapter_name").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    subjectChapterUq: uniqueIndex("uq_qb_chapters_subject_no").on(table.subjectId, table.chapterNoKey),
+    subjectIdx: index("idx_qb_chapters_subject").on(table.subjectId),
+  }),
+);
+
+export const questionBankTopics = pgTable(
+  "question_bank_topics",
+  {
+    id: varchar("id", { length: 64 }).primaryKey().default(sql`gen_random_uuid()::text`),
+    chapterId: varchar("chapter_id", { length: 64 })
+      .notNull()
+      .references(() => questionBankChapters.id, { onDelete: "cascade" }),
+    parentTopicId: varchar("parent_topic_id", { length: 64 }),
+    parentTopicKey: text("parent_topic_key").notNull().default(""),
+    name: text("name").notNull(),
+    topicKey: text("topic_key").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    chapterTopicUq: uniqueIndex("uq_qb_topics_chapter_parent_key").on(
+      table.chapterId,
+      table.parentTopicKey,
+      table.topicKey,
+    ),
+    chapterIdx: index("idx_qb_topics_chapter").on(table.chapterId),
+    parentIdx: index("idx_qb_topics_parent").on(table.parentTopicId),
+  }),
+);
+
+export const questionBankDifficulties = pgTable(
+  "question_bank_difficulties",
+  {
+    id: varchar("id", { length: 64 }).primaryKey().default(sql`gen_random_uuid()::text`),
+    topicId: varchar("topic_id", { length: 64 })
+      .notNull()
+      .references(() => questionBankTopics.id, { onDelete: "cascade" }),
+    level: varchar("level", { length: 16 }).notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    topicLevelUq: uniqueIndex("uq_qb_difficulties_topic_level").on(table.topicId, table.level),
+    topicIdx: index("idx_qb_difficulties_topic").on(table.topicId),
+  }),
+);
+
+export const questionBankUploadBatches = pgTable(
+  "question_bank_upload_batches",
+  {
+    id: varchar("id", { length: 64 }).primaryKey().default(sql`gen_random_uuid()::text`),
+    classId: varchar("class_id", { length: 64 })
+      .notNull()
+      .references(() => questionBankClasses.id, { onDelete: "cascade" }),
+    classLevel: integer("class_level").notNull(),
+    fileName: text("file_name").notNull(),
+    uploadedBy: text("uploaded_by"),
+    totalRows: integer("total_rows").notNull().default(0),
+    insertedCount: integer("inserted_count").notNull().default(0),
+    skippedCount: integer("skipped_count").notNull().default(0),
+    errorCount: integer("error_count").notNull().default(0),
+    errorsJson: json("errors_json"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    classIdx: index("idx_qb_batches_class").on(table.classId),
+    createdIdx: index("idx_qb_batches_created").on(table.createdAt),
+  }),
+);
+
+export const questionBankQuestions = pgTable(
+  "question_bank_questions",
+  {
+    id: varchar("id", { length: 64 }).primaryKey().default(sql`gen_random_uuid()::text`),
+    classId: varchar("class_id", { length: 64 })
+      .notNull()
+      .references(() => questionBankClasses.id, { onDelete: "cascade" }),
+    subjectId: varchar("subject_id", { length: 64 })
+      .notNull()
+      .references(() => questionBankSubjects.id, { onDelete: "cascade" }),
+    chapterId: varchar("chapter_id", { length: 64 })
+      .notNull()
+      .references(() => questionBankChapters.id, { onDelete: "cascade" }),
+    topicId: varchar("topic_id", { length: 64 })
+      .notNull()
+      .references(() => questionBankTopics.id, { onDelete: "cascade" }),
+    difficultyId: varchar("difficulty_id", { length: 64 })
+      .notNull()
+      .references(() => questionBankDifficulties.id, { onDelete: "cascade" }),
+    difficulty: varchar("difficulty", { length: 16 }).notNull(),
+    questionText: text("question_text").notNull(),
+    optionA: text("option_a").notNull(),
+    optionB: text("option_b").notNull(),
+    optionC: text("option_c").notNull(),
+    optionD: text("option_d").notNull(),
+    correctOption: varchar("correct_option", { length: 1 }).notNull(),
+    correctAnswer: text("correct_answer").notNull(),
+    explanation: text("explanation"),
+    questionHash: varchar("question_hash", { length: 64 }).notNull(),
+    uploadBatchId: varchar("upload_batch_id", { length: 64 }).references(
+      () => questionBankUploadBatches.id,
+      { onDelete: "set null" },
+    ),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    difficultyHashUq: uniqueIndex("uq_qb_questions_diff_hash").on(
+      table.difficultyId,
+      table.questionHash,
+    ),
+    hierarchyIdx: index("idx_qb_questions_hierarchy").on(
+      table.classId,
+      table.subjectId,
+      table.chapterId,
+      table.topicId,
+      table.difficultyId,
+    ),
+    batchIdx: index("idx_qb_questions_batch").on(table.uploadBatchId),
+  }),
+);
+
 

@@ -21,6 +21,7 @@ import {
   generateTestQuestionsBatch,
   getModelForDifficulty,
   evaluateAnswer,
+  improveQuestion,
 } from "./openai";
 import {
   validateCurriculumSelection,
@@ -502,7 +503,7 @@ export function registerSchoolRoutes(app: Express) {
                subject = $2,
                phone = $3,
                status = $4
-           WHERE id = $5
+           WHERE id = $5 AND status <> 'deleted'
            RETURNING *`,
           [
             String(fullName).trim(),
@@ -530,7 +531,50 @@ export function registerSchoolRoutes(app: Express) {
     },
   );
 
-  // 7. Student Management (List, Add, Bulk Excel Import, Edit & Status Toggle ONLY — no delete)
+  // Permanently remove the teacher roster profile while keeping historical test attribution.
+  app.delete(
+    "/api/school/teachers/:teacherId",
+    requireSchoolAuth,
+    async (req: Request, res: Response) => {
+      const schoolAuth = (req as any).school as SchoolTokenPayload;
+      const tables = getSchoolTableNames(schoolAuth.tablePrefix);
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const found = await client.query(
+          `SELECT id, full_name FROM ${tables.teachers} WHERE id = $1 FOR UPDATE`,
+          [req.params.teacherId],
+        );
+        if (!found.rows.length) {
+          await client.query("ROLLBACK");
+          return res.status(404).json({ error: "Teacher not found." });
+        }
+        // Keep teacher_name as a historical snapshot; clear only the live profile reference.
+        await client.query(
+          `UPDATE ${tables.tests} SET teacher_id = NULL WHERE teacher_id = $1`,
+          [req.params.teacherId],
+        );
+        await client.query(`DELETE FROM ${tables.teachers} WHERE id = $1`, [
+          req.params.teacherId,
+        ]);
+        await client.query("COMMIT");
+        return res.json({
+          deleted: true,
+          teacher: found.rows[0],
+          message: "Teacher deleted successfully.",
+        });
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        console.error("[SCHOOL DELETE TEACHER ERROR]", error);
+        return res.status(500).json({ error: "Failed to delete teacher" });
+      } finally {
+        client.release();
+      }
+    },
+  );
+
+  // 7. Student Management (List, Add, Bulk Excel Import, Edit & Status Toggle)
+
   app.get(
     "/api/school/students",
     requireSchoolAuth,
@@ -539,12 +583,34 @@ export function registerSchoolRoutes(app: Express) {
         const schoolAuth = (req as any).school as SchoolTokenPayload;
         const tables = getSchoolTableNames(schoolAuth.tablePrefix);
         const result = await pool.query(
-          `SELECT * FROM ${tables.students} ORDER BY created_at DESC`,
+          `SELECT * FROM ${tables.students} WHERE status <> 'deleted' ORDER BY created_at DESC`,
         );
         return res.json(result.rows);
       } catch (error) {
         console.error("[SCHOOL STUDENTS LIST ERROR]", error);
         return res.status(500).json({ error: "Failed to load students" });
+      }
+    },
+  );
+
+  app.get(
+    "/api/school/students/trash",
+    requireSchoolAuth,
+    async (req: Request, res: Response) => {
+      try {
+        const schoolAuth = (req as any).school as SchoolTokenPayload;
+        const tables = getSchoolTableNames(schoolAuth.tablePrefix);
+        const result = await pool.query(
+          `SELECT id, full_name, email, class_level, section, deleted_at,
+                  GREATEST(0, 30 - CEIL(EXTRACT(EPOCH FROM (NOW() - deleted_at)) / 86400))::int AS days_remaining
+             FROM ${tables.students}
+            WHERE status = 'deleted' AND deleted_at IS NOT NULL
+            ORDER BY deleted_at DESC`,
+        );
+        return res.json(result.rows);
+      } catch (error) {
+        console.error("[SCHOOL STUDENT TRASH LIST ERROR]", error);
+        return res.status(500).json({ error: "Failed to load student trash" });
       }
     },
   );
@@ -598,7 +664,7 @@ export function registerSchoolRoutes(app: Express) {
       const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
       try {
         const duplicateStudent = await pool.query(
-          `SELECT id FROM ${tables.students} WHERE LOWER(email)=$1 LIMIT 1`,
+          `SELECT id FROM ${tables.students} WHERE LOWER(email)=$1 AND status <> 'deleted' LIMIT 1`,
           [normalizedEmail],
         );
         if (duplicateStudent.rows.length) {
@@ -867,7 +933,7 @@ export function registerSchoolRoutes(app: Express) {
           }
 
           const duplicate = await pool.query(
-            `SELECT id FROM ${tables.students} WHERE LOWER(email)=$1 LIMIT 1`,
+            `SELECT id FROM ${tables.students} WHERE LOWER(email)=$1 AND status <> 'deleted' LIMIT 1`,
             [email],
           );
           if (duplicate.rows.length) {
@@ -981,7 +1047,7 @@ export function registerSchoolRoutes(app: Express) {
                section = $6,
                medium = $7,
                status = $8
-           WHERE id = $9
+           WHERE id = $9 AND status <> 'deleted'
            RETURNING *`,
           [
             String(fullName).trim(),
@@ -1006,6 +1072,75 @@ export function registerSchoolRoutes(app: Express) {
       } catch (error) {
         console.error("[SCHOOL UPDATE STUDENT ERROR]", error);
         return res.status(500).json({ error: "Failed to update student" });
+      }
+    },
+  );
+
+  // Restore a student from Trash before the 30-day retention period expires.
+  app.post(
+    "/api/school/students/:studentId/restore",
+    requireSchoolAuth,
+    async (req: Request, res: Response) => {
+      try {
+        const schoolAuth = (req as any).school as SchoolTokenPayload;
+        const tables = getSchoolTableNames(schoolAuth.tablePrefix);
+        const result = await pool.query(
+          `UPDATE ${tables.students}
+              SET status = 'active', deleted_at = NULL
+            WHERE id = $1
+              AND status = 'deleted'
+              AND deleted_at IS NOT NULL
+              AND deleted_at > NOW() - INTERVAL '30 days'
+            RETURNING id, full_name, email, status`,
+          [req.params.studentId],
+        );
+        if (!result.rows.length) {
+          return res.status(404).json({
+            error: "Student not found or the 30-day Trash period has expired.",
+          });
+        }
+        return res.json({
+          restored: true,
+          student: result.rows[0],
+          message: "Student restored successfully.",
+        });
+      } catch (error) {
+        console.error("[SCHOOL RESTORE STUDENT ERROR]", error);
+        return res.status(500).json({ error: "Failed to restore student" });
+      }
+    },
+  );
+
+  // Move a student profile to Trash for 30 days; submissions and results remain untouched.
+  app.delete(
+    "/api/school/students/:studentId",
+    requireSchoolAuth,
+    async (req: Request, res: Response) => {
+      try {
+        const schoolAuth = (req as any).school as SchoolTokenPayload;
+        const tables = getSchoolTableNames(schoolAuth.tablePrefix);
+        const result = await pool.query(
+          `UPDATE ${tables.students}
+           SET status = 'deleted', deleted_at = NOW(),
+               invitation_token_hash = NULL, invitation_expires_at = NULL
+           WHERE id = $1 AND status <> 'deleted'
+           RETURNING id, full_name, email, status, deleted_at`,
+          [req.params.studentId],
+        );
+        if (!result.rows.length) {
+          return res
+            .status(404)
+            .json({ error: "Student not found or already deleted." });
+        }
+        return res.json({
+          deleted: true,
+          student: result.rows[0],
+          message:
+            "Student moved to Trash. The profile will be permanently deleted after 30 days.",
+        });
+      } catch (error) {
+        console.error("[SCHOOL DELETE STUDENT ERROR]", error);
+        return res.status(500).json({ error: "Failed to delete student" });
       }
     },
   );
@@ -1536,6 +1671,253 @@ export function registerSchoolRoutes(app: Express) {
       }
     },
   );
+  // School-owned question editing endpoints. All lookups and writes are
+  // scoped to the authenticated school's isolated tables.
+  app.patch(
+    "/api/school/tests/:testId/question/:questionId/edit",
+    requireSchoolAuth,
+    async (req: Request, res: Response) => {
+      try {
+        const schoolAuth = (req as any).school as SchoolTokenPayload;
+        const tables = getSchoolTableNames(schoolAuth.tablePrefix);
+        const { testId, questionId } = req.params;
+        const { question, options, correctOption, correctAnswer, explanation } =
+          req.body || {};
+
+        const existing = await pool.query(
+          `SELECT q.* FROM ${tables.testQuestions} q
+           INNER JOIN ${tables.tests} t ON t.id = q.test_id
+           WHERE q.id = $1 AND q.test_id = $2 LIMIT 1`,
+          [questionId, testId],
+        );
+        if (!existing.rows.length)
+          return res.status(404).json({ error: "Question not found" });
+        if (typeof question !== "string" || question.trim().length < 5) {
+          return res
+            .status(400)
+            .json({ error: "Question must be at least 5 characters" });
+        }
+        if (typeof explanation !== "string" || explanation.trim().length < 5) {
+          return res
+            .status(400)
+            .json({ error: "Explanation must be at least 5 characters" });
+        }
+
+        const current = existing.rows[0];
+        const isMcq = current.question_type === "mcq";
+        let nextOptions: string | null = null;
+        let nextCorrectOption: string | null = null;
+        let nextCorrectAnswer = String(correctAnswer || "").trim();
+
+        if (isMcq) {
+          if (!Array.isArray(options))
+            return res
+              .status(400)
+              .json({ error: "MCQ questions must have an options array" });
+          if (!/^[A-D]$/.test(String(correctOption || ""))) {
+            return res
+              .status(400)
+              .json({ error: "Select a valid correct option (A, B, C, or D)" });
+          }
+          const selectedIndex = String(correctOption).charCodeAt(0) - 65;
+          const validOptions = options
+            .map((value: unknown, index: number) => ({
+              text: String(value ?? "").trim(),
+              index,
+            }))
+            .filter(
+              (item: { text: string; index: number }) => item.text.length > 0,
+            );
+          if (validOptions.length < 2)
+            return res.status(400).json({
+              error: "MCQ questions must have at least 2 valid options",
+            });
+          const newCorrectIndex = validOptions.findIndex(
+            (item: { text: string; index: number }) =>
+              item.index === selectedIndex,
+          );
+          if (newCorrectIndex < 0)
+            return res
+              .status(400)
+              .json({ error: "The selected correct option cannot be empty" });
+          const finalOptions = validOptions.map(
+            (item: { text: string; index: number }) => item.text,
+          );
+          nextOptions = JSON.stringify(finalOptions);
+          nextCorrectOption = String.fromCharCode(65 + newCorrectIndex);
+          nextCorrectAnswer = finalOptions[newCorrectIndex];
+        } else if (nextCorrectAnswer.length < 5) {
+          return res
+            .status(400)
+            .json({ error: "Correct answer must be at least 5 characters" });
+        }
+
+        const updated = await pool.query(
+          `UPDATE ${tables.testQuestions}
+           SET question = $1, options = $2, correct_option = $3,
+               correct_answer = $4, explanation = $5
+           WHERE id = $6 AND test_id = $7
+           RETURNING id, question_number, question, question_type, options,
+                     correct_option, correct_answer, explanation`,
+          [
+            question.trim(),
+            nextOptions,
+            nextCorrectOption,
+            nextCorrectAnswer,
+            explanation.trim(),
+            questionId,
+            testId,
+          ],
+        );
+        const row = updated.rows[0];
+        return res.json({
+          id: row.id,
+          questionNumber: row.question_number,
+          question: row.question,
+          questionType: row.question_type,
+          options: row.options ? JSON.parse(row.options) : null,
+          correctOption: row.correct_option,
+          correctAnswer: row.correct_answer,
+          explanation: row.explanation,
+        });
+      } catch (error: any) {
+        console.error("[SCHOOL QUESTION EDIT ERROR]", error);
+        return res
+          .status(500)
+          .json({ error: error?.message || "Failed to edit school question" });
+      }
+    },
+  );
+
+  app.post(
+    "/api/school/tests/:testId/question/:questionId/ai-edit",
+    requireSchoolAuth,
+    async (req: Request, res: Response) => {
+      try {
+        const schoolAuth = (req as any).school as SchoolTokenPayload;
+        const tables = getSchoolTableNames(schoolAuth.tablePrefix);
+        const { testId, questionId } = req.params;
+        const feedback = String(req.body?.feedback || "").trim();
+        if (feedback.length < 10) {
+          return res.status(400).json({
+            error: "Please provide detailed feedback (at least 10 characters)",
+          });
+        }
+
+        const result = await pool.query(
+          `SELECT q.*, t.subject, t.class_level, t.difficulty, t.gpt_model
+           FROM ${tables.testQuestions} q
+           INNER JOIN ${tables.tests} t ON t.id = q.test_id
+           WHERE q.id = $1 AND q.test_id = $2 LIMIT 1`,
+          [questionId, testId],
+        );
+        if (!result.rows.length)
+          return res.status(404).json({ error: "Question not found" });
+        const current = result.rows[0];
+        const parsedOptions = current.options
+          ? typeof current.options === "string"
+            ? JSON.parse(current.options)
+            : current.options
+          : undefined;
+
+        const improved = await improveQuestion({
+          originalQuestion: current.question,
+          questionType: current.question_type,
+          options: parsedOptions,
+          correctAnswer: current.correct_answer,
+          explanation: current.explanation || "",
+          teacherFeedback: feedback,
+          subject: current.subject,
+          classLevel: Number(current.class_level),
+          difficulty: current.difficulty,
+          gptModel: current.gpt_model || undefined,
+        });
+
+        if (
+          !improved.question ||
+          improved.question.trim().length < 5 ||
+          !improved.explanation ||
+          improved.explanation.trim().length < 5
+        ) {
+          return res.status(500).json({
+            error: "AI generated an incomplete question. Please try again.",
+          });
+        }
+
+        let nextOptions: string | null = null;
+        let nextCorrectOption: string | null = null;
+        let nextCorrectAnswer = "";
+        if (current.question_type === "mcq") {
+          if (
+            !Array.isArray(improved.options) ||
+            improved.options.length < 2 ||
+            !/^[A-D]$/.test(String(improved.correctOption || ""))
+          ) {
+            return res.status(500).json({
+              error: "AI generated invalid options. Please try again.",
+            });
+          }
+          const correctIndex = improved.correctOption!.charCodeAt(0) - 65;
+          if (
+            correctIndex >= improved.options.length ||
+            improved.options.some((option) => !String(option || "").trim())
+          ) {
+            return res.status(500).json({
+              error: "AI generated an inconsistent question. Please try again.",
+            });
+          }
+          nextOptions = JSON.stringify(improved.options);
+          nextCorrectOption = improved.correctOption!;
+          nextCorrectAnswer = improved.options[correctIndex];
+        } else {
+          if (
+            !improved.correctAnswer ||
+            improved.correctAnswer.trim().length < 5
+          ) {
+            return res.status(500).json({
+              error: "AI generated an invalid answer. Please try again.",
+            });
+          }
+          nextCorrectAnswer = improved.correctAnswer.trim();
+        }
+
+        const updated = await pool.query(
+          `UPDATE ${tables.testQuestions}
+           SET question = $1, options = $2, correct_option = $3,
+               correct_answer = $4, explanation = $5
+           WHERE id = $6 AND test_id = $7
+           RETURNING id, question_number, question, question_type, options,
+                     correct_option, correct_answer, explanation`,
+          [
+            improved.question.trim(),
+            nextOptions,
+            nextCorrectOption,
+            nextCorrectAnswer,
+            improved.explanation.trim(),
+            questionId,
+            testId,
+          ],
+        );
+        const row = updated.rows[0];
+        return res.json({
+          id: row.id,
+          questionNumber: row.question_number,
+          question: row.question,
+          questionType: row.question_type,
+          options: row.options ? JSON.parse(row.options) : null,
+          correctOption: row.correct_option,
+          correctAnswer: row.correct_answer,
+          explanation: row.explanation,
+        });
+      } catch (error: any) {
+        console.error("[SCHOOL QUESTION AI EDIT ERROR]", error);
+        return res.status(500).json({
+          error: error?.message || "Failed to improve school question",
+        });
+      }
+    },
+  );
+
   // Student-facing school-test endpoints. These are registered before the
   // global custom-test routes and resolve only approved schools' isolated tables.
   const findSchoolTest = async (key: string, byCode = false) => {

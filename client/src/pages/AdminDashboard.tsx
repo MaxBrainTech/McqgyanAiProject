@@ -67,6 +67,7 @@ import AdminAnalytics from "@/pages/AdminAnalytics";
 import AdminLanguageTutorAnalytics from "@/components/AdminLanguageTutorAnalytics";
 import AdminGeneratedTests from "@/components/AdminGeneratedTests";
 import AdminPredefinedTopics from "@/components/AdminPredefinedTopics";
+import AdminQuestionBank from "@/components/AdminQuestionBank";
 import AdminPayments from "@/components/AdminPayments";
 
 const DASHBOARD_QUERY_KEY = ["admin", "dashboard"];
@@ -1315,7 +1316,7 @@ export default function AdminDashboard() {
               onValueChange={setActiveTab}
               className="w-full"
             >
-              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-9 rounded-xl border border-slate-200 bg-slate-100 p-1">
+              <TabsList className="grid w-full grid-cols-2 sm:grid-cols-3 lg:grid-cols-10 rounded-xl border border-slate-200 bg-slate-100 p-1">
                 <TabsTrigger
                   value="overview"
                   className="rounded-lg py-2 text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs"
@@ -1355,6 +1356,12 @@ export default function AdminDashboard() {
                   className="rounded-lg py-2 text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs"
                 >
                   Predefined Topics
+                </TabsTrigger>
+                <TabsTrigger
+                  value="question-bank"
+                  className="rounded-lg py-2 text-xs font-semibold data-[state=active]:bg-white data-[state=active]:text-slate-900 data-[state=active]:shadow-xs"
+                >
+                  Question Bank
                 </TabsTrigger>
                 <TabsTrigger
                   value="payments"
@@ -1510,6 +1517,10 @@ export default function AdminDashboard() {
 
               <TabsContent value="topics" className="mt-6">
                 <AdminPredefinedTopics />
+              </TabsContent>
+
+              <TabsContent value="question-bank" className="mt-6">
+                <AdminQuestionBank />
               </TabsContent>
 
               <TabsContent value="payments" className="mt-6">

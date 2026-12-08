@@ -15,10 +15,10 @@ import {
   PROMPT_VERSION,
   RealtimeUsagePayloadSchema,
   SUPPORTED_REALTIME_MODELS,
-  VOICE_PLAN_QUOTAS,
   calculateRealtimeTurnCost,
   getConfiguredRealtimeModel,
   getUsdToInrRate,
+  getVoicePlanQuota,
   resolveSessionRealtimeModel,
   type RealtimeModelId,
 } from "../lib/realtimeConfig";
@@ -217,7 +217,7 @@ async function getStudentPlanAndQuota(userId: string): Promise<{
     }
   }
 
-  const quota = VOICE_PLAN_QUOTAS[plan];
+  const quota = getVoicePlanQuota(plan);
 
   // Auto-expire stale active sessions so a crashed browser tab does not lock the user
   await pool.query(
@@ -408,7 +408,7 @@ export function registerLanguageTutorRoutes(app: Express): void {
       const parsedInput = CreateLanguageTutorSessionBody.safeParse(req.body);
       if (!parsedInput.success) {
         res.status(400).json({
-          error: "Choose a supported language and 5- or 10-minute session.",
+          error: "Choose a supported language and a 1- to 10-minute session.",
         });
         return;
       }

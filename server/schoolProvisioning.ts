@@ -92,6 +92,7 @@ export async function provisionSchoolTables(school: {
         invitation_token_hash VARCHAR(128),
         invitation_expires_at TIMESTAMP,
         registered_at TIMESTAMP,
+        deleted_at TIMESTAMP,
         created_at TIMESTAMP NOT NULL DEFAULT NOW()
       );
     `);
@@ -102,7 +103,15 @@ export async function provisionSchoolTables(school: {
         ADD COLUMN IF NOT EXISTS firebase_uid VARCHAR(128),
         ADD COLUMN IF NOT EXISTS invitation_token_hash VARCHAR(128),
         ADD COLUMN IF NOT EXISTS invitation_expires_at TIMESTAMP,
-        ADD COLUMN IF NOT EXISTS registered_at TIMESTAMP;
+        ADD COLUMN IF NOT EXISTS registered_at TIMESTAMP,
+        ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP;
+    `);
+
+    // Existing legacy deleted records start their 30-day Trash retention from rollout.
+    await client.query(`
+      UPDATE ${tables.students}
+         SET deleted_at = NOW()
+       WHERE status = 'deleted' AND deleted_at IS NULL;
     `);
 
     await client.query(`
@@ -135,6 +144,14 @@ export async function provisionSchoolTables(school: {
       ALTER TABLE ${tables.tests}
       ADD COLUMN IF NOT EXISTS teacher_id VARCHAR(64),
       ADD COLUMN IF NOT EXISTS teacher_name VARCHAR(255)
+    `);
+
+    // Convert legacy soft-deleted teachers to permanent deletion while retaining test attribution.
+    await client.query(`
+      UPDATE ${tables.tests}
+         SET teacher_id = NULL
+       WHERE teacher_id IN (SELECT id FROM ${tables.teachers} WHERE status = 'deleted');
+      DELETE FROM ${tables.teachers} WHERE status = 'deleted';
     `);
 
     await client.query(`

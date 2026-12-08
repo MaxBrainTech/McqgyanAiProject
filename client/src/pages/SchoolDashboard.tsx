@@ -31,6 +31,9 @@ import {
   FileSpreadsheet,
   Pencil,
   Power,
+  Trash2,
+  RotateCcw,
+  AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,6 +71,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { authFetch, clearAuthSession } from "@/lib/authSession";
 import { queryClient } from "@/lib/queryClient";
 import { generateQuizPdf } from "@/lib/pdfGenerator";
@@ -157,8 +170,13 @@ export default function SchoolDashboard() {
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState<
-    "tests" | "teachers" | "students" | "settings"
+    "tests" | "teachers" | "students" | "trash" | "settings"
   >("tests");
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{
+    type: "student" | "teacher";
+    id: string;
+    fullName: string;
+  } | null>(null);
 
   // --- SCHOOL PROFILE ---
   const {
@@ -237,7 +255,7 @@ export default function SchoolDashboard() {
     },
   });
 
-  // --- TEACHERS (ADD, BULK EXCEL, FILTER, EDIT & STATUS TOGGLE — NO DELETE) ---
+  // --- TEACHERS (ADD, BULK EXCEL, FILTER, EDIT & PERMANENT DELETE) ---
   const { data: teachers = [], isLoading: isTeachersLoading } = useQuery<any[]>(
     {
       queryKey: ["/api/school/teachers"],
@@ -335,6 +353,32 @@ export default function SchoolDashboard() {
     },
   });
 
+  const deleteTeacherMutation = useMutation({
+    mutationFn: async (teacher: { id: string; fullName: string }) => {
+      const res = await authFetch(`/api/school/teachers/${teacher.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Failed to delete teacher");
+      return data;
+    },
+    onSuccess: (_data, teacher) => {
+      queryClient.setQueryData<any[]>(
+        ["/api/school/teachers"],
+        (current = []) =>
+          current.filter((item) => String(item.id) !== String(teacher.id)),
+      );
+      queryClient.invalidateQueries({ queryKey: ["/api/school/teachers"] });
+      toast({ title: "Teacher deleted successfully." });
+    },
+    onError: (_err: any) => {
+      toast({
+        variant: "destructive",
+        title: "Unable to delete teacher. Please try again.",
+      });
+    },
+  });
+
   const bulkTeachersMutation = useMutation({
     mutationFn: async (rows: Record<string, any>[]) => {
       const res = await authFetch("/api/school/teachers/bulk", {
@@ -362,7 +406,7 @@ export default function SchoolDashboard() {
     },
   });
 
-  // --- STUDENTS (ADD, BULK EXCEL, CLASS/SECTION/STATUS FILTERS, EDIT — NO DELETE) ---
+  // --- STUDENTS (ADD, BULK EXCEL, CLASS/SECTION/STATUS FILTERS, EDIT & TRASH) ---
   const { data: students = [], isLoading: isStudentsLoading } = useQuery<any[]>(
     {
       queryKey: ["/api/school/students"],
@@ -469,6 +513,71 @@ export default function SchoolDashboard() {
     },
   });
 
+  const { data: trashedStudents = [], isLoading: isTrashLoading } = useQuery<
+    any[]
+  >({
+    queryKey: ["/api/school/students/trash"],
+    queryFn: async () => {
+      const res = await authFetch("/api/school/students/trash");
+      if (!res.ok) throw new Error("Failed to load student trash");
+      return res.json();
+    },
+  });
+
+  const restoreStudentMutation = useMutation({
+    mutationFn: async (student: { id: string }) => {
+      const res = await authFetch(
+        `/api/school/students/${student.id}/restore`,
+        { method: "POST" },
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Failed to restore student");
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/school/students"] });
+      queryClient.invalidateQueries({
+        queryKey: ["/api/school/students/trash"],
+      });
+      toast({ title: "Student restored successfully." });
+    },
+    onError: () => {
+      toast({
+        variant: "destructive",
+        title: "Unable to restore student. Please try again.",
+      });
+    },
+  });
+
+  const deleteStudentMutation = useMutation({
+    mutationFn: async (student: { id: string; fullName: string }) => {
+      const res = await authFetch(`/api/school/students/${student.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Failed to delete student");
+      return data;
+    },
+    onSuccess: (_data, student) => {
+      queryClient.setQueryData<any[]>(
+        ["/api/school/students"],
+        (current = []) =>
+          current.filter((item) => String(item.id) !== String(student.id)),
+      );
+      queryClient.invalidateQueries({ queryKey: ["/api/school/students"] });
+      queryClient.invalidateQueries({
+        queryKey: ["/api/school/students/trash"],
+      });
+      toast({ title: "Student moved to Trash." });
+    },
+    onError: (_err: any) => {
+      toast({
+        variant: "destructive",
+        title: "Unable to delete student. Please try again.",
+      });
+    },
+  });
+
   const bulkStudentsMutation = useMutation({
     mutationFn: async (rows: Record<string, any>[]) => {
       const res = await authFetch("/api/school/students/bulk", {
@@ -500,6 +609,10 @@ export default function SchoolDashboard() {
   const [showTestForm, setShowTestForm] = useState(false);
   const [selectedTestId, setSelectedTestId] = useState<string | null>(null);
   const [showQuestionsDialog, setShowQuestionsDialog] = useState(false);
+  const [editingQuestion, setEditingQuestion] = useState<any | null>(null);
+  const [showManualEditDialog, setShowManualEditDialog] = useState(false);
+  const [showAIEditDialog, setShowAIEditDialog] = useState(false);
+  const [aiEditFeedback, setAIEditFeedback] = useState("");
   const [showReuseDialog, setShowReuseDialog] = useState(false);
   const [reuseSearch, setReuseSearch] = useState("");
   const [selectedReuseTestId, setSelectedReuseTestId] = useState<string | null>(
@@ -530,6 +643,79 @@ export default function SchoolDashboard() {
       if (!res.ok) throw new Error("Failed to fetch test details");
       return res.json();
     },
+  });
+
+  const manualEditMutation = useMutation({
+    mutationFn: async (data: any) => {
+      const response = await authFetch(
+        `/api/school/tests/${data.testId}/question/${data.questionId}/edit`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        },
+      );
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok)
+        throw new Error(payload.error || "Could not update question");
+      return payload;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Question Updated!",
+        description: "Your changes have been saved successfully.",
+      });
+      queryClient.invalidateQueries({
+        queryKey: [`/api/school/tests/${selectedTestId}`],
+      });
+      setShowManualEditDialog(false);
+      setEditingQuestion(null);
+    },
+    onError: (error: any) =>
+      toast({
+        variant: "destructive",
+        title: "Update failed",
+        description: error.message || "Could not update question",
+      }),
+  });
+
+  const aiEditMutation = useMutation({
+    mutationFn: async (data: {
+      testId: string;
+      questionId: string;
+      feedback: string;
+    }) => {
+      const response = await authFetch(
+        `/api/school/tests/${data.testId}/question/${data.questionId}/ai-edit`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ feedback: data.feedback }),
+        },
+      );
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok)
+        throw new Error(payload.error || "Could not improve question with AI");
+      return payload;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Question Improved!",
+        description: "AI has updated the question based on your feedback.",
+      });
+      queryClient.invalidateQueries({
+        queryKey: [`/api/school/tests/${selectedTestId}`],
+      });
+      setShowAIEditDialog(false);
+      setEditingQuestion(null);
+      setAIEditFeedback("");
+    },
+    onError: (error: any) =>
+      toast({
+        variant: "destructive",
+        title: "AI Edit failed",
+        description: error.message || "Could not improve question with AI",
+      }),
   });
 
   const selectedReuseTest = tests.find(
@@ -771,6 +957,21 @@ export default function SchoolDashboard() {
         preferredLanguage ||
         "english"
       ).toLowerCase();
+      const normalizeOptions = (value: any) => {
+        if (Array.isArray(value)) return value;
+        if (typeof value === "string") {
+          try {
+            const parsed = JSON.parse(value);
+            if (Array.isArray(parsed)) return parsed;
+          } catch {
+            return value
+              .split(/\r?\n|,/)
+              .map((entry) => entry.trim())
+              .filter(Boolean);
+          }
+        }
+        return [];
+      };
 
       await generateQuizPdf({
         title: data.test.title || "Question Paper",
@@ -783,7 +984,7 @@ export default function SchoolDashboard() {
         shareCode: data.test.shareCode || "NA",
         fileName: `${(data.test.title || "school-test").replace(/[\\/:*?"<>|]+/g, "-")}.pdf`,
         labels: {
-          appName: profile?.school_name || "MCQGyaan AI",
+          appName: "MCQGyaan AI",
           questionPaper: t("question_paper_title"),
           answerSheet: t("download_answer_sheet"),
           subject: t("result_subject"),
@@ -801,7 +1002,7 @@ export default function SchoolDashboard() {
           page: t("page"),
           of: t("of"),
           generatedBy: t("generated_by"),
-          company: profile?.school_name || "MCQGyaan AI",
+          company: "MCQGyaan AI",
           website: getClientAppUrl(),
           correct: t("correct"),
           incorrect: t("incorrect"),
@@ -810,7 +1011,7 @@ export default function SchoolDashboard() {
         },
         questions: (data.questions || []).map((q: any) => ({
           question: q.question,
-          options: Array.isArray(q.options) ? q.options : [],
+          options: normalizeOptions(q.options),
           correctAnswer: getLocalizedText(
             q.correctAnswer || q.correctOption,
             lang,
@@ -832,9 +1033,17 @@ export default function SchoolDashboard() {
     navigate("/school-login", { replace: true });
   }
 
+  // Exclude soft-deleted accounts from all dashboard totals, filters, and management lists.
+  const visibleTeachers = teachers.filter(
+    (teacher) => teacher.status !== "deleted",
+  );
+  const visibleStudents = students.filter(
+    (student) => student.status !== "deleted",
+  );
+
   const teacherSubjects = useMemo(() => {
     const set = new Set<string>();
-    teachers.forEach((t) => {
+    visibleTeachers.forEach((t) => {
       if (t.subject?.trim()) set.add(t.subject.trim());
     });
     return Array.from(set).sort();
@@ -842,13 +1051,13 @@ export default function SchoolDashboard() {
 
   const studentSections = useMemo(() => {
     const set = new Set<string>();
-    students.forEach((s) => {
+    visibleStudents.forEach((s) => {
       if (s.section?.trim()) set.add(s.section.trim().toUpperCase());
     });
     return Array.from(set).sort();
   }, [students]);
 
-  const filteredTeachers = teachers.filter((tch) => {
+  const filteredTeachers = visibleTeachers.filter((tch) => {
     const matchesText =
       (tch.full_name || "")
         .toLowerCase()
@@ -864,7 +1073,7 @@ export default function SchoolDashboard() {
     return matchesText && matchesSubject && matchesStatus;
   });
 
-  const filteredStudents = students.filter((stu) => {
+  const filteredStudents = visibleStudents.filter((stu) => {
     const matchesText =
       (stu.full_name || "")
         .toLowerCase()
@@ -959,7 +1168,9 @@ export default function SchoolDashboard() {
                 <p className="text-xs font-bold uppercase text-slate-400">
                   Teachers
                 </p>
-                <p className="text-3xl font-black mt-1">{teachers.length}</p>
+                <p className="text-3xl font-black mt-1">
+                  {visibleTeachers.length}
+                </p>
               </div>
               <div className="p-3 rounded-2xl bg-indigo-50 text-indigo-600">
                 <GraduationCap className="h-5 w-5" />
@@ -973,7 +1184,9 @@ export default function SchoolDashboard() {
                 <p className="text-xs font-bold uppercase text-slate-400">
                   Students
                 </p>
-                <p className="text-3xl font-black mt-1">{students.length}</p>
+                <p className="text-3xl font-black mt-1">
+                  {visibleStudents.length}
+                </p>
               </div>
               <div className="p-3 rounded-2xl bg-emerald-50 text-emerald-600">
                 <Users className="h-5 w-5" />
@@ -1000,7 +1213,7 @@ export default function SchoolDashboard() {
             className="rounded-xl font-bold text-xs"
           >
             <GraduationCap className="h-4 w-4 mr-1.5" />
-            Teachers ({teachers.length})
+            Teachers ({visibleTeachers.length})
           </Button>
           <Button
             variant={activeTab === "students" ? "default" : "ghost"}
@@ -1009,7 +1222,16 @@ export default function SchoolDashboard() {
             className="rounded-xl font-bold text-xs"
           >
             <Users className="h-4 w-4 mr-1.5" />
-            Students ({students.length})
+            Students ({visibleStudents.length})
+          </Button>
+          <Button
+            variant={activeTab === "trash" ? "default" : "ghost"}
+            size="sm"
+            onClick={() => setActiveTab("trash")}
+            className="rounded-xl font-bold text-xs"
+          >
+            <Trash2 className="h-4 w-4 mr-1.5" />
+            Trash ({trashedStudents.length})
           </Button>
           <Button
             variant={activeTab === "settings" ? "default" : "ghost"}
@@ -2154,6 +2376,23 @@ export default function SchoolDashboard() {
                               <Power className="h-3.5 w-3.5 mr-1" />
                               {isInactive ? "Activate" : "Deactivate"}
                             </Button>
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="sm"
+                              disabled={deleteTeacherMutation.isPending}
+                              onClick={() =>
+                                setDeleteConfirmation({
+                                  type: "teacher",
+                                  id: String(tch.id),
+                                  fullName: tch.full_name,
+                                })
+                              }
+                              className="h-8 rounded-xl text-xs"
+                            >
+                              <Trash2 className="h-3.5 w-3.5 mr-1" />
+                              Delete
+                            </Button>
                           </div>
                         </CardContent>
                       </Card>
@@ -2510,10 +2749,11 @@ export default function SchoolDashboard() {
                 <div className="grid gap-3">
                   {filteredStudents.map((stu) => {
                     const isInactive = stu.status === "inactive";
+                    const isDeleted = stu.status === "deleted";
                     return (
                       <Card
                         key={stu.id}
-                        className={`rounded-2xl ${isInactive ? "opacity-70" : ""}`}
+                        className={`rounded-2xl ${isInactive || isDeleted ? "opacity-70" : ""}`}
                       >
                         <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div>
@@ -2525,7 +2765,11 @@ export default function SchoolDashboard() {
                                 variant="secondary"
                                 className="text-[10px]"
                               >
-                                {isInactive ? "inactive" : "active"}
+                                {isDeleted
+                                  ? "deleted"
+                                  : isInactive
+                                    ? "inactive"
+                                    : "active"}
                               </Badge>
                               <Badge variant="outline" className="text-[10px]">
                                 {stu.firebase_uid
@@ -2547,58 +2791,83 @@ export default function SchoolDashboard() {
                           </div>
 
                           <div className="flex items-center gap-2">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() =>
-                                setEditingStudent({
-                                  id: stu.id,
-                                  fullName: stu.full_name || "",
-                                  email: stu.email || "",
-                                  contactNo: stu.contact_no || "",
-                                  rollNumber: stu.roll_number || "",
-                                  classLevel: String(stu.class_level || 9),
-                                  section: stu.section || "",
-                                  medium:
-                                    stu.medium === "hindi"
-                                      ? "hindi"
-                                      : "english",
-                                  status: isInactive ? "inactive" : "active",
-                                })
-                              }
-                              className="h-8 rounded-xl text-xs"
-                            >
-                              <Pencil className="h-3.5 w-3.5 mr-1" />
-                              Edit
-                            </Button>
+                            {!isDeleted && (
+                              <>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() =>
+                                    setEditingStudent({
+                                      id: stu.id,
+                                      fullName: stu.full_name || "",
+                                      email: stu.email || "",
+                                      contactNo: stu.contact_no || "",
+                                      rollNumber: stu.roll_number || "",
+                                      classLevel: String(stu.class_level || 9),
+                                      section: stu.section || "",
+                                      medium:
+                                        stu.medium === "hindi"
+                                          ? "hindi"
+                                          : "english",
+                                      status: isInactive
+                                        ? "inactive"
+                                        : "active",
+                                    })
+                                  }
+                                  className="h-8 rounded-xl text-xs"
+                                >
+                                  <Pencil className="h-3.5 w-3.5 mr-1" />
+                                  Edit
+                                </Button>
 
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={updateStudentMutation.isPending}
-                              onClick={() =>
-                                updateStudentMutation.mutate({
-                                  id: stu.id,
-                                  fullName: stu.full_name,
-                                  email: stu.email || "",
-                                  contactNo: stu.contact_no || "",
-                                  rollNumber: stu.roll_number || "",
-                                  classLevel: Number(stu.class_level) || 9,
-                                  section: stu.section || "",
-                                  medium:
-                                    stu.medium === "hindi"
-                                      ? "hindi"
-                                      : "english",
-                                  status: isInactive ? "active" : "inactive",
-                                })
-                              }
-                              className="h-8 rounded-xl text-xs"
-                            >
-                              <Power className="h-3.5 w-3.5 mr-1" />
-                              {isInactive ? "Activate" : "Deactivate"}
-                            </Button>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={updateStudentMutation.isPending}
+                                  onClick={() =>
+                                    updateStudentMutation.mutate({
+                                      id: stu.id,
+                                      fullName: stu.full_name,
+                                      email: stu.email || "",
+                                      contactNo: stu.contact_no || "",
+                                      rollNumber: stu.roll_number || "",
+                                      classLevel: Number(stu.class_level) || 9,
+                                      section: stu.section || "",
+                                      medium:
+                                        stu.medium === "hindi"
+                                          ? "hindi"
+                                          : "english",
+                                      status: isInactive
+                                        ? "active"
+                                        : "inactive",
+                                    })
+                                  }
+                                  className="h-8 rounded-xl text-xs"
+                                >
+                                  <Power className="h-3.5 w-3.5 mr-1" />
+                                  {isInactive ? "Activate" : "Deactivate"}
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="destructive"
+                                  size="sm"
+                                  disabled={deleteStudentMutation.isPending}
+                                  onClick={() =>
+                                    setDeleteConfirmation({
+                                      type: "student",
+                                      id: String(stu.id),
+                                      fullName: stu.full_name,
+                                    })
+                                  }
+                                  className="h-8 rounded-xl text-xs"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5 mr-1" />
+                                  Delete
+                                </Button>
+                              </>
+                            )}
                           </div>
                         </CardContent>
                       </Card>
@@ -2611,6 +2880,80 @@ export default function SchoolDashboard() {
         )}
 
         {/* --- TAB 4: SCHOOL PROFILE & SETTINGS --- */}
+        {activeTab === "trash" && (
+          <div className="space-y-4">
+            <div>
+              <h2 className="text-xl font-extrabold flex items-center gap-2">
+                <Trash2 className="h-5 w-5" /> Student Trash
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">
+                Deleted student profiles are permanently removed after 30 days.
+                Previous test submissions and results are retained.
+              </p>
+            </div>
+            {isTrashLoading ? (
+              <Loader2 className="h-6 w-6 animate-spin mx-auto text-blue-600" />
+            ) : trashedStudents.length === 0 ? (
+              <Card className="rounded-2xl p-8 text-center text-xs text-slate-500">
+                Trash is empty.
+              </Card>
+            ) : (
+              <div className="grid gap-3">
+                {trashedStudents.map((student) => (
+                  <Card key={student.id} className="rounded-2xl">
+                    <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <p className="font-bold text-sm">{student.full_name}</p>
+                        <p className="text-xs text-slate-500">
+                          {student.email} · Class {student.class_level}
+                          {student.section ? `-${student.section}` : ""}
+                        </p>
+                        <p className="text-[11px] text-slate-400 mt-1">
+                          Deleted{" "}
+                          {student.deleted_at
+                            ? new Date(student.deleted_at).toLocaleDateString()
+                            : "—"}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Badge
+                          variant="outline"
+                          className="w-fit border-amber-300 text-amber-700"
+                        >
+                          {Number(student.days_remaining) <= 0
+                            ? "Deletion pending"
+                            : `${student.days_remaining} day(s) left`}
+                        </Badge>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={
+                            restoreStudentMutation.isPending ||
+                            Number(student.days_remaining) <= 0
+                          }
+                          onClick={() =>
+                            restoreStudentMutation.mutate({
+                              id: String(student.id),
+                            })
+                          }
+                        >
+                          {restoreStudentMutation.isPending ? (
+                            <Loader2 className="h-3.5 w-3.5 mr-1" />
+                          ) : (
+                            <RotateCcw className="h-3.5 w-3.5 mr-1" />
+                          )}
+                          Restore
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {activeTab === "settings" && (
           <Card className="rounded-3xl border-slate-200 dark:border-slate-800 max-w-3xl">
             <CardHeader>
@@ -3273,6 +3616,84 @@ export default function SchoolDashboard() {
         </DialogContent>
       </Dialog>
 
+      <AlertDialog
+        open={deleteConfirmation !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteConfirmation(null);
+        }}
+      >
+        <AlertDialogContent className="max-w-[calc(100%-2rem)] sm:max-w-md rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl dark:border-slate-800 dark:bg-slate-950">
+          <div className="p-6 pb-4">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-950/50 dark:text-red-400">
+              <AlertTriangle className="h-6 w-6" />
+            </div>
+            <AlertDialogHeader className="space-y-2 text-left">
+              <AlertDialogTitle className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+                Delete{" "}
+                {deleteConfirmation?.type === "teacher" ? "Teacher" : "Student"}
+                ?
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-sm leading-6 text-slate-600 dark:text-slate-400">
+                {deleteConfirmation?.type === "student" ? (
+                  <>
+                    Move{" "}
+                    <span className="font-semibold text-slate-900 dark:text-slate-100">
+                      {deleteConfirmation?.fullName || "this student"}
+                    </span>{" "}
+                    to Trash? The student profile will be permanently deleted
+                    after 30 days. Historical test submissions and results will
+                    be retained.
+                  </>
+                ) : (
+                  <>
+                    Permanently delete{" "}
+                    <span className="font-semibold text-slate-900 dark:text-slate-100">
+                      {deleteConfirmation?.fullName || "this teacher"}
+                    </span>
+                    ? This action cannot be undone. Existing tests will retain
+                    the teacher&apos;s name.
+                  </>
+                )}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+          </div>
+          <AlertDialogFooter className="flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50/80 p-4 sm:flex-row dark:border-slate-800 dark:bg-slate-900/50">
+            <AlertDialogCancel className="mt-0 h-10 rounded-xl border-slate-300 px-5 dark:border-slate-700">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={
+                deleteTeacherMutation.isPending ||
+                deleteStudentMutation.isPending
+              }
+              onClick={(event) => {
+                event.preventDefault();
+                if (!deleteConfirmation) return;
+                const target = deleteConfirmation;
+                setDeleteConfirmation(null);
+                if (target.type === "teacher") {
+                  deleteTeacherMutation.mutate({
+                    id: target.id,
+                    fullName: target.fullName,
+                  });
+                } else {
+                  deleteStudentMutation.mutate({
+                    id: target.id,
+                    fullName: target.fullName,
+                  });
+                }
+              }}
+              className="h-10 rounded-xl bg-red-600 px-5 font-semibold text-white hover:bg-red-700 focus:ring-red-600"
+            >
+              {deleteTeacherMutation.isPending ||
+              deleteStudentMutation.isPending
+                ? "Deleting..."
+                : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Questions Preview Dialog */}
       <Dialog open={showQuestionsDialog} onOpenChange={setShowQuestionsDialog}>
         <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto rounded-3xl p-6">
@@ -3292,36 +3713,137 @@ export default function SchoolDashboard() {
           </DialogHeader>
 
           {testDetails?.questions ? (
-            <div className="space-y-4 pt-2">
-              {testDetails.questions.map((q: any, idx: number) => (
-                <Card key={q.id} className="rounded-2xl">
-                  <CardContent className="p-4 space-y-2 text-xs">
-                    <p className="font-bold text-sm">
-                      Q{idx + 1}. {q.question}
-                    </p>
-                    {Array.isArray(q.options) && q.options.length > 0 && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {q.options.map((opt: string, oIdx: number) => (
-                          <div
-                            key={oIdx}
-                            className="p-2 rounded-xl border bg-slate-50 dark:bg-slate-900"
+            <div className="space-y-5 pt-2">
+              {testDetails.questions.map((q: any, idx: number) => {
+                let options: string[] = [];
+                if (Array.isArray(q.options)) options = q.options;
+                else if (typeof q.options === "string") {
+                  try {
+                    options = JSON.parse(q.options || "[]");
+                  } catch {
+                    options = [];
+                  }
+                }
+                return (
+                  <Card
+                    key={q.id}
+                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden"
+                  >
+                    <CardHeader className="p-4 bg-slate-50/70 dark:bg-slate-850/50 border-b border-slate-100 dark:border-slate-800">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <Badge
+                          variant="secondary"
+                          className="rounded-xl text-xs font-bold"
+                        >
+                          {t("teacherDashboard.question")} {idx + 1}
+                        </Badge>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setEditingQuestion({ ...q, options });
+                              setShowManualEditDialog(true);
+                            }}
+                            className="rounded-xl text-xs h-8"
                           >
-                            {opt}
-                          </div>
-                        ))}
+                            <Pencil className="h-3.5 w-3.5 mr-1" />
+                            {t("teacherDashboard.edit")}
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setEditingQuestion({ ...q, options });
+                              setShowAIEditDialog(true);
+                            }}
+                            className="rounded-xl text-xs h-8 bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-900"
+                          >
+                            <Sparkles className="h-3.5 w-3.5 mr-1 text-purple-600" />
+                            {t("teacherDashboard.aiEdit")}
+                          </Button>
+                        </div>
                       </div>
-                    )}
-                    <p className="text-emerald-700 dark:text-emerald-300 font-semibold">
-                      Correct Answer: {q.correctAnswer}
-                    </p>
-                    {q.explanation && (
-                      <p className="text-slate-500">
-                        Explanation: {q.explanation}
+                    </CardHeader>
+                    <CardContent className="p-5 space-y-4">
+                      <p className="font-semibold text-slate-900 dark:text-slate-100 text-sm leading-relaxed">
+                        {q.question}
                       </p>
-                    )}
-                  </CardContent>
-                </Card>
-              ))}
+                      {options.length > 0 && (
+                        <div className="space-y-2">
+                          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                            {t("teacherDashboard.options")}
+                          </p>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {options.map((opt: string, optIdx: number) => {
+                              const letter = String.fromCharCode(65 + optIdx);
+                              const cleaned = String(opt)
+                                .replace(/^[A-D][.)]?\s*/i, "")
+                                .trim();
+                              const correctOption = String(
+                                q.correctOption || "",
+                              )
+                                .trim()
+                                .toUpperCase();
+                              const correctAnswer = String(
+                                q.correctAnswer || "",
+                              ).trim();
+                              const isCorrect = correctOption
+                                ? correctOption === letter
+                                : correctAnswer === letter ||
+                                  correctAnswer.toLowerCase() ===
+                                    cleaned.toLowerCase() ||
+                                  correctAnswer.toLowerCase() ===
+                                    String(opt).toLowerCase();
+                              return (
+                                <div
+                                  key={optIdx}
+                                  className={`p-3 rounded-xl border text-xs font-medium flex items-center justify-between ${isCorrect ? "bg-emerald-50 text-emerald-900 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-800" : "bg-slate-50 text-slate-700 border-slate-200/80 dark:bg-slate-800/50 dark:text-slate-300 dark:border-slate-800"}`}
+                                >
+                                  <span>
+                                    <strong className="mr-1.5">
+                                      {letter}.
+                                    </strong>
+                                    {cleaned}
+                                  </span>
+                                  {isCorrect && (
+                                    <Badge className="bg-emerald-600 text-white text-[9px] font-bold rounded-full px-2 py-0.5 border-0">
+                                      {t(
+                                        "teacherDashboard.correctOptionLabel",
+                                        { defaultValue: "Correct" },
+                                      )}
+                                    </Badge>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                      {q.questionType === "open-ended" && (
+                        <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 space-y-1">
+                          <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                            {t("teacherDashboard.modelAnswer")}
+                          </p>
+                          <p className="text-xs text-emerald-900 dark:text-emerald-200">
+                            {q.correctAnswer}
+                          </p>
+                        </div>
+                      )}
+                      {q.explanation && (
+                        <div className="p-3.5 rounded-2xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-900 space-y-1">
+                          <p className="text-xs font-bold text-blue-800 dark:text-blue-300">
+                            {t("teacherDashboard.explanation")}
+                          </p>
+                          <p className="text-xs text-blue-900 dark:text-blue-200 leading-relaxed">
+                            {q.explanation}
+                          </p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
           ) : (
             <div className="p-8 text-center">
@@ -3330,6 +3852,264 @@ export default function SchoolDashboard() {
           )}
         </DialogContent>
       </Dialog>
+
+      {editingQuestion && (
+        <Dialog
+          open={showManualEditDialog}
+          onOpenChange={setShowManualEditDialog}
+        >
+          <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto rounded-3xl p-6">
+            <DialogHeader>
+              <DialogTitle className="text-lg font-bold">
+                {t("teacherDashboard.editQuestion")}
+              </DialogTitle>
+              <DialogDescription className="text-xs text-slate-500">
+                {t("teacherDashboard.manualEditDesc")}
+              </DialogDescription>
+            </DialogHeader>
+            <SchoolManualEditForm
+              question={editingQuestion}
+              isLoading={manualEditMutation.isPending}
+              onCancel={() => {
+                setShowManualEditDialog(false);
+                setEditingQuestion(null);
+              }}
+              onSave={(values) => {
+                if (!selectedTestId) return;
+                manualEditMutation.mutate({
+                  testId: selectedTestId,
+                  questionId: editingQuestion.id,
+                  ...values,
+                });
+              }}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {editingQuestion && (
+        <Dialog open={showAIEditDialog} onOpenChange={setShowAIEditDialog}>
+          <DialogContent className="max-w-xl rounded-3xl p-6">
+            <DialogHeader>
+              <DialogTitle className="text-lg font-bold flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-purple-600" />
+                {t("teacherDashboard.aiEdit")}
+              </DialogTitle>
+              <DialogDescription className="text-xs text-slate-500">
+                {t("teacherDashboard.aiEditDesc")}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 pt-2">
+              <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-100 dark:border-slate-800 text-xs">
+                <p className="font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  {t("teacherDashboard.currentQuestion")}
+                </p>
+                <p className="text-slate-600 dark:text-slate-400">
+                  {editingQuestion.question}
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  {t("teacherDashboard.feedbackLabel")}
+                </label>
+                <Textarea
+                  value={aiEditFeedback}
+                  onChange={(event) => setAIEditFeedback(event.target.value)}
+                  rows={4}
+                  placeholder="e.g. Make it more challenging, simplify the options, or improve the explanation"
+                  className="rounded-2xl border-slate-200 dark:border-slate-800 text-xs"
+                />
+              </div>
+              <div className="flex items-center gap-2 pt-2">
+                <Button
+                  onClick={() => {
+                    if (aiEditFeedback.trim().length < 10 || !selectedTestId)
+                      return;
+                    aiEditMutation.mutate({
+                      testId: selectedTestId,
+                      questionId: editingQuestion.id,
+                      feedback: aiEditFeedback.trim(),
+                    });
+                  }}
+                  disabled={
+                    aiEditMutation.isPending ||
+                    aiEditFeedback.trim().length < 10
+                  }
+                  className="bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-bold text-xs"
+                >
+                  {aiEditMutation.isPending ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      {t("teacherDashboard.improving")}
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-4 w-4 mr-2" />
+                      {t("teacherDashboard.improveAI")}
+                    </>
+                  )}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setShowAIEditDialog(false);
+                    setEditingQuestion(null);
+                    setAIEditFeedback("");
+                  }}
+                  disabled={aiEditMutation.isPending}
+                  className="rounded-xl text-xs"
+                >
+                  {t("teacherDashboard.cancel")}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+function SchoolManualEditForm({
+  question,
+  onSave,
+  onCancel,
+  isLoading,
+}: {
+  question: any;
+  onSave: (data: any) => void;
+  onCancel: () => void;
+  isLoading: boolean;
+}) {
+  const { t } = useTranslation();
+  const [questionText, setQuestionText] = useState(question.question || "");
+  const [options, setOptions] = useState<string[]>(
+    question.options || ["", "", "", ""],
+  );
+  const [correctOption, setCorrectOption] = useState(
+    question.correctOption || "A",
+  );
+  const [correctAnswer, setCorrectAnswer] = useState(
+    question.correctAnswer || "",
+  );
+  const [explanation, setExplanation] = useState(question.explanation || "");
+  const isMCQ = question.questionType === "mcq";
+
+  return (
+    <div className="space-y-4 pt-2 text-xs">
+      <div className="space-y-1.5">
+        <label className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+          {t("teacherDashboard.question")}
+        </label>
+        <Textarea
+          value={questionText}
+          onChange={(event) => setQuestionText(event.target.value)}
+          rows={3}
+          className="rounded-xl border-slate-200 dark:border-slate-800 text-xs"
+        />
+      </div>
+      {isMCQ ? (
+        <>
+          <div className="space-y-2">
+            <label className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+              {t("teacherDashboard.options")}
+            </label>
+            {options.map((option, index) => (
+              <div key={index} className="flex gap-2 items-center">
+                <span className="font-bold text-slate-500 w-5">
+                  {String.fromCharCode(65 + index)}.
+                </span>
+                <Input
+                  value={option}
+                  onChange={(event) =>
+                    setOptions((current) =>
+                      current.map((item, itemIndex) =>
+                        itemIndex === index ? event.target.value : item,
+                      ),
+                    )
+                  }
+                  placeholder={`Option ${String.fromCharCode(65 + index)}`}
+                  className="rounded-xl border-slate-200 dark:border-slate-800 text-xs"
+                />
+              </div>
+            ))}
+          </div>
+          <div className="space-y-1.5">
+            <label className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+              {t("teacherDashboard.correctOption")}
+            </label>
+            <Select value={correctOption} onValueChange={setCorrectOption}>
+              <SelectTrigger className="rounded-xl border-slate-200 dark:border-slate-800 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl text-xs">
+                {["A", "B", "C", "D"].map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {t("teacherDashboard.option")} {value}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </>
+      ) : (
+        <div className="space-y-1.5">
+          <label className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+            {t("teacherDashboard.correctAnswer")}
+          </label>
+          <Textarea
+            value={correctAnswer}
+            onChange={(event) => setCorrectAnswer(event.target.value)}
+            rows={2}
+            className="rounded-xl border-slate-200 dark:border-slate-800 text-xs"
+          />
+        </div>
+      )}
+      <div className="space-y-1.5">
+        <label className="font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+          {t("teacherDashboard.explanation")}
+        </label>
+        <Textarea
+          value={explanation}
+          onChange={(event) => setExplanation(event.target.value)}
+          rows={3}
+          className="rounded-xl border-slate-200 dark:border-slate-800 text-xs"
+        />
+      </div>
+      <div className="flex gap-2 pt-2">
+        <Button
+          onClick={() =>
+            onSave({
+              question: questionText,
+              options: isMCQ ? options : undefined,
+              correctOption: isMCQ ? correctOption : undefined,
+              correctAnswer: isMCQ
+                ? options[correctOption.charCodeAt(0) - 65]
+                : correctAnswer,
+              explanation,
+            })
+          }
+          disabled={isLoading}
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold"
+        >
+          {isLoading ? (
+            <>
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              {t("teacherDashboard.saving")}
+            </>
+          ) : (
+            "Save Changes"
+          )}
+        </Button>
+        <Button
+          variant="outline"
+          onClick={onCancel}
+          disabled={isLoading}
+          className="rounded-xl text-xs"
+        >
+          {t("teacherDashboard.cancel")}
+        </Button>
+      </div>
     </div>
   );
 }
