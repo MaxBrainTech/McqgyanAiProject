@@ -1215,6 +1215,7 @@
     "viewQuestions": "View Questions",
     "hideQuestions": "Hide Questions",
     "retest": "Retest",
+    "pleaseEnterValidCode": "Please enter a valid code",
     "timesUpTitle": "Time's Up!",
     "timesUpDesc": "Your test time has ended and your attempt has been submitted."
   }
