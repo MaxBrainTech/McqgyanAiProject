@@ -657,11 +657,7 @@ export function registerSchoolRoutes(app: Express) {
         return res.status(400).json({ error: "Enter a valid contact number." });
       }
 
-      const invitationToken = randomBytes(32).toString("hex");
-      const invitationHash = createHash("sha256")
-        .update(invitationToken)
-        .digest("hex");
-      const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
+      let invitationHash: string | null = null;
       try {
         const duplicateStudent = await pool.query(
           `SELECT id FROM ${tables.students} WHERE LOWER(email)=$1 AND status <> 'deleted' LIMIT 1`,
@@ -672,10 +668,34 @@ export function registerSchoolRoutes(app: Express) {
             error: "A student with this email already exists in this school.",
           });
         }
+
+        // student_profiles is the website's PostgreSQL record of registered students.
+        // Matching user_id is retained as the Firebase UID for direct school linking.
+        const registeredProfile = await pool.query(
+          `SELECT user_id FROM student_profiles
+           WHERE LOWER(TRIM(email_address)) = $1
+           LIMIT 1`,
+          [normalizedEmail],
+        );
+        const alreadyRegistered = registeredProfile.rows.length > 0;
+        const firebaseUid = alreadyRegistered
+          ? registeredProfile.rows[0].user_id
+          : null;
+        let invitationToken: string | null = null;
+        let expiresAt: Date | null = null;
+
+        if (!alreadyRegistered) {
+          invitationToken = randomBytes(32).toString("hex");
+          invitationHash = createHash("sha256")
+            .update(invitationToken)
+            .digest("hex");
+          expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
+        }
+
         const inserted = await pool.query(
           `INSERT INTO ${tables.students}
-            (full_name,email,contact_no,roll_number,class_level,section,medium,status,invitation_token_hash,invitation_expires_at)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,'active',$8,$9)
+            (full_name,email,contact_no,roll_number,class_level,section,medium,status,invitation_token_hash,invitation_expires_at,firebase_uid,registered_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,'active',$8,$9,$10,CASE WHEN $10::varchar IS NOT NULL THEN NOW() ELSE NULL END)
            RETURNING id,full_name,email,contact_no,roll_number,class_level,section,medium,status,created_at`,
           [
             String(fullName).trim(),
@@ -687,34 +707,44 @@ export function registerSchoolRoutes(app: Express) {
             normalizedMedium,
             invitationHash,
             expiresAt,
+            firebaseUid,
           ],
         );
-        const appUrl = String(
-          process.env.APP_URL || process.env.BASE_URL || "",
-        ).replace(/\/+$/, "");
-        if (!appUrl)
-          throw new Error(
-            "APP_URL must be configured to send student invitations.",
+
+        if (!alreadyRegistered) {
+          const appUrl = String(
+            process.env.APP_URL || process.env.BASE_URL || "",
+          ).replace(/\/+$/, "");
+          if (!appUrl)
+            throw new Error(
+              "APP_URL must be configured to send student invitations.",
+            );
+          const invitationUrl = `${appUrl}/signup?schoolInvite=${encodeURIComponent(invitationToken!)}`;
+          await sendSchoolStudentInvitationEmail(
+            normalizedEmail,
+            String(fullName).trim(),
+            schoolAuth.schoolName,
+            invitationUrl,
           );
-        const invitationUrl = `${appUrl}/signup?schoolInvite=${encodeURIComponent(invitationToken)}`;
-        await sendSchoolStudentInvitationEmail(
-          normalizedEmail,
-          String(fullName).trim(),
-          schoolAuth.schoolName,
-          invitationUrl,
-        );
+        }
+
         return res.status(201).json({
           student: inserted.rows[0],
-          invitationSent: true,
-          message: "Student added. A registration invitation has been emailed.",
+          invitationSent: !alreadyRegistered,
+          alreadyRegistered,
+          message: alreadyRegistered
+            ? "Student added and linked to the existing website account. No registration email was sent."
+            : "Student added. A registration invitation has been emailed.",
         });
       } catch (error: any) {
-        await pool
-          .query(
-            `DELETE FROM ${tables.students} WHERE invitation_token_hash=$1`,
-            [invitationHash],
-          )
-          .catch(() => undefined);
+        if (invitationHash) {
+          await pool
+            .query(
+              `DELETE FROM ${tables.students} WHERE invitation_token_hash=$1`,
+              [invitationHash],
+            )
+            .catch(() => undefined);
+        }
         console.error("[SCHOOL ADD STUDENT ERROR]", error);
         return res.status(error?.code === "23505" ? 409 : 500).json({
           error:
@@ -886,13 +916,11 @@ export function registerSchoolRoutes(app: Express) {
         const appUrl = String(
           process.env.APP_URL || process.env.BASE_URL || "",
         ).replace(/\/+$/, "");
-        if (!appUrl)
-          return res.status(500).json({
-            error: "APP_URL must be configured to send student invitations.",
-          });
 
         let imported = 0;
         let skipped = 0;
+        let invitationsSent = 0;
+        let alreadyRegistered = 0;
         const errors: string[] = [];
         for (let i = 0; i < rows.length; i++) {
           const item = rows[i] || {};
@@ -943,15 +971,38 @@ export function registerSchoolRoutes(app: Express) {
             );
             continue;
           }
-          const invitationToken = randomBytes(32).toString("hex");
-          const invitationHash = createHash("sha256")
-            .update(invitationToken)
-            .digest("hex");
+          let invitationHash: string | null = null;
           try {
+            const registeredProfile = await pool.query(
+              `SELECT user_id FROM student_profiles
+               WHERE LOWER(TRIM(email_address)) = $1
+               LIMIT 1`,
+              [email],
+            );
+            const isAlreadyRegistered = registeredProfile.rows.length > 0;
+            const firebaseUid = isAlreadyRegistered
+              ? registeredProfile.rows[0].user_id
+              : null;
+            let invitationToken: string | null = null;
+            let invitationExpiresAt: Date | null = null;
+
+            if (!isAlreadyRegistered) {
+              if (!appUrl) {
+                throw new Error(
+                  "APP_URL must be configured to send student invitations.",
+                );
+              }
+              invitationToken = randomBytes(32).toString("hex");
+              invitationHash = createHash("sha256")
+                .update(invitationToken)
+                .digest("hex");
+              invitationExpiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
+            }
+
             await pool.query(
               `INSERT INTO ${tables.students}
-                (full_name,email,contact_no,roll_number,class_level,section,medium,status,invitation_token_hash,invitation_expires_at)
-               VALUES ($1,$2,$3,$4,$5,$6,$7,'active',$8,NOW() + INTERVAL '48 hours')`,
+                (full_name,email,contact_no,roll_number,class_level,section,medium,status,invitation_token_hash,invitation_expires_at,firebase_uid,registered_at)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,'active',$8,$9,$10,CASE WHEN $10::varchar IS NOT NULL THEN NOW() ELSE NULL END)`,
               [
                 fullName,
                 email,
@@ -961,29 +1012,44 @@ export function registerSchoolRoutes(app: Express) {
                 section,
                 medium,
                 invitationHash,
+                invitationExpiresAt,
+                firebaseUid,
               ],
             );
-            await sendSchoolStudentInvitationEmail(
-              email,
-              fullName,
-              schoolAuth.schoolName,
-              `${appUrl}/signup?schoolInvite=${encodeURIComponent(invitationToken)}`,
-            );
+            if (!isAlreadyRegistered) {
+              await sendSchoolStudentInvitationEmail(
+                email,
+                fullName,
+                schoolAuth.schoolName,
+                `${appUrl}/signup?schoolInvite=${encodeURIComponent(invitationToken!)}`,
+              );
+              invitationsSent++;
+            } else {
+              alreadyRegistered++;
+            }
             imported++;
           } catch (rowError: any) {
-            await pool
-              .query(
-                `DELETE FROM ${tables.students} WHERE invitation_token_hash=$1`,
-                [invitationHash],
-              )
-              .catch(() => undefined);
+            if (invitationHash) {
+              await pool
+                .query(
+                  `DELETE FROM ${tables.students} WHERE invitation_token_hash=$1`,
+                  [invitationHash],
+                )
+                .catch(() => undefined);
+            }
             skipped++;
             errors.push(
               `Row ${i + 1}: ${rowError?.message || "Could not add student."}`,
             );
           }
         }
-        return res.json({ imported, skipped, errors: errors.slice(0, 20) });
+        return res.json({
+          imported,
+          skipped,
+          invitationsSent,
+          alreadyRegistered,
+          errors: errors.slice(0, 20),
+        });
       } catch (error) {
         console.error("[SCHOOL BULK STUDENTS ERROR]", error);
         return res
