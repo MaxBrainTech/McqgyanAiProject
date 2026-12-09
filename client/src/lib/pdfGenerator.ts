@@ -44,6 +44,8 @@ type GenerateQuizPdfOptions = {
   difficulty: string;
   language: string;
   shareCode?: string;
+  studentName?: string;
+  studentEmail?: string;
   questions: PdfQuestion[];
   fileName: string;
   labels: PdfLabels;
@@ -129,6 +131,8 @@ export async function generateQuizPdf({
   difficulty,
   language,
   shareCode,
+  studentName,
+  studentEmail,
   questions,
   fileName,
   labels,
@@ -343,10 +347,15 @@ export async function generateQuizPdf({
   let y = topStart;
 
   // --- TEST INFO HEADER CARD ---
+  const cleanStudentName = (studentName || "").trim();
+  const cleanStudentEmail = (studentEmail || "").trim();
+  const hasStudentInfo = Boolean(cleanStudentName || cleanStudentEmail);
+  const infoCardHeight = hasStudentInfo ? 27 : 20;
+
   pdf.setFillColor(248, 250, 252);
   pdf.setDrawColor(226, 232, 240);
   pdf.setLineWidth(0.3);
-  pdf.roundedRect(margin, y, contentWidth, 20, 2.5, 2.5, "FD");
+  pdf.roundedRect(margin, y, contentWidth, infoCardHeight, 2.5, 2.5, "FD");
 
   setPdfFont("bold", 11);
   pdf.setTextColor(15, 23, 42);
@@ -362,7 +371,16 @@ export async function generateQuizPdf({
     pdf.text(`${cleanLabel(labels.shareCode, "Code")}: ${shareCode}`, pageWidth - margin - 4, y + 13.5, { align: "right" });
   }
 
-  y += 25;
+  if (hasStudentInfo) {
+    if (cleanStudentName) {
+      pdf.text(`Student: ${cleanStudentName}`, margin + 4, y + 21);
+    }
+    if (cleanStudentEmail) {
+      pdf.text(`Email: ${cleanStudentEmail}`, cleanStudentName ? margin + 78 : margin + 4, y + 21);
+    }
+  }
+
+  y += infoCardHeight + 5;
 
   // --- SCORE SUMMARY CARD (FOR ANSWERS / REVIEW MODE) ---
   if (scoreSummary && mode === "answers") {

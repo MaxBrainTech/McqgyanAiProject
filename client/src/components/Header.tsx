@@ -277,7 +277,7 @@ export default function Header() {
     if (location.pathname === "/test") {
       const key = "mcqgyaan_active_test_session";
       const raw = localStorage.getItem(key);
-      if (!raw) return true;
+      if (!raw) return false;
       const parsed = readSyncOrCachedSession(key, cachedActiveTestRef.current);
       if (!parsed && raw.startsWith("enc1.")) return true;
       return Boolean(!parsed?.showSummary);

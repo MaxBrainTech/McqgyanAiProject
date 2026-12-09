@@ -15,6 +15,7 @@ interface FeedbackSectionProps {
   isCorrect: boolean;
   encouragement: string;
   question?: string;
+  questionNumber?: number;
   language?: string;
   isLastQuestion?: boolean;
   compact?: boolean;
@@ -30,6 +31,7 @@ export default function FeedbackSection({
   isCorrect,
   encouragement,
   question,
+  questionNumber,
   language = 'french',
   isLastQuestion = false,
   compact = false,
@@ -215,6 +217,9 @@ export default function FeedbackSection({
           {question && (
             <div className="rounded-xl border border-primary/20 bg-background/80 px-3.5 py-2.5">
               <p className={`${compact ? "text-sm sm:text-base leading-snug" : "text-base sm:text-lg leading-relaxed"} font-medium text-foreground`}>
+                {questionNumber ? (
+                  <span className="font-bold text-primary mr-1.5">Q{questionNumber}.</span>
+                ) : null}
                 {question}
               </p>
             </div>

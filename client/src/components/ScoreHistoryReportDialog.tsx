@@ -34,6 +34,8 @@ import {
   type ScoreHistoryEntry,
   type ScoreInsightSnapshot,
 } from "@/lib/scoreHistory";
+import { getAuth } from "firebase/auth";
+import { authFetch } from "@/lib/authSession";
 import { getSubjectLabel } from "@/lib/quizText";
 import { generateHistoryReportPdf } from "@/lib/historyPdf";
 import { generateQuizPdf, type PdfQuestion } from "@/lib/pdfGenerator";
@@ -43,6 +45,8 @@ type ScoreHistoryReportDialogProps = {
   onOpenChange: (open: boolean) => void;
   entries: ScoreHistoryEntry[];
   activeClassLevel?: number | null;
+  studentName?: string;
+  studentEmail?: string;
 };
 
 const normalizeQuestionPaperItem = (item: any, index: number) => {
@@ -174,12 +178,54 @@ export default function ScoreHistoryReportDialog({
   onOpenChange,
   entries,
   activeClassLevel,
+  studentName,
+  studentEmail,
 }: ScoreHistoryReportDialogProps) {
   const { t, i18n } = useTranslation();
   const isHindi = i18n.language.startsWith("hi");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showQuestionPaper, setShowQuestionPaper] = useState(true);
   const [expandedSubjects, setExpandedSubjects] = useState<Record<string, boolean>>({});
+  const [resolvedStudentName, setResolvedStudentName] = useState<string>(() => (studentName || "").trim());
+  const [resolvedStudentEmail, setResolvedStudentEmail] = useState<string>(() => (studentEmail || "").trim());
+
+  useEffect(() => {
+    const propName = (studentName || "").trim();
+    const propEmail = (studentEmail || "").trim();
+    if (propName) setResolvedStudentName(propName);
+    if (propEmail) setResolvedStudentEmail(propEmail);
+    if (!open || (propName && propEmail)) return;
+
+    const user = getAuth().currentUser;
+    if (!user) return;
+    let cancelled = false;
+
+    const fallbackName = user.displayName?.trim() || user.email?.split("@")[0] || "";
+    const fallbackEmail = user.email?.trim() || "";
+    if (!propName && fallbackName) setResolvedStudentName((prev) => prev || fallbackName);
+    if (!propEmail && fallbackEmail) setResolvedStudentEmail((prev) => prev || fallbackEmail);
+
+    if (!user.uid) return;
+    (async () => {
+      try {
+        const res = await authFetch(`/api/student-profile?userId=${encodeURIComponent(user.uid)}`);
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        const profileName = String(data?.fullName ?? "").trim();
+        const profileEmail = String(data?.email ?? "").trim();
+        if (!cancelled) {
+          if (!propName && profileName) setResolvedStudentName(profileName);
+          if (!propEmail && profileEmail) setResolvedStudentEmail(profileEmail);
+        }
+      } catch {
+        // Keep auth fallback values
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, studentName, studentEmail]);
 
   const trendChartConfig = useMemo(
     () => ({
@@ -482,6 +528,8 @@ export default function ScoreHistoryReportDialog({
       classLevel: (visibleQuestionPaper.classLevel ?? selectedClassLevel) || "General",
       difficulty: visibleQuestionPaper.difficulty || selectedEntry.difficulty || "Easy",
       language: visibleQuestionPaper.language || selectedEntry.language || "en",
+      studentName: resolvedStudentName || undefined,
+      studentEmail: resolvedStudentEmail || undefined,
       questions,
       fileName: `${(visibleQuestionPaper.title || selectedEntry.subject || t("question_paper_title"))
         .replace(/[\\/:*?"<>|]+/g, "-")

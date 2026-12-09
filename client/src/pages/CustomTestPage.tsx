@@ -792,12 +792,15 @@ export default function CustomTestPage() {
           // Keep original error message
         }
       }
+      const isNotFound =
+        description.trim().toLowerCase() === "test not found" ||
+        description.trim().toLowerCase().includes("not found");
       toast({
         variant: "destructive",
         title: description.toLowerCase().includes("already submitted")
           ? t("error")
           : t("test_not_found"),
-        description,
+        description: isNotFound ? t("testUi.pleaseEnterValidCode") : description,
       });
     } finally {
       setIsLoadingTest(false);
@@ -893,6 +896,8 @@ export default function CustomTestPage() {
       ),
       language: i18n.language || "en",
       shareCode,
+      studentName: studentName.trim() || undefined,
+      studentEmail: auth.currentUser?.email?.trim() || undefined,
       fileName: `${(testData?.test?.title || t("question_paper_title")).replace(/[\\/:*?"<>|]+/g, "-")}.pdf`,
       labels: {
         appName: "MCQGyaan AI",
@@ -1023,6 +1028,8 @@ export default function CustomTestPage() {
       ),
       language: i18n.language || "en",
       shareCode,
+      studentName: studentName.trim() || undefined,
+      studentEmail: auth.currentUser?.email?.trim() || undefined,
       mode: "answers",
       fileName: `${(testData?.test?.title || t("download_answer_sheet")).replace(/[\\/:*?"<>|]+/g, "-")}-answers.pdf`,
       labels: {

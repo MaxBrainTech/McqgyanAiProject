@@ -213,6 +213,7 @@ import { motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getAuth } from "firebase/auth";
+import { authFetch } from "@/lib/authSession";
 import { getSubjectLabel, getSubjectTestTitle } from "@/lib/quizText";
 import ScoreHistoryReportDialog from "@/components/ScoreHistoryReportDialog";
 import {
@@ -263,6 +264,45 @@ export default function TestSummary({
   const [reportOpen, setReportOpen] = useState(false);
   const [showQuestionReview, setShowQuestionReview] = useState(false);
   const [historyEntries, setHistoryEntries] = useState<ScoreHistoryEntry[]>(() => loadScoreHistory());
+  const [studentName, setStudentName] = useState<string>(() => {
+    const user = getAuth().currentUser;
+    return user?.displayName?.trim() || user?.email?.split("@")[0] || "";
+  });
+  const [studentEmail, setStudentEmail] = useState<string>(() => {
+    const user = getAuth().currentUser;
+    return user?.email?.trim() || "";
+  });
+
+  useEffect(() => {
+    const user = getAuth().currentUser;
+    if (!user?.uid) return;
+
+    let cancelled = false;
+    const fallbackName = user.displayName?.trim() || user.email?.split("@")[0] || "";
+    const fallbackEmail = user.email?.trim() || "";
+    if (fallbackName) setStudentName((prev) => prev || fallbackName);
+    if (fallbackEmail) setStudentEmail((prev) => prev || fallbackEmail);
+
+    (async () => {
+      try {
+        const res = await authFetch(`/api/student-profile?userId=${encodeURIComponent(user.uid)}`);
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        const profileName = String(data?.fullName ?? "").trim();
+        const profileEmail = String(data?.email ?? "").trim();
+        if (!cancelled) {
+          if (profileName) setStudentName(profileName);
+          if (profileEmail) setStudentEmail(profileEmail);
+        }
+      } catch {
+        // Keep auth fallback values
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleOpenReport = () => {
     const list = loadScoreHistory();
@@ -555,6 +595,15 @@ export default function TestSummary({
                   <p className="text-xs sm:text-sm text-muted-foreground">
                     {getSubjectTestTitle(subject, t)}
                   </p>
+                  {(studentName || studentEmail) && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+                      {studentName && (
+                        <span className="font-semibold text-foreground">{studentName}</span>
+                      )}
+                      {studentName && studentEmail && <span aria-hidden="true">•</span>}
+                      {studentEmail && <span className="break-all">{studentEmail}</span>}
+                    </div>
+                  )}
                 </div>
 
                 <Button
@@ -970,6 +1019,8 @@ export default function TestSummary({
         onOpenChange={setReportOpen}
         entries={dialogEntries}
         activeClassLevel={classLevel || undefined}
+        studentName={studentName}
+        studentEmail={studentEmail}
       />
     </motion.div>
   );

@@ -974,6 +974,7 @@ function TestPageInner({
                 <FeedbackSection
                   compact
                   question={currentQuestion}
+                  questionNumber={questionNumber}
                   score={feedbackData.score}
                   maxScore={10}
                   feedback={feedbackData.feedback}
