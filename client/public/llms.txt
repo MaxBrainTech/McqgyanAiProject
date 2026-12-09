@@ -1,0 +1,16 @@
+# MCQGyaan AI
+
+> Smart AI-Based Practice & Evaluation Tool for CBSE Class 6–10 Students, Teachers, and Language Learners.
+
+## Key Capabilities
+- **All Subjects (CBSE Class 6–10)**: Chapter-wise and custom-topic AI mock tests with live timer, question navigator, instant explanations, and retest support.
+- **Language Learning**: Practice English, Hindi, French, German, Spanish, Marathi, and Kannada with instant AI evaluation.
+- **Custom MCQ Tests**: Teachers create timed assessments with share codes; students take them with instant scoring and PDF reports.
+- **Answer Sheet Evaluator**: AI-powered evaluation of handwritten answer sheets.
+
+## Public Pages
+- [Home](https://mcqgyaanai.maxbraintech.com/)
+- [Features](https://mcqgyaanai.maxbraintech.com/features)
+- [Pricing](https://mcqgyaanai.maxbraintech.com/pricing)
+- [Contact](https://mcqgyaanai.maxbraintech.com/contact)
+- [About Us](https://mcqgyaanai.maxbraintech.com/about-us)
