@@ -1,53 +1,55 @@
-import { useEffect, useState } from "react";
-import NotFound from "@/pages/NotFound";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "./lib/queryClient";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import ForgotPassword from "@/pages/ForgotPassword";
-import ResetPassword from "@/pages/ResetPassword";
 
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ScrollToTop from "@/components/ScrollToTop";
 
-// Navigation Pages
 import Home from "@/pages/Home";
-import Features from "@/pages/Features";
-import PricingPage from "@/pages/PricingPage";
-import Contact from "@/pages/Contact";
-import Login from "@/pages/Login";
-import LoginChoice from "./pages/LoginChoice";
-import AboutUs from "@/pages/AboutUs";
-import TermsAndConditions from "@/pages/TermsAndConditions";
-import PrivacyPolicy from "@/pages/PrivacyPolicy";
-import RefundPolicy from "@/pages/RefundPolicy";
-import Disclaimer from "@/pages/Disclaimer";
-
-// MCQ System Pages
-import TestPage from "@/pages/TestPage";
-import TeacherAuth from "@/pages/TeacherAuth";
-import TeacherDashboard from "@/pages/TeacherDashboard";
-import CustomTestPage from "@/pages/CustomTestPage";
-import AnswerSheetEvaluator from "@/pages/AnswerSheetEvaluator";
-import Signup from "@/pages/Signup";
-import StudentProfile from "@/pages/StudentProfile";
 import {
   TeacherRouteGuard,
   StudentProfileRouteGuard,
   StudentRouteGuard,
   SchoolRouteGuard,
 } from "@/components/RoleRouteGuards";
-import TeacherVerificationPending from "@/pages/TeacherVerificationPending";
-import TeacherApprovalPending from "@/pages/TeacherApprovalPending";
-import AdminLogin from "@/pages/AdminLogin";
-import AdminDashboard from "@/pages/AdminDashboard";
-import AdminTeacherDetails from "@/pages/AdminTeacherDetails";
-import AdminStudentDetails from "@/pages/AdminStudentDetails";
 import { AdminRouteGuard } from "@/components/AdminRouteGuard";
-import SchoolAuth from "@/pages/SchoolAuth";
-import SchoolDashboard from "@/pages/SchoolDashboard";
+
+const NotFound = lazy(() => import("@/pages/NotFound"));
+const ForgotPassword = lazy(() => import("@/pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
+const Features = lazy(() => import("@/pages/Features"));
+const PricingPage = lazy(() => import("@/pages/PricingPage"));
+const Contact = lazy(() => import("@/pages/Contact"));
+const Login = lazy(() => import("@/pages/Login"));
+const LoginChoice = lazy(() => import("./pages/LoginChoice"));
+const AboutUs = lazy(() => import("@/pages/AboutUs"));
+const TermsAndConditions = lazy(() => import("@/pages/TermsAndConditions"));
+const PrivacyPolicy = lazy(() => import("@/pages/PrivacyPolicy"));
+const RefundPolicy = lazy(() => import("@/pages/RefundPolicy"));
+const Disclaimer = lazy(() => import("@/pages/Disclaimer"));
+const TestPage = lazy(() => import("@/pages/TestPage"));
+const TeacherAuth = lazy(() => import("@/pages/TeacherAuth"));
+const TeacherDashboard = lazy(() => import("@/pages/TeacherDashboard"));
+const CustomTestPage = lazy(() => import("@/pages/CustomTestPage"));
+const AnswerSheetEvaluator = lazy(() => import("@/pages/AnswerSheetEvaluator"));
+const Signup = lazy(() => import("@/pages/Signup"));
+const StudentProfile = lazy(() => import("@/pages/StudentProfile"));
+const TeacherVerificationPending = lazy(
+  () => import("@/pages/TeacherVerificationPending"),
+);
+const TeacherApprovalPending = lazy(
+  () => import("@/pages/TeacherApprovalPending"),
+);
+const AdminLogin = lazy(() => import("@/pages/AdminLogin"));
+const AdminDashboard = lazy(() => import("@/pages/AdminDashboard"));
+const AdminTeacherDetails = lazy(() => import("@/pages/AdminTeacherDetails"));
+const AdminStudentDetails = lazy(() => import("@/pages/AdminStudentDetails"));
+const SchoolAuth = lazy(() => import("@/pages/SchoolAuth"));
+const SchoolDashboard = lazy(() => import("@/pages/SchoolDashboard"));
 
 // <Route path="/signup" element={<Signup />} />
 
@@ -97,6 +99,13 @@ function AppShell() {
       {!isAdminRoute && !isSchoolDashboardRoute && <Header />}
 
       <main className="flex-1 w-full overflow-x-hidden">
+        <Suspense
+          fallback={
+            <div className="flex min-h-[50vh] items-center justify-center">
+              <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" />
+            </div>
+          }
+        >
         <Routes>
           {/* Navbar Pages */}
           <Route path="/" element={<Home />} />
@@ -194,6 +203,7 @@ function AppShell() {
           />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </main>
 
       {!hideFooter && <Footer />}

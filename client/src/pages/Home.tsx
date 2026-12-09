@@ -269,8 +269,9 @@ export default function Home() {
   // Load chapters when subject is selected
 
   const handleStudentCustomMCQ = () => {
+    localStorage.removeItem("mcqgyaan_custom_test_active_code");
     if (isStudentSession) {
-      navigate("/custom-test");
+      navigate("/custom-test", { state: { freshEntry: true } });
       return;
     }
 
@@ -1613,7 +1614,10 @@ export default function Home() {
               <div className="mx-auto max-w-xl">
                 <Card
                   className="cursor-pointer border-2 border-accent p-8 text-center transition-all hover:border-accent hover-elevate"
-                  onClick={() => navigate("/custom-test")}
+                  onClick={() => {
+                    localStorage.removeItem("mcqgyaan_custom_test_active_code");
+                    navigate("/custom-test", { state: { freshEntry: true } });
+                  }}
                   data-testid="card-role-student"
                 >
                   <div className="mb-4 inline-flex rounded-full bg-accent/10 p-4">
