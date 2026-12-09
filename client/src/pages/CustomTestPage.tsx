@@ -487,8 +487,8 @@ export default function CustomTestPage() {
           setShareCode("");
           toast({
             variant: "destructive",
-            title: t("test_not_found"),
-            description: t("invalid_share_code"),
+            title: t("alert", { defaultValue: "Alert" }),
+            description: t("testUi.pleaseEnterValidCode"),
           });
         }
       }
@@ -799,7 +799,7 @@ export default function CustomTestPage() {
         variant: "destructive",
         title: description.toLowerCase().includes("already submitted")
           ? t("error")
-          : t("test_not_found"),
+          : t("alert", { defaultValue: "Alert" }),
         description: isNotFound ? t("testUi.pleaseEnterValidCode") : description,
       });
     } finally {
@@ -1617,8 +1617,8 @@ export default function CustomTestPage() {
                 <div className="bg-gradient-to-br from-primary/5 to-primary/10 rounded-xl border border-primary/20 p-3 sm:p-4">
                   <div className="flex items-start gap-2 sm:gap-3">
                     <div className="mt-0.5">
-                      <div className="w-7 h-7 text-sm rounded-full bg-primary/20 flex items-center justify-center">
-                        <span className="text-primary font-bold">Q</span>
+                      <div className="min-w-7 h-7 px-1.5 text-sm rounded-full bg-primary/20 flex items-center justify-center">
+                        <span className="text-primary font-bold">Q{currentQuestionIndex + 1}</span>
                       </div>
                     </div>
                     <div className="flex-1">

@@ -363,20 +363,35 @@ export async function generateQuizPdf({
 
   setPdfFont("normal", 9);
   pdf.setTextColor(71, 85, 105);
-  pdf.text(`${cleanLabel(labels.subject, "Subject")}: ${formatSubjectName(subject)}`, margin + 4, y + 13.5);
-  pdf.text(`${cleanLabel(labels.class, "Class")}: ${classLevel && classLevel !== "0" && classLevel !== 0 ? classLevel : "General"}`, margin + 65, y + 13.5);
-  pdf.text(`${cleanLabel(labels.difficulty, "Difficulty")}: ${formatDifficulty(difficulty)}`, margin + 112, y + 13.5);
-
-  if (shareCode) {
-    pdf.text(`${cleanLabel(labels.shareCode, "Code")}: ${shareCode}`, pageWidth - margin - 4, y + 13.5, { align: "right" });
-  }
 
   if (hasStudentInfo) {
+    const studentY = y + 13.5;
+    const detailsY = y + 20.5;
+
     if (cleanStudentName) {
-      pdf.text(`Student: ${cleanStudentName}`, margin + 4, y + 21);
+      pdf.text(`Student: ${cleanStudentName}`, margin + 4, studentY);
     }
     if (cleanStudentEmail) {
-      pdf.text(`Email: ${cleanStudentEmail}`, cleanStudentName ? margin + 78 : margin + 4, y + 21);
+      const emailX = cleanStudentName
+        ? Math.max(margin + 65, margin + 4 + pdf.getTextWidth(`Student: ${cleanStudentName}`) + 10)
+        : margin + 4;
+      pdf.text(`Email: ${cleanStudentEmail}`, emailX, studentY);
+    }
+
+    pdf.text(`${cleanLabel(labels.subject, "Subject")}: ${formatSubjectName(subject)}`, margin + 4, detailsY);
+    pdf.text(`${cleanLabel(labels.class, "Class")}: ${classLevel && classLevel !== "0" && classLevel !== 0 ? classLevel : "General"}`, margin + 65, detailsY);
+    pdf.text(`${cleanLabel(labels.difficulty, "Difficulty")}: ${formatDifficulty(difficulty)}`, margin + 112, detailsY);
+
+    if (shareCode) {
+      pdf.text(`${cleanLabel(labels.shareCode, "Code")}: ${shareCode}`, pageWidth - margin - 4, detailsY, { align: "right" });
+    }
+  } else {
+    pdf.text(`${cleanLabel(labels.subject, "Subject")}: ${formatSubjectName(subject)}`, margin + 4, y + 13.5);
+    pdf.text(`${cleanLabel(labels.class, "Class")}: ${classLevel && classLevel !== "0" && classLevel !== 0 ? classLevel : "General"}`, margin + 65, y + 13.5);
+    pdf.text(`${cleanLabel(labels.difficulty, "Difficulty")}: ${formatDifficulty(difficulty)}`, margin + 112, y + 13.5);
+
+    if (shareCode) {
+      pdf.text(`${cleanLabel(labels.shareCode, "Code")}: ${shareCode}`, pageWidth - margin - 4, y + 13.5, { align: "right" });
     }
   }
 

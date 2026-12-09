@@ -589,6 +589,7 @@
   "test": "Test",
   "exit_test": "Exit Test",
   "enter_share_code": "Please enter a share code",
+  "alert": "Alert",
   "test_not_found": "Test not found",
   "invalid_share_code": "Invalid share code. Please check and try again.",
   "provide_answer": "Please provide an answer",
