@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { onAuthStateChanged } from "firebase/auth";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -13,15 +14,20 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import {
   ArrowLeft,
+  Bookmark,
   CalendarClock,
   CheckCircle,
+  ChevronLeft,
+  ChevronRight,
   Download,
+  HelpCircle,
   Lightbulb,
   Loader2,
   Target,
   Trophy,
   XCircle,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -162,12 +168,14 @@ const getTestDurationMinutes = (test: any) =>
 
 export default function CustomTestPage() {
   const { t, i18n } = useTranslation();
+  const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
+  const isFreshEntry = Boolean((location.state as any)?.freshEntry);
 
   const initialSessionRef = useRef<StoredSession | null>(
-    loadInitialStoredSession(),
+    isFreshEntry ? null : loadInitialStoredSession(),
   );
   const initialSession = initialSessionRef.current;
 
@@ -225,6 +233,12 @@ export default function CustomTestPage() {
   const [isCheckingLinkedTest, setIsCheckingLinkedTest] = useState(false);
   const [linkAccessError, setLinkAccessError] = useState("");
   const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
+  const [markedQuestions, setMarkedQuestions] = useState<number[]>([]);
+  const toggleMarkForReview = (qNum: number) => {
+    setMarkedQuestions((prev) =>
+      prev.includes(qNum) ? prev.filter((item) => item !== qNum) : [...prev, qNum],
+    );
+  };
   const finalizingRef = useRef(false);
   const scoreHistorySavedRef = useRef(
     Boolean(initialSession?.scoreHistorySaved),
@@ -584,38 +598,79 @@ export default function CustomTestPage() {
     }
   }, [testStarted, testData, durationMinutes]);
 
+  // Auto-fill student name from Firebase Auth & student profile
+  useEffect(() => {
+    let cancelled = false;
+
+    const fillFromProfile = async (uid: string, fallbackName: string) => {
+      try {
+        const res = await authFetch(
+          `/api/student-profile?userId=${encodeURIComponent(uid)}`,
+        );
+        if (res.ok) {
+          const profile = await res.json();
+          const resolved = String(
+            profile?.fullName ||
+              profile?.displayName ||
+              fallbackName ||
+              "",
+          ).trim();
+          if (!cancelled && resolved) {
+            setStudentName((prev) => prev || resolved);
+            return;
+          }
+        }
+      } catch {
+        // Ignore profile fetch errors and fall back to auth displayName
+      }
+      if (!cancelled && fallbackName) {
+        setStudentName((prev) => prev || fallbackName);
+      }
+    };
+
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (!user) return;
+      const fallbackName =
+        user.displayName || user.email?.split("@")[0] || "";
+      void fillFromProfile(user.uid, fallbackName);
+    });
+
+    if (auth.currentUser) {
+      const fallbackName =
+        auth.currentUser.displayName ||
+        auth.currentUser.email?.split("@")[0] ||
+        "";
+      void fillFromProfile(auth.currentUser.uid, fallbackName);
+    }
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, []);
+
   // Hydrate AES-256-GCM encrypted custom test session on refresh
   useEffect(() => {
-    if (testStarted) return;
+    if (testStarted || isFreshEntry) return;
 
     let cancelled = false;
     (async () => {
-      let parsed: StoredSession | null = null;
       const activeCode = localStorage.getItem(ACTIVE_CODE_KEY);
+      if (!activeCode) return;
 
-      if (activeCode) {
-        parsed = await getEncryptedStorageItem<StoredSession>(
-          getStorageKey(activeCode),
-        );
-      }
-
-      if (!parsed?.shareCode || !parsed.testStarted) {
-        const candidates: StoredSession[] = [];
-        for (let i = 0; i < localStorage.length; i += 1) {
-          const key = localStorage.key(i);
-          if (!key || !key.startsWith(`${STORAGE_PREFIX}:`)) continue;
-          const entry = await getEncryptedStorageItem<StoredSession>(key);
-          if (entry?.shareCode && entry.testStarted) {
-            candidates.push(entry);
-          }
-        }
-        if (candidates.length > 0) {
-          candidates.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-          parsed = candidates[0];
-        }
-      }
+      const parsed = await getEncryptedStorageItem<StoredSession>(
+        getStorageKey(activeCode),
+      );
 
       if (cancelled || !parsed?.shareCode || !parsed.testStarted) return;
+
+      const isExpired =
+        Boolean(parsed.endTime) &&
+        new Date(parsed.endTime as string).getTime() <= Date.now();
+      if (parsed.testCompleted || isExpired) {
+        clearStoredSession(parsed.shareCode);
+        return;
+      }
 
       localStorage.setItem(ACTIVE_CODE_KEY, parsed.shareCode);
       setShareCode(parsed.shareCode);
@@ -645,7 +700,7 @@ export default function CustomTestPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isFreshEntry]);
 
   const handleStartTest = async () => {
     if (!shareCode.trim()) {
@@ -677,13 +732,17 @@ export default function CustomTestPage() {
         data.test.id,
         studentName.trim(),
       );
-      const testDuration = getTestDurationMinutes(data.test);
-      const resolvedStartTime = session.startTime || new Date().toISOString();
+      const testDuration =
+        getTestDurationMinutes(data.test) ||
+        Math.max(1, Number(data?.questions?.length || 10));
+      const resolvedStartTime = new Date().toISOString();
+      const sessionEndMs = session.endTime
+        ? new Date(session.endTime).getTime()
+        : 0;
       const resolvedEndTime =
-        session.endTime ||
-        new Date(
-          new Date(resolvedStartTime).getTime() + testDuration * 60 * 1000,
-        ).toISOString();
+        sessionEndMs > Date.now()
+          ? session.endTime
+          : new Date(Date.now() + testDuration * 60 * 1000).toISOString();
 
       setTestData(data);
       setTestStarted(true);
@@ -1395,143 +1454,433 @@ export default function CustomTestPage() {
     );
   }
 
+  const allQuestions = Array.isArray(testData?.questions) ? testData.questions : [];
+  const answeredQuestionNumbers = new Set(
+    allQuestions
+      .map((q: any, idx: number) =>
+        String(answers[q?.id] ?? "").trim().length > 0 ? idx + 1 : -1,
+      )
+      .filter((num: number) => num > 0),
+  );
+  const markedQuestionNumbers = new Set(markedQuestions);
+  const activeQuestionNumber = currentQuestionIndex + 1;
+  const progressPercent =
+    totalQuestions > 0
+      ? Math.min(100, Math.round((answeredQuestionNumbers.size / totalQuestions) * 100))
+      : 0;
+  const nextUnansweredIndex = allQuestions.findIndex(
+    (_: any, idx: number) => !answeredQuestionNumbers.has(idx + 1),
+  );
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
-      <TestTimerBar
-        endTime={endTime}
-        shareCode={shareCode}
-        studentName={studentName}
-        classLabel={headerClassLabel}
-        durationMinutes={activeDurationMinutes}
-        onTick={(remainingSeconds) => setTimeRemaining(remainingSeconds)}
-        onExpire={() => {
-          if (!testCompleted) {
-            void finalizeSubmission("auto");
-          }
-        }}
-      />
+    <div className="min-h-[calc(100vh-72px)] bg-background">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 lg:py-4">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px] items-start gap-3 lg:gap-x-5 lg:gap-y-3">
+          {/* TIMER: Top on Mobile (order-1), Top-Right on Desktop */}
+          {endTime && (
+            <div className="order-1 w-full lg:col-start-2 lg:row-start-1">
+              <TestTimerBar
+                variant="sidebar"
+                endTime={endTime}
+                shareCode={shareCode}
+                studentName={studentName}
+                classLabel={headerClassLabel}
+                durationMinutes={activeDurationMinutes}
+                onTick={(remainingSeconds) => setTimeRemaining(remainingSeconds)}
+                onExpire={() => {
+                  if (!testCompleted) {
+                    void finalizeSubmission("auto");
+                  }
+                }}
+              />
+            </div>
+          )}
 
-      <div className="container mx-auto max-w-3xl px-4 py-4 sm:py-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                void handleExitTest();
-              }}
-              data-testid="button-exit-test"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              {t("exit_test")}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={downloadQuestionPaper}
-              data-testid="button-download-question-paper"
-            >
-              <Download className="h-4 w-4 mr-2" />
-              {t("download_questions")}
-            </Button>
-          </div>
-          <span className="text-sm text-muted-foreground">
-            {t("question")} {currentQuestionIndex + 1} {t("of")}{" "}
-            {totalQuestions}
-          </span>
-        </div>
+          {/* LEFT COLUMN: Header, Progress & Question Card */}
+          <div className="order-2 w-full min-w-0 space-y-3 lg:col-start-1 lg:row-start-1 lg:row-span-2">
+            {/* Compact Header + Progress Bar */}
+            <div className="rounded-2xl border bg-card px-4 py-3 shadow-sm space-y-2.5">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div className="min-w-0">
+                  <h1 className="text-lg sm:text-xl font-bold capitalize truncate">
+                    {getSubjectTestTitle(
+                      testData?.test?.subject || testData?.test?.title,
+                      t,
+                    )}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    {getSubjectLabel(testData?.test?.subject, t)} • {t("class")}{" "}
+                    {headerClassLabel} • {activeDurationMinutes} {t("testUi.mins")}
+                  </p>
+                </div>
 
-        <Card className="mt-4 shadow-xl">
-          <CardHeader>
-            <CardTitle>
-              {getSubjectTestTitle(
-                testData?.test?.subject || testData?.test?.title,
-                t,
-              )}
-            </CardTitle>
-            <CardDescription>
-              {getSubjectLabel(testData?.test?.subject, t)} • {t("class")}{" "}
-              {headerClassLabel} • {activeDurationMinutes} mins
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="rounded-2xl border bg-card p-4 shadow-sm">
-              <p className="text-lg leading-relaxed">
-                {getLocalizedText(currentQuestion?.question, i18n.language)}
-              </p>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="text-right hidden sm:block mr-1">
+                    <div className="text-xs text-muted-foreground">
+                      {t("testUi.solved")}:{" "}
+                      <span className="font-semibold text-foreground">
+                        {answeredQuestionNumbers.size}/{totalQuestions}
+                      </span>
+                    </div>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={downloadQuestionPaper}
+                    data-testid="button-download-question-paper"
+                    className="h-9 rounded-xl px-3 text-xs sm:text-sm font-medium"
+                  >
+                    <Download className="h-3.5 w-3.5 mr-1.5" />
+                    <span className="hidden sm:inline">{t("download_questions")}</span>
+                    <span className="sm:hidden">PDF</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      void handleExitTest();
+                    }}
+                    data-testid="button-exit-test"
+                    className="h-9 rounded-xl px-3.5 text-xs sm:text-sm font-medium"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5 mr-1.5" />
+                    {t("exit_test")}
+                  </Button>
+                </div>
+              </div>
+
+              <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-primary to-emerald-500 transition-all duration-300"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
             </div>
 
-            {isMCQ && currentQuestion?.options ? (
-              <RadioGroup
-                value={currentAnswer}
-                onValueChange={(value) => {
-                  if (timeRemaining <= 0 || isFinalizing) return;
-                  setAnswers((prev) => ({
-                    ...prev,
-                    [currentQuestion.id]: value,
-                  }));
-                }}
-              >
-                <div className="space-y-3">
-                  {currentQuestion.options.map(
-                    (option: string, idx: number) => (
-                      <div
-                        key={idx}
-                        className="flex items-center space-x-2 rounded-xl border p-3 transition-colors hover:bg-muted/60"
-                      >
-                        <RadioGroupItem
-                          value={String.fromCharCode(65 + idx)}
-                          id={`option-${idx}`}
-                          disabled={timeRemaining <= 0 || isFinalizing}
-                        />
-                        <Label
-                          htmlFor={`option-${idx}`}
-                          className="flex-1 cursor-pointer text-base"
-                        >
-                          {getLocalizedText(option, i18n.language)}
-                        </Label>
-                      </div>
-                    ),
-                  )}
-                </div>
-              </RadioGroup>
-            ) : (
-              <Textarea
-                placeholder={t("type_answer_here")}
-                value={currentAnswer}
-                onChange={(e) =>
-                  setAnswers((prev) => ({
-                    ...prev,
-                    [currentQuestion?.id]: e.target.value,
-                  }))
-                }
-                rows={5}
-                data-testid="textarea-answer"
-                disabled={timeRemaining <= 0 || isFinalizing}
-              />
-            )}
+            {/* Question Card */}
+            <Card className="p-4 sm:p-5 shadow-lg border-2">
+              <div className="space-y-3 sm:space-y-3.5">
+                {/* Card Header */}
+                <div className="flex items-center justify-between border-b flex-wrap gap-2 pb-2.5">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="secondary" className="text-xs sm:text-sm">
+                      {t("question")} {activeQuestionNumber} {t("of")} {totalQuestions}
+                    </Badge>
+                    {isMCQ && (
+                      <Badge variant="outline" className="text-xs sm:text-sm">
+                        <CheckCircle className="w-3 h-3 mr-1" />
+                        {t("multiple_choice")}
+                      </Badge>
+                    )}
+                  </div>
 
-            <Button
-              onClick={handleSubmitAnswer}
-              disabled={
-                isSubmittingAnswer || isFinalizing || timeRemaining <= 0
-              }
-              className="w-full rounded-xl py-6"
-              data-testid="button-submit-answer"
-            >
-              {isSubmittingAnswer || isFinalizing ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  {t("evaluating")}
-                </>
-              ) : currentQuestionIndex < totalQuestions - 1 ? (
-                t("next_question")
-              ) : (
-                t("finish_test")
-              )}
-            </Button>
-          </CardContent>
-        </Card>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant={markedQuestionNumbers.has(activeQuestionNumber) ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => toggleMarkForReview(activeQuestionNumber)}
+                      data-testid="button-mark-review"
+                      className={`h-8 rounded-lg px-2.5 text-xs font-medium gap-1.5 ${
+                        markedQuestionNumbers.has(activeQuestionNumber)
+                          ? "bg-amber-500 text-white hover:bg-amber-600 border-amber-600"
+                          : "text-muted-foreground hover:text-amber-600 hover:border-amber-400"
+                      }`}
+                    >
+                      <Bookmark
+                        className={`w-3.5 h-3.5 ${
+                          markedQuestionNumbers.has(activeQuestionNumber) ? "fill-current" : ""
+                        }`}
+                      />
+                      <span>
+                        {markedQuestionNumbers.has(activeQuestionNumber)
+                          ? t("testUi.marked")
+                          : t("testUi.markForReview")}
+                      </span>
+                    </Button>
+
+                    <div className="flex items-center gap-1 text-muted-foreground text-xs sm:text-sm">
+                      <HelpCircle className="w-4 h-4" />
+                      <span className="hidden sm:inline">{t("read_carefully")}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Question Text */}
+                <div className="bg-gradient-to-br from-primary/5 to-primary/10 rounded-xl border border-primary/20 p-3 sm:p-4">
+                  <div className="flex items-start gap-2 sm:gap-3">
+                    <div className="mt-0.5">
+                      <div className="w-7 h-7 text-sm rounded-full bg-primary/20 flex items-center justify-center">
+                        <span className="text-primary font-bold">Q</span>
+                      </div>
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-base sm:text-lg leading-snug font-medium">
+                        {getLocalizedText(currentQuestion?.question, i18n.language)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Options / Answer Input */}
+                {isMCQ && currentQuestion?.options ? (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle className="w-4 h-4 text-muted-foreground" />
+                      <label className="text-sm font-semibold">
+                        {t("select_answer")}
+                      </label>
+                    </div>
+
+                    <RadioGroup
+                      value={currentAnswer}
+                      onValueChange={(value) => {
+                        if (timeRemaining <= 0 || isFinalizing) return;
+                        setAnswers((prev) => ({
+                          ...prev,
+                          [currentQuestion.id]: value,
+                        }));
+                      }}
+                    >
+                      <div className="space-y-2">
+                        {currentQuestion.options.map((option: string, idx: number) => {
+                          const optionKey = String.fromCharCode(65 + idx);
+                          const isSelected = currentAnswer === optionKey;
+
+                          return (
+                            <div
+                              key={idx}
+                              onClick={() => {
+                                if (timeRemaining <= 0 || isFinalizing) return;
+                                setAnswers((prev) => ({
+                                  ...prev,
+                                  [currentQuestion.id]: optionKey,
+                                }));
+                              }}
+                              className={`flex items-center space-x-3 rounded-xl border-2 cursor-pointer transition-all px-3.5 py-2.5 ${
+                                isSelected
+                                  ? "border-primary bg-primary/10 shadow-sm"
+                                  : "border-border hover:border-primary/40 hover:bg-muted/30"
+                              }`}
+                            >
+                              <RadioGroupItem
+                                value={optionKey}
+                                id={`option-${idx}`}
+                                className="sr-only"
+                                disabled={timeRemaining <= 0 || isFinalizing}
+                              />
+                              <span
+                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border text-xs font-bold transition-colors ${
+                                  isSelected
+                                    ? "border-primary bg-primary text-primary-foreground"
+                                    : "border-border bg-muted/50 text-muted-foreground"
+                                }`}
+                              >
+                                {optionKey}
+                              </span>
+                              <Label
+                                htmlFor={`option-${idx}`}
+                                className="flex-1 cursor-pointer text-sm sm:text-base"
+                              >
+                                {getLocalizedText(option, i18n.language)}
+                              </Label>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </RadioGroup>
+                  </div>
+                ) : (
+                  <Textarea
+                    placeholder={t("type_answer_here")}
+                    value={currentAnswer}
+                    onChange={(e) =>
+                      setAnswers((prev) => ({
+                        ...prev,
+                        [currentQuestion?.id]: e.target.value,
+                      }))
+                    }
+                    rows={4}
+                    data-testid="textarea-answer"
+                    disabled={timeRemaining <= 0 || isFinalizing}
+                  />
+                )}
+
+                {/* Navigation & Action Row */}
+                <div className="flex items-center gap-2.5 pt-0.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      setCurrentQuestionIndex((prev) => Math.max(0, prev - 1))
+                    }
+                    disabled={currentQuestionIndex === 0 || isFinalizing}
+                    className="h-10 px-3.5 rounded-xl shrink-0"
+                    data-testid="button-prev-question"
+                  >
+                    <ChevronLeft className="w-4 h-4 mr-1" />
+                    <span className="hidden sm:inline">{t("testUi.prev")}</span>
+                  </Button>
+
+                  <Button
+                    onClick={handleSubmitAnswer}
+                    disabled={
+                      isSubmittingAnswer || isFinalizing || timeRemaining <= 0
+                    }
+                    className="flex-1 h-10 rounded-xl text-sm sm:text-base font-semibold"
+                    data-testid="button-submit-answer"
+                  >
+                    {isSubmittingAnswer || isFinalizing ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        {t("evaluating")}
+                      </>
+                    ) : currentQuestionIndex < totalQuestions - 1 ? (
+                      t("next_question")
+                    ) : (
+                      t("finish_test")
+                    )}
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      setCurrentQuestionIndex((prev) =>
+                        Math.min(totalQuestions - 1, prev + 1),
+                      )
+                    }
+                    disabled={
+                      currentQuestionIndex >= totalQuestions - 1 || isFinalizing
+                    }
+                    className="h-10 px-3.5 rounded-xl shrink-0"
+                    data-testid="button-skip-next"
+                  >
+                    <span className="hidden sm:inline">{t("testUi.next")}</span>
+                    <ChevronRight className="w-4 h-4 ml-1" />
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          </div>
+
+          {/* QUESTION NAVIGATOR: Below Question on Mobile (order-3), Bottom-Right on Desktop */}
+          <aside
+            className={`order-3 w-full lg:col-start-2 ${
+              endTime ? "lg:row-start-2" : "lg:row-start-1"
+            }`}
+          >
+            <div className="rounded-2xl border bg-card p-4 shadow-sm space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-semibold text-foreground">
+                    {t("testUi.questionNavigator")}
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    {t("testUi.clickCircleJump")}
+                  </p>
+                </div>
+                <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                  {answeredQuestionNumbers.size}/{totalQuestions} {t("testUi.done")}
+                </span>
+              </div>
+
+              <div
+                className={`grid gap-2 max-h-[250px] overflow-y-auto py-1 pr-1 ${
+                  totalQuestions > 25 ? "grid-cols-6" : "grid-cols-5"
+                }`}
+              >
+                {Array.from({ length: totalQuestions }, (_, idx) => {
+                  const num = idx + 1;
+                  const isAnswered = answeredQuestionNumbers.has(num);
+                  const isMarked = markedQuestionNumbers.has(num);
+                  const isCurrent = activeQuestionNumber === num;
+
+                  return (
+                    <button
+                      key={num}
+                      type="button"
+                      onClick={() => setCurrentQuestionIndex(idx)}
+                      data-testid={`nav-question-${num}`}
+                      title={`Question ${num}${isAnswered ? " (Answered)" : ""}${
+                        isMarked ? " (Marked for Review)" : ""
+                      }`}
+                      className={`relative mx-auto flex h-10 w-10 items-center justify-center rounded-full border text-sm font-semibold transition-all ${
+                        isAnswered
+                          ? `bg-emerald-500 text-white border-emerald-600 shadow-sm hover:bg-emerald-600 ${
+                              isCurrent ? "ring-2 ring-offset-2 ring-primary" : ""
+                            }`
+                          : isMarked
+                            ? `bg-amber-500 text-white border-amber-600 shadow-sm hover:bg-amber-600 ${
+                                isCurrent ? "ring-2 ring-offset-2 ring-primary" : ""
+                              }`
+                            : isCurrent
+                              ? "bg-primary text-primary-foreground border-primary ring-2 ring-primary/30 shadow-sm"
+                              : "bg-muted/40 text-foreground border-border hover:border-primary/60 hover:bg-primary/5"
+                      }`}
+                    >
+                      {num}
+                      {isAnswered && isMarked && (
+                        <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card bg-amber-400" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Legend */}
+              <div className="grid grid-cols-2 gap-y-1.5 gap-x-2 border-t pt-2.5 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                  {t("testUi.answered")} ({answeredQuestionNumbers.size})
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
+                  {t("testUi.marked")} ({markedQuestionNumbers.size})
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-primary" />
+                  {t("testUi.current")} (Q{activeQuestionNumber})
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full border border-border bg-muted/50" />
+                  {t("testUi.pending")} (
+                  {Math.max(0, totalQuestions - answeredQuestionNumbers.size)})
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-2 pt-0.5">
+                {nextUnansweredIndex !== -1 &&
+                  nextUnansweredIndex !== currentQuestionIndex && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setCurrentQuestionIndex(nextUnansweredIndex)}
+                      className="w-full h-9 rounded-xl text-xs font-semibold"
+                    >
+                      {t("testUi.jumpNextUnanswered", {
+                        num: nextUnansweredIndex + 1,
+                      })}
+                    </Button>
+                  )}
+
+                {answeredQuestionNumbers.size > 0 && (
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      void finalizeSubmission("manual");
+                    }}
+                    disabled={isFinalizing || isSubmittingAnswer}
+                    className="w-full h-9 rounded-xl text-sm font-semibold"
+                    variant="secondary"
+                  >
+                    {t("testUi.finishViewResult")}
+                  </Button>
+                )}
+              </div>
+            </div>
+          </aside>
+        </div>
       </div>
     </div>
   );

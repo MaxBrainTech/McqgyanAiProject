@@ -372,9 +372,9 @@ export default function Header() {
           <div className="shrink-0 rounded-xl bg-primary p-2 text-primary-foreground">
             <Languages className="h-5 w-5 sm:h-6 sm:w-6" />
           </div>
-          <h1 className="overflow-hidden whitespace-nowrap bg-gradient-to-r from-primary to-accent bg-clip-text text-lg font-bold leading-tight text-transparent sm:text-xl xl:text-2xl">
+          <span className="overflow-hidden whitespace-nowrap bg-gradient-to-r from-primary to-accent bg-clip-text text-lg font-bold leading-tight text-transparent sm:text-xl xl:text-2xl">
             MCQGyaan AI
-          </h1>
+          </span>
         </button>
 
         <nav className="hidden items-center gap-8 text-sm font-medium lg:flex">
