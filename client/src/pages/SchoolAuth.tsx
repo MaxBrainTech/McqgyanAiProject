@@ -4,6 +4,8 @@ import {
   Building2,
   CheckCircle2,
   Clock3,
+  Eye,
+  EyeOff,
   Loader2,
   Lock,
   Mail,
@@ -41,12 +43,14 @@ export default function SchoolAuth() {
   // Login fields
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   // Registration fields
   const [schoolName, setSchoolName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
+  const [showRegPassword, setShowRegPassword] = useState(false);
   const [board, setBoard] = useState("CBSE");
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
@@ -233,12 +237,26 @@ export default function SchoolAuth() {
                   <Lock className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <Input
                     required
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter password"
-                    className="pl-9 rounded-xl"
+                    className="pl-9 pr-10 rounded-xl"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
                 </div>
               </div>
 
@@ -305,15 +323,31 @@ export default function SchoolAuth() {
                   <Label className="text-xs font-bold">
                     Desired Password *
                   </Label>
-                  <Input
-                    required
-                    type="password"
-                    minLength={6}
-                    value={regPassword}
-                    onChange={(e) => setRegPassword(e.target.value)}
-                    placeholder="Minimum 6 characters"
-                    className="rounded-xl"
-                  />
+                  <div className="relative">
+                    <Input
+                      required
+                      type={showRegPassword ? "text" : "password"}
+                      minLength={6}
+                      value={regPassword}
+                      onChange={(e) => setRegPassword(e.target.value)}
+                      placeholder="Minimum 6 characters"
+                      className="pr-10 rounded-xl"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowRegPassword((prev) => !prev)}
+                      aria-label={
+                        showRegPassword ? "Hide password" : "Show password"
+                      }
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                    >
+                      {showRegPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-1.5">
