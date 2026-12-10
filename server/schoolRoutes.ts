@@ -1890,7 +1890,7 @@ export function registerSchoolRoutes(app: Express) {
 
         const row = testRes.rows[0];
         const submissionsResult = await pool.query(
-          `SELECT id, student_id, student_name, score, total_questions, time_taken_seconds, submission_type, start_time, end_time, created_at FROM ${tables.testSubmissions} WHERE test_id = $1 AND end_time IS NOT NULL ORDER BY end_time DESC`,
+          `SELECT id, student_id, student_name, score, total_questions, time_taken_seconds, submission_type, start_time, end_time, created_at, answers FROM ${tables.testSubmissions} WHERE test_id = $1 AND end_time IS NOT NULL ORDER BY end_time DESC`,
           [testId],
         );
         return res.json({

@@ -78,7 +78,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { generateQuizPdf } from "@/lib/pdfGenerator";
+import {
+  buildSubmissionPdfQuestions,
+  generateQuizPdf,
+} from "@/lib/pdfGenerator";
 import { getLocalizedText, getSubjectLabel } from "@/lib/quizText";
 import { useTranslation } from "react-i18next";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -128,7 +131,7 @@ const SUBJECTS = [
   // { value: "Sanskrit", label: "Sanskrit" },
   // { value: "French", label: "French" },
   // { value: "German", label: "German" },
-  { value: "Spanish", label: "Spanish" },
+  // { value: "Spanish", label: "Spanish" },
 ];
 
 const normalizeTeacherTest = (test: any = {}) => ({
@@ -209,7 +212,9 @@ export default function TeacherDashboard() {
       isCorrect: boolean;
     }>;
   } | null>(null);
-  const [loadingSubmissionActionId, setLoadingSubmissionActionId] = useState<string | null>(null);
+  const [loadingSubmissionActionId, setLoadingSubmissionActionId] = useState<
+    string | null
+  >(null);
 
   const { t, i18n } = useTranslation();
   const location = useLocation();
@@ -977,7 +982,8 @@ export default function TeacherDashboard() {
   }
 
   const normalizeSubmissionOptions = (value: any): string[] => {
-    if (Array.isArray(value)) return value.map((v) => String(v ?? "").trim()).filter(Boolean);
+    if (Array.isArray(value))
+      return value.map((v) => String(v ?? "").trim()).filter(Boolean);
     if (typeof value === "string") {
       try {
         const parsed = JSON.parse(value);
@@ -998,7 +1004,9 @@ export default function TeacherDashboard() {
     if (Array.isArray(testItem?.questions) && testItem.questions.length > 0) {
       return testItem.questions;
     }
-    const res = await authFetch(`/api/teacher/${resolvedTeacherId}/tests/${testItem.id}`);
+    const res = await authFetch(
+      `/api/teacher/${resolvedTeacherId}/tests/${testItem.id}`,
+    );
     if (!res.ok) {
       throw new Error("Failed to load test questions");
     }
@@ -1006,7 +1014,11 @@ export default function TeacherDashboard() {
     return Array.isArray(data?.questions) ? data.questions : [];
   };
 
-  const buildStudentSubmissionItems = (questions: any[], sub: any, lang: string) => {
+  const buildStudentSubmissionItems = (
+    questions: any[],
+    sub: any,
+    lang: string,
+  ) => {
     let answersMap: Record<string, any> = {};
     if (typeof sub?.answers === "string" && sub.answers.trim()) {
       try {
@@ -1019,7 +1031,9 @@ export default function TeacherDashboard() {
     }
 
     const sorted = [...questions].sort(
-      (a, b) => Number(a?.questionNumber ?? a?.question_number ?? 0) - Number(b?.questionNumber ?? b?.question_number ?? 0),
+      (a, b) =>
+        Number(a?.questionNumber ?? a?.question_number ?? 0) -
+        Number(b?.questionNumber ?? b?.question_number ?? 0),
     );
 
     return sorted.map((q: any, idx: number) => {
@@ -1027,8 +1041,14 @@ export default function TeacherDashboard() {
       const options = normalizeSubmissionOptions(q?.options).map((opt) =>
         getLocalizedText(opt, lang),
       );
-      const qType = String(q?.questionType ?? q?.question_type ?? "mcq").toLowerCase();
-      const rawCorrectOption = String(q?.correctOption ?? q?.correct_option ?? "").trim().toUpperCase();
+      const qType = String(
+        q?.questionType ?? q?.question_type ?? "mcq",
+      ).toLowerCase();
+      const rawCorrectOption = String(
+        q?.correctOption ?? q?.correct_option ?? "",
+      )
+        .trim()
+        .toUpperCase();
       const correctAnswerText = getLocalizedText(
         q?.correctAnswer ?? q?.correct_answer ?? rawCorrectOption,
         lang,
@@ -1042,12 +1062,18 @@ export default function TeacherDashboard() {
       let isCorrect = false;
 
       if (qType === "mcq" || options.length > 0) {
-        const cleanOpt = (s: string) => s.replace(/^[A-Da-d][.)\s-]+\s*/, "").trim().toLowerCase();
+        const cleanOpt = (s: string) =>
+          s
+            .replace(/^[A-Da-d][.)\s-]+\s*/, "")
+            .trim()
+            .toLowerCase();
         if (/^[A-Da-d]$/.test(rawUserAns)) {
           const letter = rawUserAns.toUpperCase();
           const optIdx = letter.charCodeAt(0) - 65;
           const optText = options[optIdx];
-          displayUserAnswer = optText ? `${letter}. ${optText.replace(/^[A-Da-d][.)\s-]+\s*/, "")}` : letter;
+          displayUserAnswer = optText
+            ? `${letter}. ${optText.replace(/^[A-Da-d][.)\s-]+\s*/, "")}`
+            : letter;
           if (rawCorrectOption) {
             isCorrect = letter === rawCorrectOption;
           } else if (optText) {
@@ -1055,16 +1081,21 @@ export default function TeacherDashboard() {
           }
         } else if (rawUserAns) {
           displayUserAnswer = getLocalizedText(rawUserAns, lang);
-          const matchedIdx = options.findIndex((o) => cleanOpt(o) === cleanOpt(displayUserAnswer));
+          const matchedIdx = options.findIndex(
+            (o) => cleanOpt(o) === cleanOpt(displayUserAnswer),
+          );
           if (rawCorrectOption && matchedIdx >= 0) {
-            isCorrect = String.fromCharCode(65 + matchedIdx) === rawCorrectOption;
+            isCorrect =
+              String.fromCharCode(65 + matchedIdx) === rawCorrectOption;
           } else {
-            isCorrect = cleanOpt(displayUserAnswer) === cleanOpt(correctAnswerText);
+            isCorrect =
+              cleanOpt(displayUserAnswer) === cleanOpt(correctAnswerText);
           }
         }
       } else if (rawUserAns) {
         displayUserAnswer = rawUserAns;
-        isCorrect = rawUserAns.toLowerCase() === correctAnswerText.trim().toLowerCase();
+        isCorrect =
+          rawUserAns.toLowerCase() === correctAnswerText.trim().toLowerCase();
       }
 
       return {
@@ -1098,23 +1129,35 @@ export default function TeacherDashboard() {
     }
   };
 
-  const handleDownloadStudentSubmissionPdf = async (testItem: any, sub: any) => {
+  const handleDownloadStudentSubmissionPdf = async (
+    testItem: any,
+    sub: any,
+  ) => {
     const actionKey = `pdf:${sub.id}`;
     try {
       setLoadingSubmissionActionId(actionKey);
       const questions = await resolveSubmissionQuestions(testItem);
       const lang = testItem?.language || preferredLanguage || "english";
       const items = buildStudentSubmissionItems(questions, sub, lang);
-      const studentDisplayName = sub?.student_name || sub?.studentName || "Student";
+      const studentDisplayName =
+        sub?.student_name || sub?.studentName || "Student";
       const scoreVal = Number(sub?.score) / 10 || 0;
-      const totalVal = Number(sub?.total_questions ?? sub?.totalQuestions) || items.length || 1;
+      const totalVal =
+        Number(sub?.total_questions ?? sub?.totalQuestions) ||
+        items.length ||
+        1;
       const pct = Math.round((scoreVal / totalVal) * 100);
 
       await generateQuizPdf({
         title: testItem?.title || String(t("question_paper_title")),
         subject: getSubjectLabel(testItem?.subject, t),
         classLevel: testItem?.classLevel || "General",
-        difficulty: String(t(`difficulty.${testItem?.difficulty}`, testItem?.difficulty || "medium")),
+        difficulty: String(
+          t(
+            `difficulty.${testItem?.difficulty}`,
+            testItem?.difficulty || "medium",
+          ),
+        ),
         language: lang,
         shareCode: testItem?.shareCode,
         studentName: studentDisplayName,
@@ -1177,6 +1220,119 @@ export default function TeacherDashboard() {
       setLoadingSubmissionActionId(null);
     }
   };
+
+  async function downloadStudentSubmissionPdf(testId: string, submission: any) {
+    try {
+      const response = await authFetch(
+        `/api/teacher/${resolvedTeacherId}/tests/${testId}`,
+      );
+      if (!response.ok) throw new Error("Unable to load this test submission");
+      const pdfData = await response.json();
+      const test = pdfData.test || {};
+      const submissionList = pdfData.submissions || [];
+      const fullSubmission =
+        submissionList.find(
+          (item: any) => String(item.id) === String(submission.id),
+        ) || submission;
+      const language = String(
+        test.language || preferredLanguage || "english",
+      ).toLowerCase();
+      const questions = buildSubmissionPdfQuestions(
+        pdfData.questions || [],
+        fullSubmission.answers,
+        language,
+      );
+      const totalQuestions =
+        Number(
+          fullSubmission.totalQuestions ??
+            fullSubmission.total_questions ??
+            questions.length,
+        ) || questions.length;
+      const score = Number(fullSubmission.score || 0) / 10;
+      const percentage =
+        totalQuestions > 0 ? Math.round((score / totalQuestions) * 100) : 0;
+      const submittedAt =
+        fullSubmission.endTime ||
+        fullSubmission.end_time ||
+        fullSubmission.createdAt ||
+        fullSubmission.created_at;
+      const submittedDate =
+        submittedAt && !Number.isNaN(new Date(submittedAt).getTime())
+          ? new Date(submittedAt).toLocaleString("en-IN", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })
+          : "Not available";
+      const studentName =
+        fullSubmission.studentName || fullSubmission.student_name || "Student";
+      const safeTitle = String(test.title || "Student Submission").replace(
+        /[\\/:*?"<>|]+/g,
+        "-",
+      );
+      const safeStudent = String(studentName).replace(/[\\/:*?"<>|]+/g, "-");
+      const correctCount = questions.filter(
+        (question) => question.isCorrect,
+      ).length;
+
+      await generateQuizPdf({
+        title: test.title || "Student Submission",
+        subject: getSubjectLabel(test.subject, t),
+        classLevel: test.classLevel || test.class_level || "—",
+        difficulty: String(
+          t(`difficulty.${test.difficulty}`, test.difficulty || "General"),
+        ),
+        language,
+        shareCode: test.shareCode || test.share_code || "NA",
+        studentName,
+        submissionDate: submittedDate,
+        mode: "answers",
+        scoreSummary: {
+          score,
+          maxScore: totalQuestions,
+          percentage,
+          correctAnswers: correctCount,
+        },
+        fileName: `${safeTitle}-${safeStudent}-submission.pdf`,
+        labels: {
+          appName: "MCQGyaan AI",
+          questionPaper: t("question_paper_title"),
+          answerSheet: t("download_answer_sheet"),
+          subject: t("result_subject"),
+          class: t("class"),
+          difficulty: t("difficulty_label"),
+          totalQuestions: t("total_questions"),
+          shareCode: t("share_code"),
+          questions: t("questions"),
+          question: t("question"),
+          options: t("teacherDashboard.options"),
+          correctAnswer: t("correct_answer"),
+          explanation: t("explanation"),
+          yourAnswer: t("your_answer"),
+          notAnswered: t("not_answered"),
+          page: t("page"),
+          of: t("of"),
+          generatedBy: t("generated_by"),
+          company: "MCQGyaan AI",
+          website: getClientAppUrl(),
+          correct: t("correct"),
+          incorrect: t("incorrect"),
+          score: t("score"),
+          percentage: t("percentage"),
+        },
+        questions,
+      });
+      toast({
+        title: "Submission PDF downloaded",
+        description: `${studentName}'s answer report is ready.`,
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "PDF Error",
+        description: error?.message || "Failed to download submission PDF",
+      });
+    }
+  }
 
   if (showBootstrapLoading) {
     return (
@@ -2586,6 +2742,23 @@ export default function TeacherDashboard() {
                                             )}
                                           </div>
 
+                                          <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            className="h-8 rounded-lg text-[10px] font-semibold"
+                                            onClick={() =>
+                                              downloadStudentSubmissionPdf(
+                                                testItem.id,
+                                                sub,
+                                              )
+                                            }
+                                            data-testid={`button-download-submission-${sub.id}`}
+                                          >
+                                            <Download className="w-3 h-3 mr-1 text-emerald-600" />
+                                            Download PDF
+                                          </Button>
+
                                           <Badge
                                             variant="outline"
                                             className={`text-[9px] font-bold uppercase rounded-full px-2 py-0.5 ${
@@ -2601,11 +2774,20 @@ export default function TeacherDashboard() {
                                             type="button"
                                             size="sm"
                                             variant="outline"
-                                            disabled={loadingSubmissionActionId === `view:${sub.id}`}
-                                            onClick={() => void handleViewStudentSubmission(testItem, sub)}
+                                            disabled={
+                                              loadingSubmissionActionId ===
+                                              `view:${sub.id}`
+                                            }
+                                            onClick={() =>
+                                              void handleViewStudentSubmission(
+                                                testItem,
+                                                sub,
+                                              )
+                                            }
                                             className="h-7 rounded-lg px-2.5 text-[11px] font-semibold border-blue-200 text-blue-700 hover:bg-blue-50 dark:border-blue-900/60 dark:text-blue-300 dark:hover:bg-blue-950/40"
                                           >
-                                            {loadingSubmissionActionId === `view:${sub.id}` ? (
+                                            {loadingSubmissionActionId ===
+                                            `view:${sub.id}` ? (
                                               <Loader2 className="w-3 h-3 mr-1 animate-spin" />
                                             ) : (
                                               <Eye className="w-3 h-3 mr-1" />
@@ -2617,11 +2799,20 @@ export default function TeacherDashboard() {
                                             type="button"
                                             size="sm"
                                             variant="outline"
-                                            disabled={loadingSubmissionActionId === `pdf:${sub.id}`}
-                                            onClick={() => void handleDownloadStudentSubmissionPdf(testItem, sub)}
+                                            disabled={
+                                              loadingSubmissionActionId ===
+                                              `pdf:${sub.id}`
+                                            }
+                                            onClick={() =>
+                                              void handleDownloadStudentSubmissionPdf(
+                                                testItem,
+                                                sub,
+                                              )
+                                            }
                                             className="h-7 rounded-lg px-2.5 text-[11px] font-semibold border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-900/60 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
                                           >
-                                            {loadingSubmissionActionId === `pdf:${sub.id}` ? (
+                                            {loadingSubmissionActionId ===
+                                            `pdf:${sub.id}` ? (
                                               <Loader2 className="w-3 h-3 mr-1 animate-spin" />
                                             ) : (
                                               <Download className="w-3 h-3 mr-1" />
@@ -3065,8 +3256,8 @@ export default function TeacherDashboard() {
                   — {viewingSubmission.testItem.title}
                 </DialogTitle>
                 <DialogDescription className="text-xs text-slate-500 mt-0.5">
-                  Score:{" "}
-                  {(Number(viewingSubmission.submission.score) / 10 || 0)} /{" "}
+                  Score: {Number(viewingSubmission.submission.score) / 10 || 0}{" "}
+                  /{" "}
                   {Number(
                     viewingSubmission.submission.total_questions ??
                       viewingSubmission.submission.totalQuestions,
