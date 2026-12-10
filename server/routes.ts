@@ -52,6 +52,11 @@ import { registerAdminAuthRoutes } from "./adminAuth";
 import { registerAdminTeacherRoutes } from "./adminTeachers";
 import { registerAdminGeneratedTestRoutes } from "./adminGeneratedTests";
 import { registerAdminQuestionBankRoutes } from "./adminQuestionBank";
+import { registerQuestionBankTestRoutes } from "./questionBankTest";
+import {
+  selectQuestionsWithAiFallback,
+  type TestDifficultyOption,
+} from "./services/questionBankSelector";
 import {
   initializePredefinedTopics,
   registerAdminTopicRoutes,
@@ -2826,6 +2831,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   registerAdminTeacherRoutes(app);
   registerAdminGeneratedTestRoutes(app);
   registerAdminQuestionBankRoutes(app);
+  registerQuestionBankTestRoutes(app);
   registerAdminTopicRoutes(app, CHAPTERS);
   registerRazorpayRoutes(app);
   registerLanguageTutorRoutes(app);
@@ -5251,6 +5257,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         chapterId,
         testLength,
         testType,
+        questionSource,
         curriculumSelection,
         syllabus,
         supplementarySyllabusNotes,
@@ -5364,23 +5371,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
             ? chapterObj?.title?.hindi || chapterObj?.title?.english
             : chapterObj?.title?.english || chapterObj?.title?.hindi;
 
-        batchResult = await generateTestQuestionsBatch({
-          scienceCategory: session.scienceCategory ?? undefined,
-          subject:
-            session.scienceCategory ||
-            resolvedSubjectLanguage ||
-            session.language ||
-            "science",
-          language: resolvedTestLanguage,
-          classLevel: safeClassLevel,
-          difficulty: safeDifficulty,
-          chapterTitle: chapterTitle || req.body?.topic,
-          testLength: Number(testLength) || 10,
-          gptModel: getModelForDifficulty(safeDifficulty, req.body?.gptModel),
-          curriculumSelection: validatedCurriculumSelection,
-          supplementarySyllabusNotes:
-            supplementarySyllabusNotes ?? syllabus ?? null,
-        });
+        const useQuestionBank =
+          questionSource === "question_bank" && resolvedMode === "science";
+
+        batchResult = useQuestionBank
+          ? await selectQuestionsWithAiFallback({
+              scienceCategory: session.scienceCategory ?? undefined,
+              subject:
+                session.scienceCategory ||
+                resolvedSubjectLanguage ||
+                session.language ||
+                "science",
+              language: resolvedTestLanguage,
+              classLevel: safeClassLevel,
+              difficulty: safeDifficulty as TestDifficultyOption,
+              chapterTitle: chapterTitle || req.body?.topic,
+              testLength: Number(testLength) || 10,
+              gptModel: getModelForDifficulty(safeDifficulty, req.body?.gptModel),
+              curriculumSelection: validatedCurriculumSelection,
+              supplementarySyllabusNotes:
+                supplementarySyllabusNotes ?? syllabus ?? null,
+              studentId:
+                req.body?.studentId ||
+                (req as any).user?.uid ||
+                (req as any).user?.id ||
+                null,
+            })
+          : await generateTestQuestionsBatch({
+              scienceCategory: session.scienceCategory ?? undefined,
+              subject:
+                session.scienceCategory ||
+                resolvedSubjectLanguage ||
+                session.language ||
+                "science",
+              language: resolvedTestLanguage,
+              classLevel: safeClassLevel,
+              difficulty: safeDifficulty,
+              chapterTitle: chapterTitle || req.body?.topic,
+              testLength: Number(testLength) || 10,
+              gptModel: getModelForDifficulty(safeDifficulty, req.body?.gptModel),
+              curriculumSelection: validatedCurriculumSelection,
+              supplementarySyllabusNotes:
+                supplementarySyllabusNotes ?? syllabus ?? null,
+            });
 
         batchQuestions = Array.isArray(batchResult)
           ? batchResult

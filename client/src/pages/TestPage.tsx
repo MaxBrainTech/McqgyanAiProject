@@ -394,6 +394,9 @@ function TestPageInner({
           chapter: config.chapter,
           testType: config.testType ?? "mcq-only",
           testLength: config.testLength ?? 10,
+          ...(config.questionSource
+            ? { questionSource: config.questionSource }
+            : {}),
           ...(config.curriculumSelection
             ? { curriculumSelection: config.curriculumSelection }
             : {}),

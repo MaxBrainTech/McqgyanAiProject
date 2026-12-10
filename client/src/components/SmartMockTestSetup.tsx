@@ -7,6 +7,7 @@ import {
   ChevronDown,
   CircleAlert,
   Clock3,
+  Database,
   Lightbulb,
   Pencil,
   Plus,
@@ -81,6 +82,13 @@ export default function SmartMockTestSetup({
   const [chapterSearch, setChapterSearch] = useState("");
   const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard" | "mixed">("medium");
   const [questionCount, setQuestionCount] = useState<10 | 20 | 30>(10);
+  const [questionSource, setQuestionSource] = useState<"question_bank" | "ai">("question_bank");
+  const [qbAvailability, setQbAvailability] = useState<{
+    availableCount: number;
+    hasSubjectInBank: boolean;
+    byDifficulty: { Easy: number; Medium: number; Hard: number };
+  } | null>(null);
+  const [qbLoading, setQbLoading] = useState(false);
   const [customTopicInput, setCustomTopicInput] = useState("");
   const [customTopics, setCustomTopics] = useState<string[]>([]);
   const [localError, setLocalError] = useState("");
@@ -236,6 +244,67 @@ export default function SmartMockTestSetup({
     setLocalError("");
   }
 
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        setQbLoading(true);
+        const curriculumSelectionPayload: CurriculumSelection | undefined =
+          selectedCoverage.length > 0
+            ? {
+                board: "CBSE",
+                classLevel: selectedClass.class,
+                subject: selectedSubject.subject,
+                selectedChapters: selectedCoverage.map(({ chapter, selectedTopics }) => ({
+                  chapterNumber: chapter.chapter_no,
+                  chapterTitle: chapter.title,
+                  chapterTopics: getChapterTopics(chapter),
+                  selectedTopics,
+                })),
+              }
+            : undefined;
+
+        const res = await fetch("/api/question-bank/availability", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          signal: controller.signal,
+          body: JSON.stringify({
+            classLevel: selectedClass.class,
+            subject: selectedSubject.subject,
+            curriculumSelection: curriculumSelectionPayload,
+            customTopics,
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setQbAvailability({
+            availableCount: Number(data.availableCount || 0),
+            hasSubjectInBank: Boolean(data.hasSubjectInBank),
+            byDifficulty: {
+              Easy: Number(data.byDifficulty?.Easy || 0),
+              Medium: Number(data.byDifficulty?.Medium || 0),
+              Hard: Number(data.byDifficulty?.Hard || 0),
+            },
+          });
+        }
+      } catch (err: any) {
+        if (err?.name !== "AbortError") {
+          setQbAvailability(null);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setQbLoading(false);
+        }
+      }
+    }, 250);
+
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [selectedClass.class, selectedSubject.subject, selectedCoverage, customTopics]);
+
   async function handleStartTest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLocalError("");
@@ -298,6 +367,7 @@ export default function SmartMockTestSetup({
           difficulty,
           testType: "mcq-only",
           testLength: questionCount,
+          questionSource,
           chapter: selectedCoverage[0]?.chapter.chapter_no ?? 1,
           ...(curriculumSelection ? { curriculumSelection } : {}),
           ...(customTopicsText
@@ -838,6 +908,71 @@ export default function SmartMockTestSetup({
                   <Clock3 size={13} aria-hidden="true" />
                   {t("smartSetup.timerHint", { count: questionCount })}
                 </p>
+              </div>
+            </div>
+
+            {/* Question Source Option: Question Generate by Question Bank vs AI */}
+            <div className="space-y-2.5">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block">
+                Question Source
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="group" aria-label="Choose question source">
+                <button
+                  type="button"
+                  aria-pressed={questionSource === "question_bank"}
+                  onClick={() => setQuestionSource("question_bank")}
+                  data-testid="select-source-question-bank"
+                  className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all ${
+                    questionSource === "question_bank"
+                      ? "border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/30 shadow-sm ring-1 ring-indigo-600/30"
+                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-300"
+                  }`}
+                >
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600/10 text-indigo-600 dark:text-indigo-400">
+                    <Database size={16} aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        Question Generate by Question Bank
+                      </span>
+                      <Badge variant="secondary" className="text-[10px]">
+                        Randomized + AI Fallback
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {qbLoading
+                        ? "Checking Question Bank availability..."
+                        : qbAvailability?.hasSubjectInBank && qbAvailability.availableCount > 0
+                          ? `${qbAvailability.availableCount.toLocaleString()} MCQs ready in Question Bank (Easy: ${qbAvailability.byDifficulty.Easy}, Medium: ${qbAvailability.byDifficulty.Medium}, Hard: ${qbAvailability.byDifficulty.Hard}).`
+                          : "No matching Question Bank MCQs for this selection yet — Automatic AI Fallback will generate questions."}
+                    </p>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={questionSource === "ai"}
+                  onClick={() => setQuestionSource("ai")}
+                  data-testid="select-source-ai"
+                  className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all ${
+                    questionSource === "ai"
+                      ? "border-blue-600 bg-blue-50/70 dark:bg-blue-950/30 shadow-sm ring-1 ring-blue-600/30"
+                      : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-blue-300"
+                  }`}
+                >
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:text-blue-400">
+                    <Sparkles size={16} aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 block">
+                      AI Question Generator
+                    </span>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Generate fresh custom questions directly using AI for selected chapters & topics.
+                    </p>
+                  </div>
+                </button>
               </div>
             </div>
 
