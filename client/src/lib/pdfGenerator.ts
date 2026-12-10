@@ -29,6 +29,7 @@ type PdfLabels = {
 };
 
 export type PdfQuestion = {
+  questionNumber?: number;
   question: LocalizedValue;
   options?: Array<LocalizedValue>;
   correctAnswer?: LocalizedValue;
@@ -350,7 +351,21 @@ export async function generateQuizPdf({
   const cleanStudentName = (studentName || "").trim();
   const cleanStudentEmail = (studentEmail || "").trim();
   const hasStudentInfo = Boolean(cleanStudentName || cleanStudentEmail);
-  const infoCardHeight = hasStudentInfo ? 27 : 20;
+  const titleMeas = measureTextLines(title, contentWidth - 8, "bold", 11, 5);
+  const titleHeight = titleMeas.lines.length * titleMeas.lineHeightMm;
+
+  setPdfFont("normal", 9);
+  const studentLine = cleanStudentName ? `Student: ${cleanStudentName}` : "";
+  const emailLine = cleanStudentEmail ? `Email: ${cleanStudentEmail}` : "";
+  const studentLineW = studentLine ? pdf.getTextWidth(studentLine) : 0;
+  const emailLineW = emailLine ? pdf.getTextWidth(emailLine) : 0;
+  const candidateEmailX = studentLine ? Math.max(margin + 65, margin + 4 + studentLineW + 10) : margin + 4;
+  const studentEmailSameRow = Boolean(
+    studentLine && emailLine && candidateEmailX + emailLineW <= margin + contentWidth - 4,
+  );
+  const studentRows = hasStudentInfo ? (studentLine && emailLine && !studentEmailSameRow ? 2 : 1) : 0;
+
+  const infoCardHeight = 6 + titleHeight + (studentRows * 6.5) + 8;
 
   pdf.setFillColor(248, 250, 252);
   pdf.setDrawColor(226, 232, 240);
@@ -359,40 +374,44 @@ export async function generateQuizPdf({
 
   setPdfFont("bold", 11);
   pdf.setTextColor(15, 23, 42);
-  pdf.text(title, margin + 4, y + 6.5);
+  let infoY = y + 6.5;
+  titleMeas.lines.forEach((line) => {
+    pdf.text(line, margin + 4, infoY);
+    infoY += titleMeas.lineHeightMm;
+  });
 
   setPdfFont("normal", 9);
   pdf.setTextColor(71, 85, 105);
 
   if (hasStudentInfo) {
-    const studentY = y + 13.5;
-    const detailsY = y + 20.5;
-
-    if (cleanStudentName) {
-      pdf.text(`Student: ${cleanStudentName}`, margin + 4, studentY);
+    const studentY = infoY + 1.5;
+    if (studentLine) {
+      pdf.text(studentLine, margin + 4, studentY);
     }
-    if (cleanStudentEmail) {
-      const emailX = cleanStudentName
-        ? Math.max(margin + 65, margin + 4 + pdf.getTextWidth(`Student: ${cleanStudentName}`) + 10)
-        : margin + 4;
-      pdf.text(`Email: ${cleanStudentEmail}`, emailX, studentY);
+    if (emailLine) {
+      if (studentEmailSameRow) {
+        pdf.text(emailLine, candidateEmailX, studentY);
+      } else {
+        const emailY = studentLine ? studentY + 6.5 : studentY;
+        const emailMeas = measureTextLines(emailLine, contentWidth - 8, "normal", 9, 4.2);
+        pdf.text(emailMeas.lines[0] || emailLine, margin + 4, emailY);
+      }
     }
+  }
 
-    pdf.text(`${cleanLabel(labels.subject, "Subject")}: ${formatSubjectName(subject)}`, margin + 4, detailsY);
-    pdf.text(`${cleanLabel(labels.class, "Class")}: ${classLevel && classLevel !== "0" && classLevel !== 0 ? classLevel : "General"}`, margin + 65, detailsY);
-    pdf.text(`${cleanLabel(labels.difficulty, "Difficulty")}: ${formatDifficulty(difficulty)}`, margin + 112, detailsY);
+  const detailsY = y + infoCardHeight - 4.5;
+  pdf.text(`${cleanLabel(labels.subject, "Subject")}: ${formatSubjectName(subject)}`, margin + 4, detailsY, {
+    maxWidth: 58,
+  });
+  pdf.text(`${cleanLabel(labels.class, "Class")}: ${classLevel && classLevel !== "0" && classLevel !== 0 ? classLevel : "General"}`, margin + 65, detailsY, {
+    maxWidth: 44,
+  });
+  pdf.text(`${cleanLabel(labels.difficulty, "Difficulty")}: ${formatDifficulty(difficulty)}`, margin + 112, detailsY, {
+    maxWidth: shareCode ? 42 : contentWidth - 116,
+  });
 
-    if (shareCode) {
-      pdf.text(`${cleanLabel(labels.shareCode, "Code")}: ${shareCode}`, pageWidth - margin - 4, detailsY, { align: "right" });
-    }
-  } else {
-    pdf.text(`${cleanLabel(labels.subject, "Subject")}: ${formatSubjectName(subject)}`, margin + 4, y + 13.5);
-    pdf.text(`${cleanLabel(labels.class, "Class")}: ${classLevel && classLevel !== "0" && classLevel !== 0 ? classLevel : "General"}`, margin + 65, y + 13.5);
-    pdf.text(`${cleanLabel(labels.difficulty, "Difficulty")}: ${formatDifficulty(difficulty)}`, margin + 112, y + 13.5);
-
-    if (shareCode) {
-      pdf.text(`${cleanLabel(labels.shareCode, "Code")}: ${shareCode}`, pageWidth - margin - 4, y + 13.5, { align: "right" });
-    }
+  if (shareCode) {
+    pdf.text(`${cleanLabel(labels.shareCode, "Code")}: ${shareCode}`, pageWidth - margin - 4, detailsY, { align: "right" });
   }
 
   y += infoCardHeight + 5;
@@ -434,44 +453,78 @@ export async function generateQuizPdf({
     const explanation = getLocalizedText(item.explanation, languageCode);
     const userAnswer = getLocalizedText(item.userAnswer, languageCode);
 
-    // Question Number badge (e.g. Q9.)
-    const qBadgeText = `Q${index + 1}.`;
-    const qBadgeWidth = 11;
+    // Question Number badge (e.g. Q1., Q10.)
+    const qNum =
+      typeof item.questionNumber === "number" && item.questionNumber > 0
+        ? item.questionNumber
+        : index + 1;
+    const qBadgeText = `Q${qNum}.`;
+    const qBadgeWidth = qBadgeText.length >= 5 ? 15 : qBadgeText.length >= 4 ? 13 : 11;
 
     // Question text width (reserving space for Q badge and Result Pill)
-    const availableQWidth = contentWidth - 8 - qBadgeWidth - (mode === "answers" ? 30 : 0);
+    const availableQWidth = contentWidth - 14 - qBadgeWidth - (mode === "answers" ? 30 : 0);
     const qMeasurement = measureTextLines(questionText, availableQWidth, "bold", 10.5, 4.8);
     const qHeaderHeight = Math.max(10, qMeasurement.heightMm + 6);
 
     // Options Measurements (with circular letter badge A, B, C, D)
     const optionMeasurements = options.map((option) => {
-      return measureTextLines(option, contentWidth - 22, "normal", 9.5, 4.4);
+      return measureTextLines(option, contentWidth - 24, "normal", 9.5, 4.4);
     });
 
     const totalOptionsHeight = optionMeasurements.reduce((acc, opt) => acc + Math.max(8, opt.heightMm + 4) + 2.5, 0);
 
-    // Answer / Explanation Measurements
-    let answerMeasurement: ReturnType<typeof measureTextLines> | null = null;
-    let ansBoxHeight = 0;
-    if (mode === "answers" && (userAnswer || labels.notAnswered)) {
-      const val = userAnswer || labels.notAnswered || "Not Answered";
-      answerMeasurement = measureTextLines(val, contentWidth - 36, "normal", 9.5, 4.4);
-      ansBoxHeight = Math.max(9, answerMeasurement.heightMm + 5);
-    }
+    // Helper to measure banner boxes (Your Answer / Correct Answer / Explanation) without right/bottom overflow
+    const bannerMaxTextWidth = contentWidth - 22;
+    const measureBanner = (labelText: string, valueText: string, valueStyle: "normal" | "bold") => {
+      const cleanLbl = `${labelText}: `;
+      setPdfFont("bold", 9.5);
+      const labelW = pdf.getTextWidth(cleanLbl);
+      setPdfFont(valueStyle, 9.5);
+      const singleLineFits =
+        !valueText.includes("\n") &&
+        pdf.getTextWidth(valueText) <= Math.max(10, bannerMaxTextWidth - labelW);
 
-    let correctMeasurement: ReturnType<typeof measureTextLines> | null = null;
-    let corrBoxHeight = 0;
-    if (correctAnswer) {
-      correctMeasurement = measureTextLines(correctAnswer, contentWidth - 36, "bold", 9.5, 4.4);
-      corrBoxHeight = Math.max(9, correctMeasurement.heightMm + 5);
-    }
+      if (singleLineFits) {
+        return {
+          labelText: cleanLbl,
+          labelW,
+          inline: true,
+          lines: [valueText],
+          lineHeightMm: 4.4,
+          boxHeight: 10,
+        };
+      }
 
-    let expMeasurement: ReturnType<typeof measureTextLines> | null = null;
-    let expBoxHeight = 0;
-    if (explanation) {
-      expMeasurement = measureTextLines(explanation, contentWidth - 36, "normal", 9.5, 4.4);
-      expBoxHeight = Math.max(10, expMeasurement.heightMm + 5);
-    }
+      const wrapped = measureTextLines(valueText, bannerMaxTextWidth, valueStyle, 9.5, 4.4);
+      return {
+        labelText: cleanLbl,
+        labelW,
+        inline: false,
+        lines: wrapped.lines,
+        lineHeightMm: wrapped.lineHeightMm,
+        boxHeight: Math.max(13, 9.5 + wrapped.lines.length * wrapped.lineHeightMm + 3),
+      };
+    };
+
+    const answerBanner =
+      mode === "answers" && (userAnswer || labels.notAnswered)
+        ? measureBanner(
+            cleanLabel(labels.yourAnswer, "Your Answer"),
+            userAnswer || labels.notAnswered || "Not Answered",
+            "normal",
+          )
+        : null;
+    const ansBoxHeight = answerBanner ? answerBanner.boxHeight : 0;
+
+    const correctBanner = correctAnswer
+      ? measureBanner(cleanLabel(labels.correctAnswer, "Correct Answer"), correctAnswer, "bold")
+      : null;
+    const corrBoxHeight = correctBanner ? correctBanner.boxHeight : 0;
+
+    const expBanner = explanation
+      ? measureBanner(cleanLabel(labels.explanation, "Explanation"), explanation, "normal")
+      : null;
+    const expBoxHeight = expBanner ? expBanner.boxHeight : 0;
 
     // Estimate total question card height
     const cardContentHeight =
@@ -480,7 +533,7 @@ export async function generateQuizPdf({
       (ansBoxHeight ? ansBoxHeight + 3 : 0) +
       (corrBoxHeight ? corrBoxHeight + 3 : 0) +
       (expBoxHeight ? expBoxHeight + 3 : 0) +
-      8;
+      9;
 
     // Check if entire question block fits on current page
     if (y + cardContentHeight > bottomLimit) {
@@ -495,12 +548,13 @@ export async function generateQuizPdf({
     }
 
     const cardStartY = y;
+    const clampedCardHeight = Math.min(cardContentHeight, Math.max(20, bottomLimit - cardStartY));
 
     // Draw Outer Question Container Card Box
     pdf.setFillColor(248, 250, 252); // slate-50/60
     pdf.setDrawColor(226, 232, 240); // slate-200
     pdf.setLineWidth(0.3);
-    pdf.roundedRect(margin, cardStartY, contentWidth, cardContentHeight, 3.5, 3.5, "FD");
+    pdf.roundedRect(margin, cardStartY, contentWidth, clampedCardHeight, 3.5, 3.5, "FD");
 
     let innerY = cardStartY + 4;
 
@@ -608,7 +662,7 @@ export async function generateQuizPdf({
     innerY += 1;
 
     // --- RENDER "YOUR ANSWER" BANNER ---
-    if (answerMeasurement) {
+    if (answerBanner) {
       if (innerY + ansBoxHeight > bottomLimit) {
         innerY = createNewPage();
       }
@@ -619,32 +673,34 @@ export async function generateQuizPdf({
 
       // Icon circle (i)
       const iconCx = margin + 4 + 5.5;
-      const iconCy = innerY + (ansBoxHeight / 2);
+      const iconCy = answerBanner.inline ? innerY + ansBoxHeight / 2 : innerY + 5.5;
       drawIconCircle(iconCx, iconCy, 3, 37, 99, 235, "i"); // blue-600
 
       // Label: Your Answer:
       setPdfFont("bold", 9.5);
       pdf.setTextColor(30, 64, 175); // blue-800
-      pdf.text(`${cleanLabel(labels.yourAnswer, "Your Answer")}: `, margin + 15, innerY + (ansBoxHeight / 2) + 1.1);
-
-      const labelW = pdf.getTextWidth(`${cleanLabel(labels.yourAnswer, "Your Answer")}: `);
+      const labelY = answerBanner.inline ? innerY + ansBoxHeight / 2 + 1.1 : innerY + 6.2;
+      pdf.text(answerBanner.labelText, margin + 15, labelY);
 
       // Value text
       setPdfFont("normal", 9.5);
       pdf.setTextColor(30, 58, 138); // blue-900
 
-      let textY = innerY + (ansBoxHeight / 2) - ((answerMeasurement.lines.length * answerMeasurement.lineHeightMm) / 2) + 3.2;
-      answerMeasurement.lines.forEach((line, lIdx) => {
-        const xPos = lIdx === 0 ? margin + 15 + labelW : margin + 15;
-        pdf.text(line, xPos, textY);
-        textY += answerMeasurement.lineHeightMm;
-      });
+      if (answerBanner.inline) {
+        pdf.text(answerBanner.lines[0], margin + 15 + answerBanner.labelW, labelY);
+      } else {
+        let textY = innerY + 11.2;
+        answerBanner.lines.forEach((line) => {
+          pdf.text(line, margin + 15, textY);
+          textY += answerBanner.lineHeightMm;
+        });
+      }
 
       innerY += ansBoxHeight + 3;
     }
 
     // --- RENDER "CORRECT ANSWER" BANNER ---
-    if (correctMeasurement) {
+    if (correctBanner) {
       if (innerY + corrBoxHeight > bottomLimit) {
         innerY = createNewPage();
       }
@@ -655,32 +711,34 @@ export async function generateQuizPdf({
 
       // Icon circle (✓)
       const iconCx = margin + 4 + 5.5;
-      const iconCy = innerY + (corrBoxHeight / 2);
+      const iconCy = correctBanner.inline ? innerY + corrBoxHeight / 2 : innerY + 5.5;
       drawIconCircle(iconCx, iconCy, 3, 16, 185, 129, "✓"); // emerald-600
 
       // Label: Correct Answer:
       setPdfFont("bold", 9.5);
       pdf.setTextColor(22, 101, 52); // emerald-800
-      pdf.text(`${cleanLabel(labels.correctAnswer, "Correct Answer")}: `, margin + 15, innerY + (corrBoxHeight / 2) + 1.1);
-
-      const labelW = pdf.getTextWidth(`${cleanLabel(labels.correctAnswer, "Correct Answer")}: `);
+      const labelY = correctBanner.inline ? innerY + corrBoxHeight / 2 + 1.1 : innerY + 6.2;
+      pdf.text(correctBanner.labelText, margin + 15, labelY);
 
       // Value text
       setPdfFont("bold", 9.5);
       pdf.setTextColor(20, 83, 45); // emerald-900
 
-      let textY = innerY + (corrBoxHeight / 2) - ((correctMeasurement.lines.length * correctMeasurement.lineHeightMm) / 2) + 3.2;
-      correctMeasurement.lines.forEach((line, lIdx) => {
-        const xPos = lIdx === 0 ? margin + 15 + labelW : margin + 15;
-        pdf.text(line, xPos, textY);
-        textY += correctMeasurement.lineHeightMm;
-      });
+      if (correctBanner.inline) {
+        pdf.text(correctBanner.lines[0], margin + 15 + correctBanner.labelW, labelY);
+      } else {
+        let textY = innerY + 11.2;
+        correctBanner.lines.forEach((line) => {
+          pdf.text(line, margin + 15, textY);
+          textY += correctBanner.lineHeightMm;
+        });
+      }
 
       innerY += corrBoxHeight + 3;
     }
 
     // --- RENDER "EXPLANATION" BANNER ---
-    if (expMeasurement) {
+    if (expBanner) {
       if (innerY + expBoxHeight > bottomLimit) {
         innerY = createNewPage();
       }
@@ -691,26 +749,28 @@ export async function generateQuizPdf({
 
       // Icon circle (bulb / info)
       const iconCx = margin + 4 + 5.5;
-      const iconCy = innerY + 5.5;
+      const iconCy = expBanner.inline ? innerY + expBoxHeight / 2 : innerY + 5.5;
       drawIconCircle(iconCx, iconCy, 3, 245, 158, 11, "!"); // amber-500
 
       // Label: Explanation:
       setPdfFont("bold", 9.5);
       pdf.setTextColor(146, 64, 14); // amber-800
-      pdf.text(`${cleanLabel(labels.explanation, "Explanation")}: `, margin + 15, innerY + 6.6);
-
-      const labelW = pdf.getTextWidth(`${cleanLabel(labels.explanation, "Explanation")}: `);
+      const labelY = expBanner.inline ? innerY + expBoxHeight / 2 + 1.1 : innerY + 6.2;
+      pdf.text(expBanner.labelText, margin + 15, labelY);
 
       // Value text
       setPdfFont("normal", 9.5);
       pdf.setTextColor(120, 53, 15); // amber-900
 
-      let textY = innerY + 6.6;
-      expMeasurement.lines.forEach((line, lIdx) => {
-        const xPos = lIdx === 0 ? margin + 15 + labelW : margin + 15;
-        pdf.text(line, xPos, textY);
-        textY += expMeasurement.lineHeightMm;
-      });
+      if (expBanner.inline) {
+        pdf.text(expBanner.lines[0], margin + 15 + expBanner.labelW, labelY);
+      } else {
+        let textY = innerY + 11.2;
+        expBanner.lines.forEach((line) => {
+          pdf.text(line, margin + 15, textY);
+          textY += expBanner.lineHeightMm;
+        });
+      }
 
       innerY += expBoxHeight + 3;
     }

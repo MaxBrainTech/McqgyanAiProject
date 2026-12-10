@@ -12,6 +12,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { Label } from "@/components/ui/label"
+import { useTranslation } from "react-i18next"
 
 const Form = FormProvider
 
@@ -145,7 +146,12 @@ const FormMessage = React.forwardRef<
   React.HTMLAttributes<HTMLParagraphElement>
 >(({ className, children, ...props }, ref) => {
   const { error, formMessageId } = useFormField()
-  const body = error ? String(error?.message ?? "") : children
+  const { t, i18n } = useTranslation()
+  const rawBody = error ? String(error?.message ?? "") : children
+  const body =
+    typeof rawBody === "string" && rawBody && i18n.exists(rawBody)
+      ? t(rawBody)
+      : rawBody
 
   if (!body) {
     return null
