@@ -182,8 +182,8 @@ export default function QuestionCard({
 
             <div className="mt-0.5">
 
-              <div className={`${compact ? "w-7 h-7 text-sm" : "w-8 h-8"} rounded-full bg-primary/20 flex items-center justify-center`}>
-                <span className="text-primary font-bold">Q</span>
+              <div className={`${compact ? "min-w-7 h-7 px-1.5 text-sm" : "min-w-8 h-8 px-2"} rounded-full bg-primary/20 flex items-center justify-center`}>
+                <span className="text-primary font-bold">Q{questionNumber}</span>
               </div>
 
             </div>

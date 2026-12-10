@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { ShieldCheck, Clock3, ArrowLeft, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { getStoredTeacherId, authFetch } from "@/lib/authSession";
+import { getStoredTeacherId, authFetch, clearAuthSession } from "@/lib/authSession";
 
 const toBoolean = (val: any): boolean =>
   val === true || val === "true" || val === 1 || val === "1";
@@ -189,7 +189,10 @@ export default function TeacherApprovalPending() {
               </button>
 
               <button
-                onClick={() => navigate("/teacher-auth")}
+                onClick={() => {
+                  clearAuthSession();
+                  navigate("/teacher-auth", { replace: true });
+                }}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-5 py-3 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
               >
                 <ArrowLeft className="h-4 w-4" />

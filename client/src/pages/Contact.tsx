@@ -191,7 +191,7 @@ export default function Contact() {
                   {info.desc}
                 </p>
                 <div className="space-y-1">
-                  {info.details.map((detail, i) => (
+                  {info.details.filter(Boolean).map((detail, i) => (
                     <p
                       key={i}
                       className="text-sm text-gray-700 dark:text-gray-300 font-medium"

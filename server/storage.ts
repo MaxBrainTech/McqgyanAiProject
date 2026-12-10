@@ -871,15 +871,33 @@ async clearTeacherResetToken(
     questionId: string,
     updates: Partial<CustomQuestion>
   ): Promise<CustomQuestion | undefined> {
+    const columnMap: Record<string, string> = {
+      testId: "test_id",
+      questionNumber: "question_number",
+      question: "question",
+      questionType: "question_type",
+      options: "options",
+      correctOption: "correct_option",
+      correctAnswer: "correct_answer",
+      explanation: "explanation",
+    };
 
-    const fields = Object.keys(updates);
-    const values = Object.values(updates);
+    const entries = Object.entries(updates).filter(
+      ([key, value]) => value !== undefined && columnMap[key],
+    );
 
-    const setQuery = fields.map((f, i) => `${f}=$${i + 1}`).join(",");
+    if (entries.length === 0) {
+      return this.getCustomQuestion(questionId);
+    }
+
+    const setQuery = entries
+      .map(([key], i) => `${columnMap[key]}=$${i + 1}`)
+      .join(", ");
+    const values = entries.map(([, value]) => value);
 
     const result = await pool.query(
       `UPDATE custom_questions SET ${setQuery}
-       WHERE id=$${fields.length + 1}
+       WHERE id=$${entries.length + 1}
        RETURNING *`,
       [...values, questionId]
     );
