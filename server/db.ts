@@ -568,6 +568,7 @@ export async function ensureBaseTables() {
       CREATE INDEX IF NOT EXISTS "idx_lt_usage_session" ON "language_tutor_usage_events" ("session_id");
       CREATE INDEX IF NOT EXISTS "idx_lt_usage_created" ON "language_tutor_usage_events" ("created_at");`,
     );
+    
 
     await pool
       .query(
