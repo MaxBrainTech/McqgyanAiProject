@@ -3091,59 +3091,97 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post("/api/teacher/login", async (req, res) => {
-    const { username, password } = req.body;
+    try {
+      const username = String(req.body?.username ?? "").trim();
+      const password =
+        typeof req.body?.password === "string" ? req.body.password : "";
 
-    const result = await pool.query(
-      "SELECT * FROM teachers WHERE username=$1",
-      [username],
-    );
+      // Validate the request before querying the database.
+      if (!username || !password) {
+        return res.status(400).json({
+          error: "Username and password are required.",
+        });
+      }
 
-    if (result.rows.length === 0) {
-      return res.status(401).json({ error: "Teacher not found" });
+      if (username.length > 100 || password.length > 1024) {
+        return res.status(400).json({
+          error: "Invalid username or password length.",
+        });
+      }
+
+      const result = await pool.query(
+        "SELECT * FROM teachers WHERE LOWER(username) = LOWER($1) LIMIT 1",
+        [username],
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(401).json({
+          error: "Invalid username or password.",
+        });
+      }
+
+      const teacher = result.rows[0];
+
+      // Always verify the password before sending verification emails
+      // or creating/updating verification tokens.
+      const isMatch = await bcrypt.compare(password, teacher.password);
+
+      if (!isMatch) {
+        return res.status(401).json({
+          error: "Invalid username or password.",
+        });
+      }
+
+      const isVerified = toBoolean(teacher.is_verified);
+
+      // Only send verification email when the account is not verified.
+      if (!isVerified) {
+        const verificationToken = crypto.randomBytes(32).toString("hex");
+
+        await storage.updateTeacherVerificationToken(
+          teacher.id,
+          verificationToken,
+        );
+
+        const appUrl = getServerAppUrl(req);
+
+        await sendTeacherVerificationEmail(
+          teacher.email,
+          teacher.full_name,
+          verificationToken,
+          appUrl,
+        );
+      }
+
+      const jwtToken = generateTeacherToken({
+        id: teacher.id,
+        email: teacher.email,
+        username: teacher.username,
+        fullName: teacher.full_name,
+      });
+
+      setAuthCookie(res, jwtToken);
+
+      return res.json({
+        id: teacher.id,
+        username: teacher.username,
+        email: teacher.email,
+        fullName: teacher.full_name,
+        school: teacher.school ?? "",
+        verified: isVerified,
+        approved: toBoolean(teacher.is_approved),
+        token: jwtToken,
+        message: isVerified
+          ? "Login successful."
+          : "Verification email sent successfully.",
+      });
+    } catch (error) {
+      console.error("Teacher login error:", error);
+
+      return res.status(500).json({
+        error: "Unable to log in. Please try again later.",
+      });
     }
-
-    const teacher = result.rows[0];
-
-    const token = crypto.randomBytes(32).toString("hex");
-
-    await storage.updateTeacherVerificationToken(teacher.id, token);
-
-    const appUrl = getServerAppUrl(req);
-
-    await sendTeacherVerificationEmail(
-      teacher.email,
-      teacher.full_name,
-      token,
-      appUrl,
-    );
-
-    const isMatch = await bcrypt.compare(password, teacher.password);
-
-    if (!isMatch) {
-      return res.status(401).json({ error: "Invalid password" });
-    }
-
-    const jwtToken = generateTeacherToken({
-      id: teacher.id,
-      email: teacher.email,
-      username: teacher.username,
-      fullName: teacher.full_name,
-    });
-
-    // Set HttpOnly Secure Cookie
-    setAuthCookie(res, jwtToken);
-
-    res.json({
-      id: teacher.id,
-      username: teacher.username,
-      email: teacher.email,
-      fullName: teacher.full_name,
-      school: teacher.school ?? "",
-      verified: toBoolean(teacher.is_verified),
-      approved: toBoolean(teacher.is_approved),
-      token: jwtToken,
-      message: "Verification email sent successfully.",
-    });
   });
 
   // Dedicated Student Auth Token generator
