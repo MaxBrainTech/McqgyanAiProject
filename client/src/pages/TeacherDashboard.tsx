@@ -77,7 +77,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { generateQuizPdf } from "@/lib/pdfGenerator";
+import {
+  buildSubmissionPdfQuestions,
+  generateQuizPdf,
+} from "@/lib/pdfGenerator";
 import { getLocalizedText, getSubjectLabel } from "@/lib/quizText";
 import { useTranslation } from "react-i18next";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -127,7 +130,7 @@ const SUBJECTS = [
   // { value: "Sanskrit", label: "Sanskrit" },
   // { value: "French", label: "French" },
   // { value: "German", label: "German" },
-  { value: "Spanish", label: "Spanish" },
+  // { value: "Spanish", label: "Spanish" },
 ];
 
 const normalizeTeacherTest = (test: any = {}) => ({
@@ -956,6 +959,119 @@ export default function TeacherDashboard() {
         variant: "destructive",
         title: t("error"),
         description: error.message || "Failed to generate question paper",
+      });
+    }
+  }
+
+  async function downloadStudentSubmissionPdf(testId: string, submission: any) {
+    try {
+      const response = await authFetch(
+        `/api/teacher/${resolvedTeacherId}/tests/${testId}`,
+      );
+      if (!response.ok) throw new Error("Unable to load this test submission");
+      const pdfData = await response.json();
+      const test = pdfData.test || {};
+      const submissionList = pdfData.submissions || [];
+      const fullSubmission =
+        submissionList.find(
+          (item: any) => String(item.id) === String(submission.id),
+        ) || submission;
+      const language = String(
+        test.language || preferredLanguage || "english",
+      ).toLowerCase();
+      const questions = buildSubmissionPdfQuestions(
+        pdfData.questions || [],
+        fullSubmission.answers,
+        language,
+      );
+      const totalQuestions =
+        Number(
+          fullSubmission.totalQuestions ??
+            fullSubmission.total_questions ??
+            questions.length,
+        ) || questions.length;
+      const score = Number(fullSubmission.score || 0) / 10;
+      const percentage =
+        totalQuestions > 0 ? Math.round((score / totalQuestions) * 100) : 0;
+      const submittedAt =
+        fullSubmission.endTime ||
+        fullSubmission.end_time ||
+        fullSubmission.createdAt ||
+        fullSubmission.created_at;
+      const submittedDate =
+        submittedAt && !Number.isNaN(new Date(submittedAt).getTime())
+          ? new Date(submittedAt).toLocaleString("en-IN", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })
+          : "Not available";
+      const studentName =
+        fullSubmission.studentName || fullSubmission.student_name || "Student";
+      const safeTitle = String(test.title || "Student Submission").replace(
+        /[\\/:*?"<>|]+/g,
+        "-",
+      );
+      const safeStudent = String(studentName).replace(/[\\/:*?"<>|]+/g, "-");
+      const correctCount = questions.filter(
+        (question) => question.isCorrect,
+      ).length;
+
+      await generateQuizPdf({
+        title: test.title || "Student Submission",
+        subject: getSubjectLabel(test.subject, t),
+        classLevel: test.classLevel || test.class_level || "—",
+        difficulty: String(
+          t(`difficulty.${test.difficulty}`, test.difficulty || "General"),
+        ),
+        language,
+        shareCode: test.shareCode || test.share_code || "NA",
+        studentName,
+        submissionDate: submittedDate,
+        mode: "answers",
+        scoreSummary: {
+          score,
+          maxScore: totalQuestions,
+          percentage,
+          correctAnswers: correctCount,
+        },
+        fileName: `${safeTitle}-${safeStudent}-submission.pdf`,
+        labels: {
+          appName: "MCQGyaan AI",
+          questionPaper: t("question_paper_title"),
+          answerSheet: t("download_answer_sheet"),
+          subject: t("result_subject"),
+          class: t("class"),
+          difficulty: t("difficulty_label"),
+          totalQuestions: t("total_questions"),
+          shareCode: t("share_code"),
+          questions: t("questions"),
+          question: t("question"),
+          options: t("teacherDashboard.options"),
+          correctAnswer: t("correct_answer"),
+          explanation: t("explanation"),
+          yourAnswer: t("your_answer"),
+          notAnswered: t("not_answered"),
+          page: t("page"),
+          of: t("of"),
+          generatedBy: t("generated_by"),
+          company: "MCQGyaan AI",
+          website: getClientAppUrl(),
+          correct: t("correct"),
+          incorrect: t("incorrect"),
+          score: t("score"),
+          percentage: t("percentage"),
+        },
+        questions,
+      });
+      toast({
+        title: "Submission PDF downloaded",
+        description: `${studentName}'s answer report is ready.`,
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "PDF Error",
+        description: error?.message || "Failed to download submission PDF",
       });
     }
   }
@@ -2367,6 +2483,23 @@ export default function TeacherDashboard() {
                                               sub.time_taken_seconds || 0,
                                             )}
                                           </div>
+
+                                          <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            className="h-8 rounded-lg text-[10px] font-semibold"
+                                            onClick={() =>
+                                              downloadStudentSubmissionPdf(
+                                                testItem.id,
+                                                sub,
+                                              )
+                                            }
+                                            data-testid={`button-download-submission-${sub.id}`}
+                                          >
+                                            <Download className="w-3 h-3 mr-1 text-emerald-600" />
+                                            Download PDF
+                                          </Button>
 
                                           <Badge
                                             variant="outline"
