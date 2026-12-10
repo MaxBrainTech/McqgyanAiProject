@@ -186,7 +186,7 @@ interface ProfileForm {
   city: string;
 }
 
-const CLASS_OPTIONS = [6, 7, 8, 9, 10, 11, 12];
+const CLASS_OPTIONS = [6, 7, 8, 9, 10];
 
 const getProviderName = (user: User | null) => {
   if (!user) return "Not Available";

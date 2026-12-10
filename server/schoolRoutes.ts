@@ -38,8 +38,20 @@ function buildTablePrefix(schoolName: string): string {
   return sanitizeSchoolPrefix(`school_${slug || "inst"}_${suffix}`);
 }
 
+const SCHOOL_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const SCHOOL_USERNAME_PATTERN = /^[a-zA-Z0-9_]{3,30}$/;
+
+const SCHOOL_PASSWORD_PATTERN =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+
+const ALLOWED_SCHOOL_BOARDS = ["CBSE", "RBSE", "Other"];
+
+const ALLOWED_SCHOOL_LANGUAGES = ["english", "hindi"];
+
 export function registerSchoolRoutes(app: Express) {
   // 1. School submits credentials -> saved as unapproved (is_approved = false)
+
   app.post("/api/school/register", async (req: Request, res: Response) => {
     try {
       const {
@@ -47,6 +59,7 @@ export function registerSchoolRoutes(app: Express) {
         username,
         email,
         password,
+        confirmPassword,
         board,
         phone,
         address,
@@ -56,23 +69,152 @@ export function registerSchoolRoutes(app: Express) {
         defaultLanguage,
       } = req.body || {};
 
-      if (
-        !schoolName?.trim() ||
-        !username?.trim() ||
-        !email?.trim() ||
-        !password
-      ) {
+      // Normalize inputs
+      const schoolNameValue = String(schoolName ?? "").trim();
+      const usernameValue = String(username ?? "").trim();
+      const emailValue = String(email ?? "")
+        .trim()
+        .toLowerCase();
+
+      const passwordValue = String(password ?? "");
+      const confirmPasswordValue = String(confirmPassword ?? "");
+
+      const boardValue = String(board ?? "").trim();
+      const phoneValue = String(phone ?? "").trim();
+      const addressValue = String(address ?? "").trim();
+      const cityValue = String(city ?? "").trim();
+      const stateValue = String(state ?? "").trim();
+
+      const languageValue = String(defaultLanguage ?? "");
+      const countryValue = String(country ?? "India").trim() || "India";
+
+      // ---------------------------------------------
+      // SCHOOL NAME VALIDATION
+      // ---------------------------------------------
+
+      if (schoolNameValue.length < 2 || schoolNameValue.length > 120) {
         return res.status(400).json({
-          error: "School name, username, email, and password are required.",
+          error: "School name must contain between 2 and 120 characters.",
         });
       }
 
-      const normalizedEmail = String(email).trim().toLowerCase();
-      const normalizedUsername = String(username).trim().toLowerCase();
+      // ---------------------------------------------
+      // USERNAME VALIDATION
+      // ---------------------------------------------
+
+      if (!SCHOOL_USERNAME_PATTERN.test(usernameValue)) {
+        return res.status(400).json({
+          error: "Username must contain 3–30 letters, numbers or underscores.",
+        });
+      }
+
+      // ---------------------------------------------
+      // EMAIL VALIDATION
+      // ---------------------------------------------
+
+      if (emailValue.length > 254 || !SCHOOL_EMAIL_PATTERN.test(emailValue)) {
+        return res.status(400).json({
+          error: "Please enter a valid school email address.",
+        });
+      }
+
+      // ---------------------------------------------
+      // PASSWORD VALIDATION
+      // ---------------------------------------------
+
+      if (
+        passwordValue.length > 128 ||
+        !SCHOOL_PASSWORD_PATTERN.test(passwordValue)
+      ) {
+        return res.status(400).json({
+          error:
+            "Password must contain at least 8 characters, including uppercase, lowercase, a number and a special character.",
+        });
+      }
+
+      // ---------------------------------------------
+      // CONFIRM PASSWORD VALIDATION
+      // ---------------------------------------------
+
+      if (!confirmPasswordValue) {
+        return res.status(400).json({
+          error: "Please confirm your password.",
+        });
+      }
+
+      if (passwordValue !== confirmPasswordValue) {
+        return res.status(400).json({
+          error: "Password and confirm password do not match.",
+        });
+      }
+
+      // ---------------------------------------------
+      // EDUCATION BOARD VALIDATION
+      // ---------------------------------------------
+
+      if (!ALLOWED_SCHOOL_BOARDS.includes(boardValue)) {
+        return res.status(400).json({
+          error: "Please select a valid education board.",
+        });
+      }
+
+      // ---------------------------------------------
+      // PHONE VALIDATION
+      // ---------------------------------------------
+
+      if (phoneValue) {
+        const normalizedPhone = phoneValue.replace(/[\s()-]/g, "");
+
+        if (!/^(?:\+91)?[6-9]\d{9}$/.test(normalizedPhone)) {
+          return res.status(400).json({
+            error: "Please enter a valid 10-digit Indian mobile number.",
+          });
+        }
+      }
+
+      // ---------------------------------------------
+      // CITY / STATE / ADDRESS VALIDATION
+      // ---------------------------------------------
+
+      if (cityValue.length > 80) {
+        return res.status(400).json({
+          error: "City cannot exceed 80 characters.",
+        });
+      }
+
+      if (stateValue.length > 80) {
+        return res.status(400).json({
+          error: "State cannot exceed 80 characters.",
+        });
+      }
+
+      if (addressValue.length > 250) {
+        return res.status(400).json({
+          error: "Address cannot exceed 250 characters.",
+        });
+      }
+
+      // ---------------------------------------------
+      // LANGUAGE VALIDATION
+      // ---------------------------------------------
+
+      if (!ALLOWED_SCHOOL_LANGUAGES.includes(languageValue)) {
+        return res.status(400).json({
+          error: "Please select a valid default test language.",
+        });
+      }
+
+      // ---------------------------------------------
+      // DUPLICATE SCHOOL VALIDATION
+      // ---------------------------------------------
 
       const existing = await pool.query(
-        `SELECT id FROM schools WHERE LOWER(email) = $1 OR LOWER(username) = $2 LIMIT 1`,
-        [normalizedEmail, normalizedUsername],
+        `SELECT id
+       FROM schools
+       WHERE LOWER(email) = $1
+          OR LOWER(username) = $2
+       LIMIT 1`,
+        [emailValue, usernameValue.toLowerCase()],
       );
 
       if (existing.rows.length > 0) {
@@ -81,28 +223,67 @@ export function registerSchoolRoutes(app: Express) {
         });
       }
 
-      const passwordHash = await bcrypt.hash(String(password), 10);
-      const schoolCode = `SCH-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-      const tablePrefix = buildTablePrefix(schoolName);
+      // ---------------------------------------------
+      // PASSWORD HASHING
+      // ---------------------------------------------
+
+      const passwordHash = await bcrypt.hash(passwordValue, 10);
+
+      // ---------------------------------------------
+      // CREATE SCHOOL ACCOUNT
+      // ---------------------------------------------
+
+      const schoolCode = `SCH-${Math.random()
+        .toString(36)
+        .substring(2, 8)
+        .toUpperCase()}`;
+
+      const tablePrefix = buildTablePrefix(schoolNameValue);
 
       const inserted = await pool.query(
         `INSERT INTO schools
-          (school_code, school_name, username, email, password_hash, board, phone, address, city, state, country, default_language, table_prefix, is_approved)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, FALSE)
-         RETURNING id, school_code, school_name, username, email, board, is_approved, created_at`,
+        (
+          school_code,
+          school_name,
+          username,
+          email,
+          password_hash,
+          board,
+          phone,
+          address,
+          city,
+          state,
+          country,
+          default_language,
+          table_prefix,
+          is_approved
+        )
+       VALUES (
+          $1, $2, $3, $4, $5, $6, $7,
+          $8, $9, $10, $11, $12, $13, FALSE
+       )
+       RETURNING
+          id,
+          school_code,
+          school_name,
+          username,
+          email,
+          board,
+          is_approved,
+          created_at`,
         [
           schoolCode,
-          schoolName.trim(),
-          normalizedUsername,
-          normalizedEmail,
+          schoolNameValue,
+          usernameValue.toLowerCase(),
+          emailValue,
           passwordHash,
-          board?.trim() || "CBSE",
-          phone?.trim() || null,
-          address?.trim() || null,
-          city?.trim() || null,
-          state?.trim() || null,
-          country?.trim() || "India",
-          defaultLanguage === "hindi" ? "hindi" : "english",
+          boardValue,
+          phoneValue || null,
+          addressValue || null,
+          cityValue || null,
+          stateValue || null,
+          countryValue,
+          languageValue,
           tablePrefix,
         ],
       );
@@ -114,9 +295,10 @@ export function registerSchoolRoutes(app: Express) {
       });
     } catch (error) {
       console.error("[SCHOOL REGISTER ERROR]", error);
-      return res
-        .status(500)
-        .json({ error: "Failed to submit school credentials" });
+
+      return res.status(500).json({
+        error: "Failed to submit school credentials.",
+      });
     }
   });
 
@@ -178,19 +360,37 @@ export function registerSchoolRoutes(app: Express) {
   );
 
   // 4. School Login (only succeeds if is_approved = true)
+
   app.post("/api/school/login", async (req: Request, res: Response) => {
     try {
       const identifier = String(req.body?.username ?? req.body?.email ?? "")
         .trim()
         .toLowerCase();
+
       const password = String(req.body?.password ?? "");
 
+      // Required fields
       if (!identifier || !password) {
-        return res
-          .status(400)
-          .json({ error: "Username/email and password are required." });
+        return res.status(400).json({
+          error: "Username/email and password are required.",
+        });
       }
 
+      // Maximum length validation
+      if (identifier.length > 254 || password.length > 128) {
+        return res.status(400).json({
+          error: "Login details exceed the allowed length.",
+        });
+      }
+
+      // Validate email only when email is provided
+      if (identifier.includes("@") && !SCHOOL_EMAIL_PATTERN.test(identifier)) {
+        return res.status(400).json({
+          error: "Please enter a valid email address.",
+        });
+      }
+
+      // Database lookup and logic
       const result = await pool.query(
         `SELECT * FROM schools WHERE LOWER(username) = $1 OR LOWER(email) = $1 LIMIT 1`,
         [identifier],
