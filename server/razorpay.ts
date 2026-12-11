@@ -11,28 +11,75 @@ import {
 import { requireAdminSession } from "./adminAuth";
 
 export interface PlanDefinition {
-  id: "pro" | "premium";
+  id: string;
+  tier: "trial" | "standard" | "pro" | "premium" | "payg";
   name: string;
+  baseInr: number;
+  gstInr: number;
   amountInr: number;
   amountPaise: number;
   durationDays: number;
+  isPayg?: boolean;
 }
 
-export const SUBSCRIPTION_PLANS: Record<"pro" | "premium", PlanDefinition> = {
-  pro: {
-    id: "pro",
-    name: "Pro Plan",
-    amountInr: 99,
-    amountPaise: 99 * 100,
-    durationDays: 30,
-  },
-  premium: {
-    id: "premium",
-    name: "Premium Plan",
-    amountInr: 299,
-    amountPaise: 299 * 100,
-    durationDays: 30,
-  },
+const buildPlan = (
+  id: string,
+  tier: PlanDefinition["tier"],
+  name: string,
+  baseInr: number,
+  durationDays: number,
+  isPayg = false,
+): PlanDefinition => {
+  const amountPaise = Math.round(baseInr * 1.18 * 100);
+  const amountInr = Number((amountPaise / 100).toFixed(2));
+  const gstInr = Number((amountInr - baseInr).toFixed(2));
+  return {
+    id,
+    tier,
+    name,
+    baseInr,
+    gstInr,
+    amountInr,
+    amountPaise,
+    durationDays,
+    isPayg,
+  };
+};
+
+export const SUBSCRIPTION_PLANS: Record<string, PlanDefinition> = {
+  TRIAL_1M: buildPlan("TRIAL_1M", "trial", "Trial (30 Days)", 49, 30),
+  STD_1M: buildPlan("STD_1M", "standard", "Standard (Monthly)", 99, 30),
+  STD_3M: buildPlan("STD_3M", "standard", "Standard (3 Months)", 269, 90),
+  STD_12M: buildPlan("STD_12M", "standard", "Standard (Yearly)", 999, 365),
+  PRO_1M: buildPlan("PRO_1M", "pro", "Pro (Monthly)", 149, 30),
+  PRO_3M: buildPlan("PRO_3M", "pro", "Pro (3 Months)", 399, 90),
+  PRO_12M: buildPlan("PRO_12M", "pro", "Pro (Yearly)", 1499, 365),
+  PREM_1M: buildPlan("PREM_1M", "premium", "Premium (Monthly)", 199, 30),
+  PREM_3M: buildPlan("PREM_3M", "premium", "Premium (3 Months)", 539, 90),
+  PREM_12M: buildPlan("PREM_12M", "premium", "Premium (Yearly)", 1999, 365),
+  // Pay-as-you-go single papers (10, 20, 30 Qs only)
+  PAYG_10_EASY: buildPlan("PAYG_10_EASY", "payg", "Pay-as-you-go (10 Qs · Easy)", 6, 30, true),
+  PAYG_10_MEDIUM: buildPlan("PAYG_10_MEDIUM", "payg", "Pay-as-you-go (10 Qs · Medium)", 9, 30, true),
+  PAYG_10_HARD: buildPlan("PAYG_10_HARD", "payg", "Pay-as-you-go (10 Qs · Hard)", 14, 30, true),
+  PAYG_10_MIXED: buildPlan("PAYG_10_MIXED", "payg", "Pay-as-you-go (10 Qs · Mixed)", 9, 30, true),
+  PAYG_20_EASY: buildPlan("PAYG_20_EASY", "payg", "Pay-as-you-go (20 Qs · Easy)", 10, 30, true),
+  PAYG_20_MEDIUM: buildPlan("PAYG_20_MEDIUM", "payg", "Pay-as-you-go (20 Qs · Medium)", 15, 30, true),
+  PAYG_20_HARD: buildPlan("PAYG_20_HARD", "payg", "Pay-as-you-go (20 Qs · Hard)", 25, 30, true),
+  PAYG_20_MIXED: buildPlan("PAYG_20_MIXED", "payg", "Pay-as-you-go (20 Qs · Mixed)", 15, 30, true),
+  PAYG_30_EASY: buildPlan("PAYG_30_EASY", "payg", "Pay-as-you-go (30 Qs · Easy)", 15, 30, true),
+  PAYG_30_MEDIUM: buildPlan("PAYG_30_MEDIUM", "payg", "Pay-as-you-go (30 Qs · Medium)", 22, 30, true),
+  PAYG_30_HARD: buildPlan("PAYG_30_HARD", "payg", "Pay-as-you-go (30 Qs · Hard)", 35, 30, true),
+  PAYG_30_MIXED: buildPlan("PAYG_30_MIXED", "payg", "Pay-as-you-go (30 Qs · Mixed)", 22, 30, true),
+};
+
+const resolvePlanDefinition = (rawPlanId: string): PlanDefinition | null => {
+  const key = rawPlanId.trim().toUpperCase();
+  if (SUBSCRIPTION_PLANS[key]) return SUBSCRIPTION_PLANS[key];
+  if (key === "PRO") return SUBSCRIPTION_PLANS.PRO_1M;
+  if (key === "PREMIUM") return SUBSCRIPTION_PLANS.PREM_1M;
+  if (key === "STANDARD" || key === "STD") return SUBSCRIPTION_PLANS.STD_1M;
+  if (key === "TRIAL") return SUBSCRIPTION_PLANS.TRIAL_1M;
+  return null;
 };
 
 interface AuthenticatedUser {
@@ -184,11 +231,21 @@ export function registerRazorpayRoutes(app: Express) {
     try {
       await ensureBaseTables();
       const authUser = (req as any).authUser as AuthenticatedUser;
-      const planKey = String(req.body?.planId ?? "").trim().toLowerCase() as "pro" | "premium";
-
-      const plan = SUBSCRIPTION_PLANS[planKey];
+      const plan = resolvePlanDefinition(String(req.body?.planId ?? ""));
       if (!plan) {
-        return res.status(400).json({ error: "Invalid plan selected. Choose 'pro' or 'premium'." });
+        return res.status(400).json({ error: "Invalid plan selected." });
+      }
+
+      if (plan.id === "TRIAL_1M") {
+        const prevTrial = await pool.query(
+          `SELECT 1 FROM payments WHERE user_role = $1 AND user_id = $2 AND plan_id = 'TRIAL_1M' AND status = 'paid' LIMIT 1`,
+          [authUser.role, authUser.userId],
+        );
+        if (prevTrial.rows.length > 0) {
+          return res.status(400).json({
+            error: "Trial plan can only be purchased once per account.",
+          });
+        }
       }
 
       const { keyId, configured } = getRazorpayCredentials();
@@ -251,7 +308,7 @@ export function registerRazorpayRoutes(app: Express) {
           resolvedName || null,
           plan.id,
           plan.name,
-          plan.amountInr,
+          Math.round(plan.amountInr),
           plan.amountPaise,
           "INR",
           order.id,
@@ -330,8 +387,7 @@ export function registerRazorpayRoutes(app: Express) {
         return res.status(400).json({ error: "Payment verification failed: Invalid signature" });
       }
 
-      const planId = String(paymentRow.plan_id) as "pro" | "premium";
-      const planDef = SUBSCRIPTION_PLANS[planId] || SUBSCRIPTION_PLANS.pro;
+      const planDef = resolvePlanDefinition(String(paymentRow.plan_id)) || SUBSCRIPTION_PLANS.STD_1M;
 
       const validFrom = new Date();
       const validUntil = new Date(validFrom.getTime() + planDef.durationDays * 24 * 60 * 60 * 1000);
@@ -348,37 +404,40 @@ export function registerRazorpayRoutes(app: Express) {
         [razorpayPaymentId, razorpaySignature, validFrom, validUntil, razorpayOrderId],
       );
 
-      if (authUser.role === "student") {
-        await pool.query(
-          `INSERT INTO student_profiles (user_id, email_address, full_name, display_name, subscription_plan, plan_status, plan_expires_at)
-           VALUES ($1, $2, $3, $3, $4, 'active', $5)
-           ON CONFLICT (user_id) DO UPDATE SET
-             subscription_plan = EXCLUDED.subscription_plan,
-             plan_status = 'active',
-             plan_expires_at = EXCLUDED.plan_expires_at,
-             updated_at = NOW()`,
-          [
-            authUser.userId,
-            authUser.email || null,
-            authUser.name || "Student",
-            planDef.id,
-            validUntil,
-          ],
-        );
-      } else {
-        await pool.query(
-          `UPDATE teachers
-           SET subscription_plan = $1,
+      if (!planDef.isPayg) {
+        if (authUser.role === "student") {
+          await pool.query(
+            `INSERT INTO student_profiles (user_id, email_address, full_name, display_name, subscription_plan, plan_status, plan_expires_at)
+             VALUES ($1, $2, $3, $3, $4, 'active', $5)
+             ON CONFLICT (user_id) DO UPDATE SET
+               subscription_plan = EXCLUDED.subscription_plan,
                plan_status = 'active',
-               plan_expires_at = $2
-           WHERE id = $3`,
-          [planDef.id, validUntil, authUser.userId],
-        );
+               plan_expires_at = EXCLUDED.plan_expires_at,
+               updated_at = NOW()`,
+            [
+              authUser.userId,
+              authUser.email || null,
+              authUser.name || "Student",
+              planDef.tier,
+              validUntil,
+            ],
+          );
+        } else {
+          await pool.query(
+            `UPDATE teachers
+             SET subscription_plan = $1,
+                 plan_status = 'active',
+                 plan_expires_at = $2
+             WHERE id = $3`,
+            [planDef.tier, validUntil, authUser.userId],
+          );
+        }
       }
 
       return res.json({
         success: true,
-        plan: planDef.id,
+        plan: planDef.tier,
+        planId: planDef.id,
         planName: planDef.name,
         paymentId: razorpayPaymentId,
         validUntil: validUntil.toISOString(),

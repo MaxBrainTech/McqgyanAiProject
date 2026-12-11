@@ -14,16 +14,21 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import {
   ArrowLeft,
+  BookOpen,
   Bookmark,
   CalendarClock,
   CheckCircle,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Download,
   HelpCircle,
   Lightbulb,
+  ListChecks,
   Loader2,
   Target,
+  TrendingUp,
   Trophy,
   XCircle,
 } from "lucide-react";
@@ -39,6 +44,7 @@ import {
 } from "@/lib/quizText";
 import { generateQuizPdf } from "@/lib/pdfGenerator";
 import TestTimerBar from "@/components/TestTimerBar";
+import PreTestDisclaimerModal from "@/components/PreTestDisclaimerModal";
 import { extractClassLevel, saveScoreHistoryAttempt } from "@/lib/scoreHistory";
 import { getClientAppUrl } from "@/lib/appUrl";
 import { authFetch, getStoredStudentUserId } from "@/lib/authSession";
@@ -233,6 +239,11 @@ export default function CustomTestPage() {
   const [isCheckingLinkedTest, setIsCheckingLinkedTest] = useState(false);
   const [linkAccessError, setLinkAccessError] = useState("");
   const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
+  const [showQuestionReview, setShowQuestionReview] = useState(false);
+  const [pendingStartPayload, setPendingStartPayload] = useState<{
+    normalizedCode: string;
+    data: any;
+  } | null>(null);
   const [markedQuestions, setMarkedQuestions] = useState<number[]>([]);
   const toggleMarkForReview = (qNum: number) => {
     setMarkedQuestions((prev) =>
@@ -728,59 +739,7 @@ export default function CustomTestPage() {
 
       const data = await loadTestData(normalizedCode);
       setLinkAccessError("");
-      const session = await startBackendSession(
-        data.test.id,
-        studentName.trim(),
-      );
-      const testDuration =
-        getTestDurationMinutes(data.test) ||
-        Math.max(1, Number(data?.questions?.length || 10));
-      const resolvedStartTime = new Date().toISOString();
-      const sessionEndMs = session.endTime
-        ? new Date(session.endTime).getTime()
-        : 0;
-      const resolvedEndTime =
-        sessionEndMs > Date.now()
-          ? session.endTime
-          : new Date(Date.now() + testDuration * 60 * 1000).toISOString();
-
-      setTestData(data);
-      setTestStarted(true);
-      setCurrentQuestionIndex(0);
-      setAnswers({});
-      setResults({});
-      setTestCompleted(false);
-      setFinalResult(null);
-      scoreHistorySavedRef.current = false;
-      setSubmissionId(session.submissionId || null);
-      setStartTime(resolvedStartTime);
-      setEndTime(resolvedEndTime);
-      setDurationMinutes(testDuration);
-      setTimeRemaining(
-        Math.max(
-          0,
-          Math.ceil((new Date(resolvedEndTime).getTime() - Date.now()) / 1000),
-        ),
-      );
-
-      void setEncryptedStorageItem(getStorageKey(normalizedCode), {
-        shareCode: normalizedCode,
-        studentName: studentName.trim(),
-        testId: data.test.id,
-        testData: data,
-        submissionId: session.submissionId,
-        startTime: resolvedStartTime,
-        endTime: resolvedEndTime,
-        durationMinutes: testDuration,
-        currentQuestionIndex: 0,
-        answers: {},
-        results: {},
-        testStarted: true,
-        testCompleted: false,
-        scoreHistorySaved: false,
-        updatedAt: Date.now(),
-      });
-      localStorage.setItem(ACTIVE_CODE_KEY, normalizedCode);
+      setPendingStartPayload({ normalizedCode, data });
     } catch (error: any) {
       let description = error?.message || t("invalid_share_code");
       if (typeof description === "string" && description.includes("{")) {
@@ -1164,6 +1123,106 @@ export default function CustomTestPage() {
             </div>
           </CardContent>
         </Card>
+
+        <PreTestDisclaimerModal
+          open={Boolean(pendingStartPayload)}
+          onOpenChange={(open) => {
+            if (!open && !isLoadingTest) setPendingStartPayload(null);
+          }}
+          isSubmitting={isLoadingTest}
+          testInfo={
+            pendingStartPayload
+              ? {
+                  paperTitle:
+                    pendingStartPayload.data?.test?.title ||
+                    getSubjectLabel(pendingStartPayload.data?.test?.subject, t),
+                  questions: pendingStartPayload.data?.questions?.length || 10,
+                  minutes:
+                    getTestDurationMinutes(pendingStartPayload.data?.test) ||
+                    Math.max(
+                      1,
+                      Number(pendingStartPayload.data?.questions?.length || 10),
+                    ),
+                  marks:
+                    (pendingStartPayload.data?.questions?.length || 10) * 10,
+                  negativeMarking: false,
+                }
+              : undefined
+          }
+          onConfirm={async () => {
+            if (!pendingStartPayload) return;
+            const { normalizedCode, data } = pendingStartPayload;
+            try {
+              setIsLoadingTest(true);
+              const session = await startBackendSession(
+                data.test.id,
+                studentName.trim(),
+              );
+              const testDuration =
+                getTestDurationMinutes(data.test) ||
+                Math.max(1, Number(data?.questions?.length || 10));
+              const resolvedStartTime = new Date().toISOString();
+              const sessionEndMs = session.endTime
+                ? new Date(session.endTime).getTime()
+                : 0;
+              const resolvedEndTime =
+                sessionEndMs > Date.now()
+                  ? session.endTime
+                  : new Date(
+                      Date.now() + testDuration * 60 * 1000,
+                    ).toISOString();
+
+              setTestData(data);
+              setTestStarted(true);
+              setCurrentQuestionIndex(0);
+              setAnswers({});
+              setResults({});
+              setTestCompleted(false);
+              setFinalResult(null);
+              scoreHistorySavedRef.current = false;
+              setSubmissionId(session.submissionId || null);
+              setStartTime(resolvedStartTime);
+              setEndTime(resolvedEndTime);
+              setDurationMinutes(testDuration);
+              setTimeRemaining(
+                Math.max(
+                  0,
+                  Math.ceil(
+                    (new Date(resolvedEndTime).getTime() - Date.now()) / 1000,
+                  ),
+                ),
+              );
+
+              void setEncryptedStorageItem(getStorageKey(normalizedCode), {
+                shareCode: normalizedCode,
+                studentName: studentName.trim(),
+                testId: data.test.id,
+                testData: data,
+                submissionId: session.submissionId,
+                startTime: resolvedStartTime,
+                endTime: resolvedEndTime,
+                durationMinutes: testDuration,
+                currentQuestionIndex: 0,
+                answers: {},
+                results: {},
+                testStarted: true,
+                testCompleted: false,
+                scoreHistorySaved: false,
+                updatedAt: Date.now(),
+              });
+              localStorage.setItem(ACTIVE_CODE_KEY, normalizedCode);
+              setPendingStartPayload(null);
+            } catch (error: any) {
+              toast({
+                variant: "destructive",
+                title: t("error"),
+                description: error?.message || "Failed to start test",
+              });
+            } finally {
+              setIsLoadingTest(false);
+            }
+          }}
+        />
       </div>
     );
   }
@@ -1196,6 +1255,29 @@ export default function CustomTestPage() {
           )
         : finalResult?.totalScore || 0;
 
+    const attemptedQuestionsCount = (testData?.questions || []).filter(
+      (q: any, idx: number) => {
+        const qId = String(q?.id ?? "");
+        const res =
+          results[q?.id] ||
+          results[qId] ||
+          finalResult?.results?.find?.(
+            (r: any) =>
+              String(r.questionId) === qId ||
+              (r.questionNumber !== undefined &&
+                r.questionNumber === (q?.questionNumber || idx + 1)),
+          );
+        const ans = String(
+          answers[q?.id] || answers[qId] || res?.studentAnswer || "",
+        ).trim();
+        return ans.length > 0;
+      },
+    ).length;
+    const unattemptedQuestionsCount = Math.max(
+      0,
+      derivedTotal - attemptedQuestionsCount,
+    );
+
     const stats = {
       totalScore: derivedScore,
       correct: derivedCorrect,
@@ -1206,6 +1288,10 @@ export default function CustomTestPage() {
     const percentage = Math.round(
       (stats.totalScore / (stats.maxScore || 1)) * 100,
     );
+    const accuracyPercentage =
+      attemptedQuestionsCount > 0
+        ? Math.round((stats.correct / attemptedQuestionsCount) * 100)
+        : 0;
     const performanceClasses = getPerformanceClasses(percentage);
     const formattedDate = new Date().toLocaleString(
       i18n.language?.startsWith("hi") ? "hi-IN" : "en-IN",
@@ -1214,231 +1300,504 @@ export default function CustomTestPage() {
         timeStyle: "short",
       },
     );
+    const studentEmail = auth.currentUser?.email?.trim() || "";
+    const subjectLabel = getSubjectLabel(
+      testData?.test?.subject || testData?.test?.title,
+      t,
+    );
+
+    const parseQuestionOptions = (rawOptions: any): string[] => {
+      if (Array.isArray(rawOptions)) {
+        return rawOptions.map((o) => getLocalizedText(o, i18n.language).trim()).filter(Boolean);
+      }
+      if (typeof rawOptions === "string" && rawOptions.trim()) {
+        try {
+          const parsed = JSON.parse(rawOptions);
+          if (Array.isArray(parsed)) {
+            return parsed.map((o) => getLocalizedText(o, i18n.language).trim()).filter(Boolean);
+          }
+        } catch {
+          return rawOptions
+            .split(/\r?\n|,/)
+            .map((o) => o.trim())
+            .filter(Boolean);
+        }
+      }
+      return [];
+    };
+
+    const stripOptionPrefix = (text: string) =>
+      text.replace(/^[A-Da-d][.)\s-]+\s*/, "").trim();
+
+    const formatMcqOptionValue = (
+      rawVal: string,
+      optionsList: string[],
+    ): { display: string; matchedIndex: number } => {
+      const trimmed = rawVal.trim();
+      if (!trimmed) return { display: "", matchedIndex: -1 };
+      if (/^[A-Da-d]$/.test(trimmed)) {
+        const idx = trimmed.toUpperCase().charCodeAt(0) - 65;
+        const opt = optionsList[idx];
+        if (opt) {
+          return {
+            display: `${trimmed.toUpperCase()}. ${stripOptionPrefix(opt)}`,
+            matchedIndex: idx,
+          };
+        }
+        return { display: trimmed.toUpperCase(), matchedIndex: idx };
+      }
+
+      const norm = stripOptionPrefix(trimmed).toLowerCase();
+      const idx = optionsList.findIndex(
+        (o) => stripOptionPrefix(o).toLowerCase() === norm,
+      );
+      if (idx >= 0) {
+        const letter = String.fromCharCode(65 + idx);
+        return {
+          display: `${letter}. ${stripOptionPrefix(optionsList[idx])}`,
+          matchedIndex: idx,
+        };
+      }
+      return { display: trimmed, matchedIndex: -1 };
+    };
 
     return (
-      <div className="min-h-screen p-4 bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
-        <div className="container mx-auto max-w-4xl">
-          <Card className="overflow-hidden border-0 shadow-2xl">
-            <CardHeader className="bg-gradient-to-br from-primary/15 via-background to-accent/10 text-center">
-              <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-                <Trophy className="h-9 w-9 text-primary" />
-              </div>
-              <CardTitle className="text-3xl">{t("test_completed")}</CardTitle>
-              <CardDescription className="text-base">
-                {getSubjectTestTitle(
-                  testData?.test?.subject || testData?.test?.title,
-                  t,
-                )}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-5 sm:p-8">
-              <div className="space-y-6">
-                <div className="grid gap-3 rounded-2xl border bg-muted/30 p-4 sm:grid-cols-3">
+      <div className="min-h-screen p-3 sm:p-6 bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
+        <div className="mx-auto max-w-5xl">
+          <Card className="overflow-hidden border-0 bg-card/95 shadow-2xl">
+            <div className="bg-gradient-to-br from-primary/15 via-background to-accent/10 p-4 sm:p-5 border-b border-border/60">
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                {/* Left Side: Trophy + Title + Student Name & Email */}
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="inline-flex rounded-2xl bg-primary/10 p-3 shadow-inner shrink-0">
+                    <Trophy className="h-8 w-8 text-primary sm:h-9 sm:w-9" />
+                  </div>
+                  <div className="space-y-1 min-w-0">
+                    <h1 className="text-lg font-semibold sm:text-2xl leading-tight">
+                      {t("test_completed")}
+                    </h1>
+                    <p className="text-xs sm:text-sm text-muted-foreground">
+                      {testData?.test?.title ||
+                        getSubjectTestTitle(
+                          testData?.test?.subject || testData?.test?.title,
+                          t,
+                        )}
+                    </p>
+                    {(studentName || studentEmail) && (
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+                        {studentName && (
+                          <span className="font-semibold text-foreground">
+                            {studentName}
+                          </span>
+                        )}
+                        {studentName && studentEmail && (
+                          <span aria-hidden="true">•</span>
+                        )}
+                        {studentEmail && (
+                          <span className="break-all">{studentEmail}</span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Right Side: Subject, Language, Date & Time */}
+                <div className="flex flex-wrap items-center gap-4 sm:gap-6 rounded-2xl border bg-background/85 backdrop-blur px-4 py-3 shrink-0">
                   <div>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                       {t("result_subject")}
                     </p>
-                    <p className="text-lg font-bold">
-                      {getSubjectLabel(
-                        testData?.test?.subject || testData?.test?.title,
-                        t,
-                      )}
+                    <p className="text-sm font-semibold text-foreground">
+                      {subjectLabel}
                     </p>
                   </div>
+                  <div className="h-7 w-px bg-border hidden sm:block" />
                   <div>
-                    <p className="text-sm text-muted-foreground">
-                      {t("result_date_time")}
-                    </p>
-                    <p className="font-semibold">{formattedDate}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                       {t("result_language")}
                     </p>
-                    <p className="font-semibold">
+                    <p className="text-sm font-semibold text-foreground">
                       {i18n.language?.startsWith("hi")
                         ? t("language_hindi")
                         : t("language_english")}
                     </p>
                   </div>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <Card className="rounded-2xl bg-primary/5 p-4 text-center shadow-sm">
-                    <Target className="mx-auto mb-2 h-7 w-7 text-primary" />
-                    <p className="text-sm text-muted-foreground">
-                      {t("total_score")}
+                  <div className="h-7 w-px bg-border hidden sm:block" />
+                  <div>
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                      {t("result_date_time")}
                     </p>
-                    <p className="text-2xl font-black text-primary">
-                      {stats.totalScore}/{stats.maxScore}
+                    <p className="text-sm font-semibold text-foreground whitespace-nowrap">
+                      {formattedDate}
                     </p>
-                  </Card>
-                  <Card className="rounded-2xl bg-green-50 p-4 text-center shadow-sm dark:bg-green-950/20">
-                    <CheckCircle className="mx-auto mb-2 h-7 w-7 text-green-600" />
-                    <p className="text-sm text-muted-foreground">
-                      {t("correct_answers")}
-                    </p>
-                    <p className="text-2xl font-black text-green-600">
-                      {stats.correct}/{stats.total}
-                    </p>
-                  </Card>
-                  <Card className="rounded-2xl bg-accent/5 p-4 text-center shadow-sm">
-                    <CalendarClock className="mx-auto mb-2 h-7 w-7 text-accent" />
-                    <p className="text-sm text-muted-foreground">
-                      {t("percentage")}
-                    </p>
-                    <p className="text-2xl font-black text-accent">
-                      {percentage}%
-                    </p>
-                  </Card>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Card className="rounded-2xl border bg-card p-4 shadow-sm">
-                    <p className="text-sm text-muted-foreground">
-                      {t("total_questions")}
-                    </p>
-                    <p className="text-2xl font-black">{stats.total}</p>
-                  </Card>
-                  <Card className="rounded-2xl border bg-card p-4 shadow-sm">
-                    <p className="text-sm text-muted-foreground">
-                      {t("performance")}
-                    </p>
-                    <p
-                      className={`inline-flex rounded-full px-3 py-1 text-sm font-bold ${performanceClasses.badge}`}
-                    >
-                      {t(getPerformanceKey(percentage))}
-                    </p>
-                  </Card>
-                </div>
-
-                <div className="rounded-2xl border bg-card p-5 shadow-sm">
-                  <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-lg font-bold">{t("performance")}</p>
-                    <span
-                      className={`w-fit rounded-full px-4 py-2 text-sm font-bold ${performanceClasses.badge}`}
-                    >
-                      {t(getPerformanceKey(percentage))}
-                    </span>
                   </div>
-                  <div className="h-3 overflow-hidden rounded-full bg-muted">
-                    <div
-                      className={`h-full rounded-full transition-all duration-700 ${performanceClasses.bar}`}
-                      style={{
-                        width: `${Math.min(100, Math.max(0, percentage))}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  {testData?.questions.map((question: any, index: number) => {
-                    const qId = String(question.id);
-                    const result =
-                      results[question.id] ||
-                      results[qId] ||
-                      finalResult?.results?.find?.(
-                        (r: any) =>
-                          String(r.questionId) === qId ||
-                          (r.questionNumber !== undefined &&
-                            r.questionNumber ===
-                              (question.questionNumber || index + 1)),
-                      );
-                    const explanation = getLocalizedText(
-                      result?.explanation || question?.explanation,
-                    );
-                    const studentAns =
-                      answers[question.id] ||
-                      answers[qId] ||
-                      result?.studentAnswer ||
-                      t("not_answered");
-                    const correctAns =
-                      result?.correctAnswer ||
-                      result?.correctOption ||
-                      question.correctAnswer ||
-                      question.correctOption;
-
-                    return (
-                      <Card key={question.id} className="rounded-2xl shadow-sm">
-                        <CardHeader className="pb-3">
-                          <div className="flex items-start justify-between gap-3">
-                            <CardTitle className="text-sm">
-                              {t("question")} {index + 1}
-                            </CardTitle>
-                            {result?.isCorrect ? (
-                              <CheckCircle className="h-5 w-5 text-green-600" />
-                            ) : (
-                              <XCircle className="h-5 w-5 text-red-600" />
-                            )}
-                          </div>
-                        </CardHeader>
-                        <CardContent className="text-sm space-y-3">
-                          <p className="font-medium">
-                            {getLocalizedText(question.question, i18n.language)}
-                          </p>
-                          <div className="p-2 bg-blue-50 dark:bg-blue-950 rounded">
-                            <p>
-                              <span className="font-semibold">
-                                {t("your_answer")}
-                              </span>{" "}
-                              <span className="text-blue-600">
-                                {studentAns}
-                              </span>
-                            </p>
-                          </div>
-                          {correctAns && (
-                            <div className="p-2 bg-green-50 dark:bg-green-950 rounded">
-                              <p>
-                                <span className="font-semibold">
-                                  {t("correct_answer")}
-                                </span>{" "}
-                                <span className="text-green-600">
-                                  {getLocalizedText(correctAns, i18n.language)}
-                                </span>
-                              </p>
-                            </div>
-                          )}
-                          {explanation && (
-                            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/60 dark:bg-amber-950/25">
-                              <p className="mb-1 flex items-center gap-2 font-semibold text-amber-900 dark:text-amber-100">
-                                <Lightbulb className="h-4 w-4" />
-                                {result?.isCorrect
-                                  ? t("why_correct")
-                                  : t("why_wrong")}
-                              </p>
-                              <p className="text-amber-950 dark:text-amber-50">
-                                {explanation}
-                              </p>
-                            </div>
-                          )}
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
-
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <Button
-                    onClick={downloadAnswerSheet}
-                    variant="outline"
-                    className="flex-1 rounded-xl px-4 py-6"
-                    data-testid="button-download-answer-sheet"
-                  >
-                    <Download className="h-4 w-4 mr-2" />
-                    {t("download_answer_sheet")}
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      clearStoredSession(shareCode);
-                      window.location.reload();
-                    }}
-                    className="flex-1 rounded-xl px-4 py-6"
-                  >
-                    {t("take_another_test")}
-                  </Button>
                 </div>
               </div>
-            </CardContent>
+            </div>
+
+            <div className="space-y-4 p-4 sm:p-5">
+              {/* Top 3 Metric Cards */}
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                <Card className="rounded-xl border border-primary/15 bg-primary/5 p-3.5 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                      <Target className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-muted-foreground">
+                        {t("total_score")}
+                      </p>
+                      <p className="text-xl font-bold text-primary leading-tight">
+                        {stats.totalScore}/{stats.maxScore}
+                      </p>
+                    </div>
+                  </div>
+                </Card>
+
+                <Card className="rounded-xl border border-accent/15 bg-accent/5 p-3.5 shadow-sm">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+                      <TrendingUp className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-muted-foreground">
+                        {t("accuracy")}
+                      </p>
+                      <p className="text-xl font-bold text-accent leading-tight">
+                        {accuracyPercentage}%
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {stats.correct}/{attemptedQuestionsCount} {t("correct")}
+                      </p>
+                    </div>
+                  </div>
+                </Card>
+
+                <Card className="rounded-xl border border-green-200/70 dark:border-green-900/50 bg-green-50/70 p-3.5 shadow-sm dark:bg-green-950/20">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-500/15 text-green-600 dark:text-green-400">
+                      <Trophy className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-muted-foreground">
+                        {t("correct")}
+                      </p>
+                      <p className="text-xl font-bold text-green-600 dark:text-green-400 leading-tight">
+                        {stats.correct}/{stats.total}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {t("out_of_total")}
+                      </p>
+                    </div>
+                  </div>
+                </Card>
+              </div>
+
+              {/* 4-column Question Breakdown */}
+              <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
+                <Card className="rounded-xl border bg-card px-3 py-2.5 shadow-sm">
+                  <div className="flex items-center gap-2.5">
+                    <BookOpen className="h-5 w-5 text-primary flex-shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-[11px] text-muted-foreground truncate">
+                        {t("total_questions")}
+                      </p>
+                      <p className="text-lg font-bold">{stats.total}</p>
+                    </div>
+                  </div>
+                </Card>
+
+                <Card className="rounded-xl border border-blue-200/80 bg-blue-50/30 dark:border-blue-900/40 dark:bg-blue-950/10 px-3 py-2.5 shadow-sm">
+                  <div className="flex items-center gap-2.5">
+                    <HelpCircle className="h-5 w-5 text-blue-600 dark:text-blue-400 flex-shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-[11px] text-muted-foreground truncate">
+                        {t("attempted_questions")}
+                      </p>
+                      <p className="text-lg font-bold text-blue-600 dark:text-blue-400">
+                        {attemptedQuestionsCount}
+                      </p>
+                    </div>
+                  </div>
+                </Card>
+
+                <Card className="rounded-xl border border-green-200/80 bg-green-50/30 dark:border-green-900/40 dark:bg-green-950/10 px-3 py-2.5 shadow-sm">
+                  <div className="flex items-center gap-2.5">
+                    <CheckCircle2 className="h-5 w-5 text-green-600 flex-shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-[11px] text-muted-foreground truncate">
+                        {t("correct_answers")}
+                      </p>
+                      <p className="text-lg font-bold text-green-600">
+                        {stats.correct}
+                      </p>
+                    </div>
+                  </div>
+                </Card>
+
+                <Card className="rounded-xl border border-amber-200/80 bg-amber-50/30 dark:border-amber-900/40 dark:bg-amber-950/10 px-3 py-2.5 shadow-sm">
+                  <div className="flex items-center gap-2.5">
+                    <Clock className="h-5 w-5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-[11px] text-muted-foreground truncate">
+                        {t("unattempted_questions")}
+                      </p>
+                      <p className="text-lg font-bold text-amber-600 dark:text-amber-400">
+                        {unattemptedQuestionsCount}
+                      </p>
+                    </div>
+                  </div>
+                </Card>
+              </div>
+
+              {/* Performance & Score Bar */}
+              <div className="rounded-xl border bg-card px-4 py-3 shadow-sm">
+                <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-baseline gap-2.5">
+                    <p className="text-xs sm:text-sm text-muted-foreground">
+                      {t("percentage")}:
+                    </p>
+                    <p className="text-xl sm:text-2xl font-bold">
+                      {percentage}%
+                    </p>
+                  </div>
+                  <span
+                    className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${performanceClasses.badge}`}
+                  >
+                    {t("performance")}: {t(getPerformanceKey(percentage))}
+                  </span>
+                </div>
+                <div className="h-3 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className={`h-full rounded-full transition-all duration-700 ${performanceClasses.bar}`}
+                    style={{
+                      width: `${Math.min(100, Math.max(0, percentage))}%`,
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Detailed Question Review Section */}
+              {(testData?.questions || []).length > 0 && (
+                <div className="rounded-2xl border bg-card p-4 shadow-sm space-y-3">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <div className="flex items-center gap-2">
+                      <ListChecks className="h-5 w-5 text-primary" />
+                      <h3 className="text-base sm:text-lg font-semibold">
+                        {t("question_review")}
+                      </h3>
+                      <Badge variant="secondary" className="text-xs">
+                        {attemptedQuestionsCount} {t("attempted_of")}{" "}
+                        {stats.total}
+                      </Badge>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowQuestionReview((prev) => !prev)}
+                      className="h-8 rounded-xl px-3 text-xs font-semibold"
+                    >
+                      {showQuestionReview
+                        ? t("testUi.hideQuestions")
+                        : t("testUi.viewQuestions")}
+                    </Button>
+                  </div>
+
+                  {showQuestionReview && (
+                    <div className="space-y-3 pt-1">
+                      {testData?.questions.map((question: any, index: number) => {
+                        const qId = String(question.id);
+                        const result =
+                          results[question.id] ||
+                          results[qId] ||
+                          finalResult?.results?.find?.(
+                            (r: any) =>
+                              String(r.questionId) === qId ||
+                              (r.questionNumber !== undefined &&
+                                r.questionNumber ===
+                                  (question.questionNumber || index + 1)),
+                          );
+                        const optionsList = parseQuestionOptions(question.options);
+                        const explanation = getLocalizedText(
+                          result?.explanation || question?.explanation,
+                        );
+                        const rawStudentAns = String(
+                          answers[question.id] ||
+                            answers[qId] ||
+                            result?.studentAnswer ||
+                            "",
+                        ).trim();
+                        const rawCorrectAns = getLocalizedText(
+                          result?.correctAnswer ||
+                            result?.correctOption ||
+                            question.correctAnswer ||
+                            question.correctOption,
+                          i18n.language,
+                        );
+                        const rawCorrectOpt = String(
+                          result?.correctOption || question.correctOption || "",
+                        )
+                          .trim()
+                          .toUpperCase();
+
+                        const formattedStudent = formatMcqOptionValue(
+                          rawStudentAns,
+                          optionsList,
+                        );
+                        const formattedCorrect = formatMcqOptionValue(
+                          rawCorrectOpt || rawCorrectAns,
+                          optionsList,
+                        );
+
+                        const studentDisplay = formattedStudent.display || t("not_answered");
+                        const correctDisplay =
+                          formattedCorrect.display ||
+                          (rawCorrectOpt && rawCorrectAns
+                            ? `${rawCorrectOpt}. ${stripOptionPrefix(rawCorrectAns)}`
+                            : rawCorrectAns);
+
+                        const isCorrect = Boolean(result?.isCorrect);
+
+                        return (
+                          <div
+                            key={question.id}
+                            className={`rounded-xl border p-4 transition-colors ${
+                              isCorrect
+                                ? "border-green-200 bg-green-50/50 dark:border-green-900/60 dark:bg-green-950/20"
+                                : "border-red-200 bg-red-50/50 dark:border-red-900/60 dark:bg-red-950/20"
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-sm font-bold">
+                                  {t("question")} {question.questionNumber || index + 1}
+                                </span>
+                                <span
+                                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                                    isCorrect
+                                      ? "bg-green-100 text-green-700 dark:bg-green-900/60 dark:text-green-300"
+                                      : "bg-red-100 text-red-700 dark:bg-red-900/60 dark:text-red-300"
+                                  }`}
+                                >
+                                  {isCorrect ? (
+                                    <>
+                                      <CheckCircle2 className="h-3.5 w-3.5" />
+                                      {t("correct")}
+                                    </>
+                                  ) : (
+                                    <>
+                                      <XCircle className="h-3.5 w-3.5" />
+                                      {t("incorrect")}
+                                    </>
+                                  )}
+                                </span>
+                              </div>
+                              <span className="text-xs font-semibold text-muted-foreground">
+                                {isCorrect ? "+10" : "0"} {t("points")}
+                              </span>
+                            </div>
+
+                            <p className="mt-2 text-sm font-medium text-foreground leading-relaxed">
+                              {getLocalizedText(question.question, i18n.language)}
+                            </p>
+
+                            {optionsList.length > 0 && (
+                              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs">
+                                {optionsList.map((opt, optIdx) => {
+                                  const letter = String.fromCharCode(65 + optIdx);
+                                  const isStudentChoice =
+                                    formattedStudent.matchedIndex === optIdx;
+                                  const isCorrectChoice =
+                                    formattedCorrect.matchedIndex === optIdx;
+                                  return (
+                                    <div
+                                      key={optIdx}
+                                      className={`rounded-lg border px-3 py-2 flex items-start gap-2 ${
+                                        isCorrectChoice
+                                          ? "border-green-300 bg-green-50/80 text-green-900 dark:border-green-800 dark:bg-green-950/40 dark:text-green-200"
+                                          : isStudentChoice
+                                          ? "border-red-300 bg-red-50/80 text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200"
+                                          : "border-border bg-background/80 text-foreground"
+                                      }`}
+                                    >
+                                      <span className="font-bold shrink-0">
+                                        {letter}.
+                                      </span>
+                                      <span>{stripOptionPrefix(opt)}</span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+
+                            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs">
+                              <div className="rounded-lg border bg-background/80 p-2.5">
+                                <span className="text-muted-foreground block text-[11px] mb-0.5">
+                                  {t("your_answer")}:
+                                </span>
+                                <span
+                                  className={`font-semibold ${
+                                    isCorrect
+                                      ? "text-green-700 dark:text-green-400"
+                                      : "text-red-700 dark:text-red-400"
+                                  }`}
+                                >
+                                  {studentDisplay}
+                                </span>
+                              </div>
+                              {correctDisplay && (
+                                <div className="rounded-lg border bg-background/80 p-2.5">
+                                  <span className="text-muted-foreground block text-[11px] mb-0.5">
+                                    {t("correct_answer")}:
+                                  </span>
+                                  <span className="font-semibold text-green-700 dark:text-green-400">
+                                    {correctDisplay}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+
+                            {explanation && (
+                              <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50/70 p-2.5 text-xs dark:border-amber-900/50 dark:bg-amber-950/20">
+                                <span className="font-semibold text-amber-800 dark:text-amber-300 flex items-center gap-1 mb-0.5">
+                                  <Lightbulb className="h-3.5 w-3.5" />
+                                  {isCorrect ? t("why_correct") : t("why_wrong")}:
+                                </span>
+                                <p className="text-amber-950 dark:text-amber-50 leading-relaxed">
+                                  {explanation}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button
+                  onClick={downloadAnswerSheet}
+                  variant="outline"
+                  className="flex-1 rounded-xl px-4 py-6"
+                  data-testid="button-download-answer-sheet"
+                >
+                  <Download className="h-4 w-4 mr-2" />
+                  {t("download_answer_sheet")}
+                </Button>
+                <Button
+                  onClick={() => {
+                    clearStoredSession(shareCode);
+                    window.location.reload();
+                  }}
+                  className="flex-1 rounded-xl px-4 py-6"
+                >
+                  {t("take_another_test")}
+                </Button>
+              </div>
+            </div>
           </Card>
         </div>
       </div>

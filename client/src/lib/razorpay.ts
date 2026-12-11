@@ -5,7 +5,7 @@ export interface MyPlanResponse {
   userId: string;
   userName: string | null;
   userEmail: string | null;
-  plan: "free" | "pro" | "premium";
+  plan: "free" | "trial" | "standard" | "pro" | "premium";
   planStatus: "active" | "expired";
   expiresAt: string | null;
   payments: Array<{
@@ -66,7 +66,7 @@ export async function fetchMySubscriptionPlan(): Promise<MyPlanResponse | null> 
 }
 
 export async function startRazorpayCheckout(options: {
-  planId: "pro" | "premium";
+  planId: string;
   onSuccess: (result: {
     plan: string;
     planName: string;
@@ -102,7 +102,7 @@ export async function startRazorpayCheckout(options: {
     amount: orderData.amount,
     currency: orderData.currency || "INR",
     name: "MCQGyaan AI",
-    description: `${orderData.plan?.name || options.planId.toUpperCase()} (Monthly)`,
+    description: orderData.plan?.name || options.planId.toUpperCase(),
     order_id: orderData.orderId,
     prefill: {
       name: orderData.prefill?.name || "",

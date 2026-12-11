@@ -6,6 +6,7 @@ import { z } from "zod";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import * as XLSX from "xlsx";
+import PreTestDisclaimerModal from "@/components/PreTestDisclaimerModal";
 import {
   Building2,
   Users,
@@ -609,6 +610,7 @@ export default function SchoolDashboard() {
 
   // --- TESTS ---
   const [showTestForm, setShowTestForm] = useState(false);
+  const [pendingGenerateData, setPendingGenerateData] = useState<any>(null);
   const [selectedTestId, setSelectedTestId] = useState<string | null>(null);
   const [showQuestionsDialog, setShowQuestionsDialog] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<any | null>(null);
@@ -1394,7 +1396,7 @@ export default function SchoolDashboard() {
                   <Form {...form}>
                     <form
                       onSubmit={form.handleSubmit((data) =>
-                        generateTestMutation.mutate(data),
+                        setPendingGenerateData(data),
                       )}
                       className="space-y-5"
                     >
@@ -4094,6 +4096,37 @@ export default function SchoolDashboard() {
           </DialogContent>
         </Dialog>
       )}
+
+      <PreTestDisclaimerModal
+        open={Boolean(pendingGenerateData)}
+        onOpenChange={(open) => {
+          if (!open && !generateTestMutation.isPending) {
+            setPendingGenerateData(null);
+          }
+        }}
+        isSubmitting={generateTestMutation.isPending}
+        confirmLabelEn="Generate Test"
+        confirmLabelHi="टेस्ट जनरेट करें"
+        testInfo={
+          pendingGenerateData
+            ? {
+                paperTitle:
+                  pendingGenerateData.title ||
+                  `Class ${pendingGenerateData.classLevel} · ${pendingGenerateData.subject}`,
+                questions: pendingGenerateData.numQuestions,
+                minutes: pendingGenerateData.durationMinutes,
+                marks: pendingGenerateData.numQuestions * 10,
+                negativeMarking: false,
+              }
+            : undefined
+        }
+        onConfirm={() => {
+          if (!pendingGenerateData) return;
+          const payload = pendingGenerateData;
+          setPendingGenerateData(null);
+          generateTestMutation.mutate(payload);
+        }}
+      />
     </div>
   );
 }
