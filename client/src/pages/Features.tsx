@@ -625,7 +625,7 @@ export default function FeaturesPage() {
                       </p>
                       <Button
                         type="button"
-                        onClick={() => navigate("/evaluate-answer-sheet")}
+                        onClick={() => navigate("/answer-evaluator")}
                         className="mt-3 w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-xs font-bold text-white hover:opacity-95"
                       >
                         {isHi ? "AI से मूल्यांकन करें" : "Evaluate with AI"}

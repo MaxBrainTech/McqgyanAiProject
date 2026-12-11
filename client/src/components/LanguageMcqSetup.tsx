@@ -93,6 +93,7 @@ export default function LanguageMcqSetup({
   const [questionCount, setQuestionCount] = useState<10 | 20 | 30>(10);
   const [localError, setLocalError] = useState<string>("");
   const [pendingTestConfig, setPendingTestConfig] = useState<any>(null);
+  const [isStartingTest, setIsStartingTest] = useState(false);
 
   useEffect(() => {
     if (!languageList.includes(selectedLanguage)) {
@@ -509,8 +510,9 @@ export default function LanguageMcqSetup({
       <PreTestDisclaimerModal
         open={Boolean(pendingTestConfig)}
         onOpenChange={(open) => {
-          if (!open) setPendingTestConfig(null);
+          if (!open && !isStartingTest) setPendingTestConfig(null);
         }}
+        isSubmitting={isStartingTest}
         testInfo={{
           paperTitle: `Class ${resolvedClass} · ${selectedLanguage}`,
           questions: questionCount,
@@ -519,9 +521,9 @@ export default function LanguageMcqSetup({
           negativeMarking: false,
         }}
         onConfirm={() => {
-          if (!pendingTestConfig) return;
+          if (!pendingTestConfig || isStartingTest) return;
           const configToStart = pendingTestConfig;
-          setPendingTestConfig(null);
+          setIsStartingTest(true);
           navigate("/test", { state: { config: configToStart } });
         }}
       />

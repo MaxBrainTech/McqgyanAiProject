@@ -86,6 +86,7 @@ export default function SmartMockTestSetup({
   const [customTopics, setCustomTopics] = useState<string[]>([]);
   const [localError, setLocalError] = useState("");
   const [pendingTestConfig, setPendingTestConfig] = useState<any>(null);
+  const [isStartingTest, setIsStartingTest] = useState(false);
 
   useEffect(() => {
     const nextClass =
@@ -885,8 +886,9 @@ export default function SmartMockTestSetup({
       <PreTestDisclaimerModal
         open={Boolean(pendingTestConfig)}
         onOpenChange={(open) => {
-          if (!open) setPendingTestConfig(null);
+          if (!open && !isStartingTest) setPendingTestConfig(null);
         }}
+        isSubmitting={isStartingTest}
         testInfo={{
           paperTitle: `Class ${selectedClass.class} · ${selectedSubject.subject}`,
           questions: questionCount,
@@ -895,9 +897,9 @@ export default function SmartMockTestSetup({
           negativeMarking: false,
         }}
         onConfirm={() => {
-          if (!pendingTestConfig) return;
+          if (!pendingTestConfig || isStartingTest) return;
           const configToStart = pendingTestConfig;
-          setPendingTestConfig(null);
+          setIsStartingTest(true);
           navigate("/test", { state: { config: configToStart } });
         }}
       />

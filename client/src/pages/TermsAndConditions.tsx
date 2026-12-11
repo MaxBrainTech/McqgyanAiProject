@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowUp, Check, Scale, X } from "lucide-react";
@@ -42,33 +42,50 @@ export default function TermsAndConditions() {
   const isHi = i18n.language?.toLowerCase().startsWith("hi");
   const [activeId, setActiveId] = useState<string>("accept");
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const tocCardRef = useRef<HTMLDivElement | null>(null);
+  const tocItemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
-    const onScroll = () => setShowBackToTop(window.scrollY > 600);
+    const onScroll = () => {
+      setShowBackToTop(window.scrollY > 600);
+
+      const offset = 160;
+      let currentId = TOC_ITEMS[0].id;
+      for (const item of TOC_ITEMS) {
+        const el = document.getElementById(item.id);
+        if (el && el.getBoundingClientRect().top <= offset) {
+          currentId = item.id;
+        }
+      }
+      setActiveId(currentId);
+    };
+
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting && entry.target.id) {
-            setActiveId(entry.target.id);
-          }
-        });
-      },
-      { rootMargin: "-20% 0px -70% 0px" },
-    );
+    const container = tocCardRef.current;
+    const activeEl = tocItemRefs.current[activeId];
+    if (!container || !activeEl) return;
 
-    TOC_ITEMS.forEach((item) => {
-      const el = document.getElementById(item.id);
-      if (el) observer.observe(el);
-    });
+    const containerRect = container.getBoundingClientRect();
+    const itemRect = activeEl.getBoundingClientRect();
+    const padding = 16;
 
-    return () => observer.disconnect();
-  }, []);
+    if (itemRect.top < containerRect.top + padding) {
+      container.scrollTo({
+        top: container.scrollTop - (containerRect.top + padding - itemRect.top),
+        behavior: "smooth",
+      });
+    } else if (itemRect.bottom > containerRect.bottom - padding) {
+      container.scrollTo({
+        top: container.scrollTop + (itemRect.bottom - containerRect.bottom + padding),
+        behavior: "smooth",
+      });
+    }
+  }, [activeId]);
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
@@ -124,7 +141,10 @@ export default function TermsAndConditions() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[260px_1fr] lg:items-start">
           {/* Table of Contents */}
           <aside className="lg:sticky lg:top-24 lg:self-start">
-            <Card className="rounded-2xl border border-slate-200/80 bg-white/95 p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300/80 dark:[&::-webkit-scrollbar-thumb]:bg-slate-700">
+            <Card
+              ref={tocCardRef}
+              className="rounded-2xl border border-slate-200/80 bg-white/95 p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300/80 dark:[&::-webkit-scrollbar-thumb]:bg-slate-700"
+            >
               <h2 className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                 {isHi ? "विषय-सूची" : "Contents"}
               </h2>
@@ -134,6 +154,9 @@ export default function TermsAndConditions() {
                   return (
                     <li key={item.id}>
                       <button
+                        ref={(el) => {
+                          tocItemRefs.current[item.id] = el;
+                        }}
                         type="button"
                         onClick={() => scrollToSection(item.id)}
                         className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left transition ${
