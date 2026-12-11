@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ArrowUp, Check, ShieldCheck, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,27 +9,29 @@ import { Card } from "@/components/ui/card";
 const SUPPORT_EMAIL = "mcqgyaanai@gmail.com";
 
 const TOC_ITEMS = [
-  { id: "about", label: "Who we are" },
-  { id: "laws", label: "Laws we follow" },
-  { id: "terms", label: "Key terms" },
-  { id: "collect", label: "Information we collect" },
-  { id: "children", label: "Children's data & parental consent" },
-  { id: "schools", label: "Schools & teachers" },
-  { id: "use", label: "How we use information" },
-  { id: "ai", label: "AI features & uploaded answer sheets" },
-  { id: "share", label: "Who we share data with" },
-  { id: "transfer", label: "Where data is stored" },
-  { id: "security", label: "Security & data breaches" },
-  { id: "retention", label: "How long we keep data" },
-  { id: "rights", label: "Your rights" },
-  { id: "cookies", label: "Cookies" },
-  { id: "grievance", label: "Grievance Officer" },
-  { id: "changes", label: "Changes to this policy" },
-  { id: "contact", label: "Contact us" },
+  { id: "about", label: "Who we are", labelHi: "हम कौन हैं" },
+  { id: "laws", label: "Laws we follow", labelHi: "हम जिन कानूनों का पालन करते हैं" },
+  { id: "terms", label: "Key terms", labelHi: "मुख्य शब्द" },
+  { id: "collect", label: "Information we collect", labelHi: "हम कौन सी जानकारी एकत्र करते हैं" },
+  { id: "children", label: "Children's data & parental consent", labelHi: "बच्चों का डेटा और अभिभावक सहमति" },
+  { id: "schools", label: "Schools & teachers", labelHi: "स्कूल और शिक्षक" },
+  { id: "use", label: "How we use information", labelHi: "जानकारी का उपयोग कैसे होता है" },
+  { id: "ai", label: "AI features & uploaded answer sheets", labelHi: "AI सुविधाएँ और अपलोड उत्तर पुस्तिकाएँ" },
+  { id: "share", label: "Who we share data with", labelHi: "डेटा किसके साथ साझा होता है" },
+  { id: "transfer", label: "Where data is stored", labelHi: "डेटा कहाँ संग्रहीत होता है" },
+  { id: "security", label: "Security & data breaches", labelHi: "सुरक्षा और डेटा उल्लंघन" },
+  { id: "retention", label: "How long we keep data", labelHi: "डेटा कब तक रखा जाता है" },
+  { id: "rights", label: "Your rights", labelHi: "आपके अधिकार" },
+  { id: "cookies", label: "Cookies", labelHi: "कुकीज़ (Cookies)" },
+  { id: "grievance", label: "Grievance Officer", labelHi: "शिकायत अधिकारी" },
+  { id: "changes", label: "Changes to this policy", labelHi: "इस नीति में बदलाव" },
+  { id: "contact", label: "Contact us", labelHi: "संपर्क करें" },
 ];
 
 export default function PrivacyPolicy() {
   const navigate = useNavigate();
+  const { i18n } = useTranslation();
+  const isHi = i18n.language?.toLowerCase().startsWith("hi");
   const [activeId, setActiveId] = useState<string>("about");
   const [showBackToTop, setShowBackToTop] = useState(false);
 
@@ -77,27 +80,32 @@ export default function PrivacyPolicy() {
         <div className="container relative mx-auto max-w-6xl px-4 sm:px-6">
           <Badge className="mb-4 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-blue-100 hover:bg-white/15">
             <ShieldCheck className="mr-1.5 h-3.5 w-3.5" />
-            Legal
+            {isHi ? "कानूनी" : "Legal"}
           </Badge>
           <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">
-            Privacy Policy
+            {isHi ? "गोपनीयता नीति (Privacy Policy)" : "Privacy Policy"}
           </h1>
           <p className="mt-3 max-w-2xl text-base text-blue-100/90 sm:text-lg leading-relaxed">
-            How MCQGyaan AI collects, uses, protects and deletes the personal
-            data of students, parents, teachers and schools. Many of our users
-            are children, so we hold ourselves to a higher standard of care.
+            {isHi
+              ? "MCQGyaan AI छात्रों, माता-पिता, शिक्षकों और स्कूलों के व्यक्तिगत डेटा को कैसे एकत्र, उपयोग, सुरक्षित और डिलीट करता है। हमारे कई उपयोगकर्ता बच्चे हैं, इसलिए हम उच्चतम सावधानी बरतते हैं।"
+              : "How MCQGyaan AI collects, uses, protects and deletes the personal data of students, parents, teachers and schools. Many of our users are children, so we hold ourselves to a higher standard of care."}
           </p>
           <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-xs sm:text-sm text-blue-100/80">
             <span>
-              Last updated:{" "}
-              <strong className="text-white">11 December 2026</strong>
+              {isHi ? "अंतिम अपडेट: " : "Last updated: "}
+              <strong className="text-white">
+                {isHi ? "11 दिसंबर 2026" : "11 December 2026"}
+              </strong>
             </span>
             <span>
-              Effective from:{" "}
-              <strong className="text-white">11 December 2026</strong>
+              {isHi ? "प्रभावी तिथि: " : "Effective from: "}
+              <strong className="text-white">
+                {isHi ? "11 दिसंबर 2026" : "11 December 2026"}
+              </strong>
             </span>
             <span>
-              Operated by: <strong className="text-white">MaxBrain Tech</strong>
+              {isHi ? "संचालक: " : "Operated by: "}
+              <strong className="text-white">MaxBrain Tech</strong>
             </span>
           </div>
         </div>
@@ -107,12 +115,12 @@ export default function PrivacyPolicy() {
       <div className="container mx-auto max-w-6xl px-4 sm:px-6 py-10">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[260px_1fr] lg:items-start">
           {/* Table of Contents */}
-          <aside className="lg:sticky lg:top-20">
-            <Card className="rounded-2xl border border-slate-200/80 bg-white/95 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
-              <h2 className="mb-2.5 px-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Contents
+          <aside className="lg:sticky lg:top-24 lg:self-start">
+            <Card className="rounded-2xl border border-slate-200/80 bg-white/95 p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300/80 dark:[&::-webkit-scrollbar-thumb]:bg-slate-700">
+              <h2 className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                {isHi ? "विषय-सूची" : "Contents"}
               </h2>
-              <ol className="space-y-0.5 text-xs sm:text-sm">
+              <ol className="space-y-0.5 text-xs">
                 {TOC_ITEMS.map((item, idx) => {
                   const isActive = activeId === item.id;
                   return (
@@ -120,16 +128,18 @@ export default function PrivacyPolicy() {
                       <button
                         type="button"
                         onClick={() => scrollToSection(item.id)}
-                        className={`flex w-full items-start gap-2 rounded-lg px-2.5 py-1.5 text-left transition ${
+                        className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left transition ${
                           isActive
                             ? "bg-primary/10 font-semibold text-primary"
                             : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                         }`}
                       >
-                        <span className="w-5 shrink-0 tabular-nums text-muted-foreground/80">
+                        <span className="w-4 shrink-0 tabular-nums text-muted-foreground/75">
                           {idx + 1}.
                         </span>
-                        <span className="leading-snug">{item.label}</span>
+                        <span className="leading-snug">
+                          {isHi ? item.labelHi : item.label}
+                        </span>
                       </button>
                     </li>
                   );
@@ -143,18 +153,25 @@ export default function PrivacyPolicy() {
             {/* Privacy at a glance */}
             <Card className="rounded-2xl border border-slate-200/80 bg-white/95 p-6 shadow-md dark:border-slate-800 dark:bg-slate-900/95">
               <h2 className="text-xl sm:text-2xl font-bold">
-                Privacy at a glance
+                {isHi ? "संक्षेप में गोपनीयता (Privacy at a glance)" : "Privacy at a glance"}
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                The short version, written so students can understand it too.
-                The full policy is below.
+                {isHi
+                  ? "सरल भाषा में संक्षिप्त जानकारी, ताकि छात्र भी आसानी से समझ सकें। पूरी नीति नीचे दी गई है।"
+                  : "The short version, written so students can understand it too. The full policy is below."}
               </p>
 
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {[
                   {
                     ok: true,
-                    text: (
+                    text: isHi ? (
+                      <>
+                        हम केवल वही डेटा लेते हैं जो{" "}
+                        <strong>मॉक टेस्ट, AI फीडबैक और ऑनलाइन परीक्षा</strong>{" "}
+                        चलाने के लिए जरूरी है।
+                      </>
+                    ) : (
                       <>
                         We collect only what we need to run{" "}
                         <strong>
@@ -166,7 +183,12 @@ export default function PrivacyPolicy() {
                   },
                   {
                     ok: false,
-                    text: (
+                    text: isHi ? (
+                      <>
+                        हम आपका व्यक्तिगत डेटा <strong>कभी नहीं बेचते</strong>{" "}
+                        और बच्चों को <strong>कोई विज्ञापन नहीं</strong> दिखाते।
+                      </>
+                    ) : (
                       <>
                         We <strong>never sell</strong> your personal data, and
                         we show <strong>no advertising</strong> to children.
@@ -175,7 +197,13 @@ export default function PrivacyPolicy() {
                   },
                   {
                     ok: true,
-                    text: (
+                    text: isHi ? (
+                      <>
+                        18 वर्ष से कम आयु के छात्र{" "}
+                        <strong>माता-पिता या स्कूल की सत्यापित सहमति</strong>{" "}
+                        से MCQGyaan AI का उपयोग करते हैं।
+                      </>
+                    ) : (
                       <>
                         Students under 18 use MCQGyaan AI with{" "}
                         <strong>a parent&apos;s or school&apos;s verifiable consent</strong>
@@ -185,7 +213,13 @@ export default function PrivacyPolicy() {
                   },
                   {
                     ok: false,
-                    text: (
+                    text: isHi ? (
+                      <>
+                        हम विज्ञापन या किसी व्यावसायिक उद्देश्य के लिए{" "}
+                        <strong>बच्चों की ट्रैकिंग या प्रोफाइलिंग नहीं</strong>{" "}
+                        करते।
+                      </>
+                    ) : (
                       <>
                         We do <strong>not track or profile children</strong>{" "}
                         for advertising or any commercial purpose.
@@ -194,7 +228,13 @@ export default function PrivacyPolicy() {
                   },
                   {
                     ok: true,
-                    text: (
+                    text: isHi ? (
+                      <>
+                        आप (या आपके माता-पिता) कभी भी अपना डेटा{" "}
+                        <strong>देख, सुधार या डिलीट</strong> कर सकते हैं और{" "}
+                        <strong>सहमति वापस</strong> ले सकते हैं।
+                      </>
+                    ) : (
                       <>
                         You (or your parent) can{" "}
                         <strong>see, correct or delete</strong> your data and{" "}
@@ -204,7 +244,13 @@ export default function PrivacyPolicy() {
                   },
                   {
                     ok: true,
-                    text: (
+                    text: isHi ? (
+                      <>
+                        अपलोड की गई उत्तर पुस्तिकाएँ{" "}
+                        <strong>केवल आपको फीडबैक देने के लिए</strong> उपयोग
+                        होती हैं और तय समय पर डिलीट कर दी जाती हैं।
+                      </>
+                    ) : (
                       <>
                         Uploaded answer sheets are used{" "}
                         <strong>only to give you feedback</strong> and are
@@ -1255,15 +1301,14 @@ export default function PrivacyPolicy() {
       </div>
 
       {showBackToTop && (
-        <Button
+        <button
           type="button"
-          size="icon"
           aria-label="Back to top"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed bottom-5 right-5 z-40 h-11 w-11 rounded-full shadow-lg"
+          className="fixed bottom-6 right-6 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowUp className="h-5 w-5" />
-        </Button>
+        </button>
       )}
     </div>
   );
