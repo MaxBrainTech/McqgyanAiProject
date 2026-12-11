@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { onAuthStateChanged } from "firebase/auth";
 import { Check, Crown, Loader2, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -24,8 +25,11 @@ interface TierConfig {
   code: "TRIAL" | "STD" | "PRO" | "PREM";
   tierKey: "trial" | "standard" | "pro" | "premium";
   name: string;
+  nameHi: string;
   tagline: string;
+  taglineHi: string;
   badge?: string;
+  badgeHi?: string;
   isPopular?: boolean;
   isTrial?: boolean;
   prices: Partial<Record<BillingTerm, number>>;
@@ -37,22 +41,31 @@ interface TierConfig {
     approxPapers: number;
   };
   highlight?: string;
+  highlightHi?: string;
   features: string[];
+  featuresHi: string[];
   fineNote?: string;
+  fineNoteHi?: string;
   ctaMonthly: string;
+  ctaMonthlyHi: string;
   ctaDefault: string;
+  ctaDefaultHi: string;
 }
 
 const GST_RATE = 0.18;
-const PAPER_SIZES = ["10 Qs", "20 Qs", "30 Qs"] as const;
+const PAPER_SIZES_EN = ["10 Qs", "20 Qs", "30 Qs"] as const;
+const PAPER_SIZES_HI = ["10 प्रश्न", "20 प्रश्न", "30 प्रश्न"] as const;
 
 const TIERS: TierConfig[] = [
   {
     code: "TRIAL",
     tierKey: "trial",
     name: "Trial",
+    nameHi: "ट्रायल (Trial)",
     tagline: "Try MCQGyaan AI for 30 days",
+    taglineHi: "30 दिनों के लिए MCQGyaan AI आज़माएँ",
     badge: "TRIAL · ONE-TIME",
+    badgeHi: "ट्रायल · एक बार",
     isTrial: true,
     prices: { 1: 49 },
     questionsPerMonth: {
@@ -67,16 +80,27 @@ const TIERS: TierConfig[] = [
       "Detailed answer explanations",
       "Basic progress report",
     ],
+    featuresHi: [
+      "तुरंत AI मूल्यांकन",
+      "विस्तृत उत्तर व्याख्या",
+      "बेसिक प्रगति रिपोर्ट",
+    ],
     fineNote: "Once per student · Hard mode unlocks on Standard",
+    fineNoteHi: "प्रति छात्र एक बार · हार्ड मोड Standard पर अनलॉक होता है",
     ctaMonthly: "Start trial for ₹49",
+    ctaMonthlyHi: "₹49 में ट्रायल शुरू करें",
     ctaDefault: "Start trial for ₹49",
+    ctaDefaultHi: "₹49 में ट्रायल शुरू करें",
   },
   {
     code: "STD",
     tierKey: "standard",
     name: "Standard",
+    nameHi: "स्टैंडर्ड (Standard)",
     tagline: "Regular practice across all levels",
+    taglineHi: "सभी स्तरों पर नियमित अभ्यास",
     badge: "MOST POPULAR",
+    badgeHi: "सबसे लोकप्रिय",
     isPopular: true,
     prices: { 1: 99, 3: 269, 12: 999 },
     questionsPerMonth: {
@@ -92,14 +116,24 @@ const TIERS: TierConfig[] = [
       "Topic-wise strengths & weak areas",
       "Swayam Prabha video recommendations",
     ],
+    featuresHi: [
+      "Trial की सभी सुविधाएँ",
+      "Hard और Mixed मोड अनलॉक",
+      "विषय-वार मजबूत और कमज़ोर क्षेत्र",
+      "स्वयं प्रभा वीडियो सुझाव",
+    ],
     ctaMonthly: "Choose Standard",
+    ctaMonthlyHi: "Standard चुनें",
     ctaDefault: "Choose Standard",
+    ctaDefaultHi: "Standard चुनें",
   },
   {
     code: "PRO",
     tierKey: "pro",
     name: "Pro",
+    nameHi: "प्रो (Pro)",
     tagline: "Serious preparation for exams",
+    taglineHi: "परीक्षाओं की गंभीर तैयारी के लिए",
     prices: { 1: 149, 3: 399, 12: 1499 },
     questionsPerMonth: {
       easy: 80,
@@ -113,14 +147,23 @@ const TIERS: TierConfig[] = [
       "Detailed performance analytics",
       "Personalised study plan",
     ],
+    featuresHi: [
+      "Standard की सभी सुविधाएँ",
+      "विस्तृत प्रदर्शन विश्लेषण",
+      "व्यक्तिगत अध्ययन योजना",
+    ],
     ctaMonthly: "Choose Pro",
+    ctaMonthlyHi: "Pro चुनें",
     ctaDefault: "Choose Pro",
+    ctaDefaultHi: "Pro चुनें",
   },
   {
     code: "PREM",
     tierKey: "premium",
     name: "Premium",
+    nameHi: "प्रीमियम (Premium)",
     tagline: "Maximum practice + AI copy check",
+    taglineHi: "अधिकतम अभ्यास + AI कॉपी जाँच",
     prices: { 1: 199, 3: 539, 12: 1999 },
     questionsPerMonth: {
       easy: 100,
@@ -131,20 +174,29 @@ const TIERS: TierConfig[] = [
     },
     highlight:
       "✍️ 1 AI copy check every month – upload a photo or PDF of your handwritten answers (up to 8 pages)",
+    highlightHi:
+      "✍️ हर महीने 1 AI कॉपी जाँच – अपने हस्तलिखित उत्तरों की फोटो या PDF अपलोड करें (8 पेज तक)",
     features: [
       "Everything in Pro",
       "Highest monthly question limit",
       "Priority support",
     ],
+    featuresHi: [
+      "Pro की सभी सुविधाएँ",
+      "सबसे अधिक मासिक प्रश्न सीमा",
+      "प्राथमिकता सहायता",
+    ],
     ctaMonthly: "Choose Premium",
+    ctaMonthlyHi: "Premium चुनें",
     ctaDefault: "Choose Premium",
+    ctaDefaultHi: "Premium चुनें",
   },
 ];
 
 const PAYG_ROWS = [
-  { size: "10 Qs", key: "10", easy: 6, medium: 9, hard: 14, mixed: 9 },
-  { size: "20 Qs", key: "20", easy: 10, medium: 15, hard: 25, mixed: 15 },
-  { size: "30 Qs", key: "30", easy: 15, medium: 22, hard: 35, mixed: 22 },
+  { size: "10 Qs", sizeHi: "10 प्रश्न", key: "10", easy: 6, medium: 9, hard: 14, mixed: 9 },
+  { size: "20 Qs", sizeHi: "20 प्रश्न", key: "20", easy: 10, medium: 15, hard: 25, mixed: 15 },
+  { size: "30 Qs", sizeHi: "30 प्रश्न", key: "30", easy: 15, medium: 22, hard: 35, mixed: 22 },
 ] as const;
 
 const formatInr = (amount: number, decimals = 0) =>
@@ -161,6 +213,8 @@ const formatInclGst = (base: number) => {
 export default function PricingPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { i18n } = useTranslation();
+  const isHi = i18n.language?.toLowerCase().startsWith("hi");
 
   const [term, setTerm] = useState<BillingTerm>(1);
   const [myPlan, setMyPlan] = useState<MyPlanResponse | null>(null);
@@ -219,8 +273,10 @@ export default function PricingPage() {
         sessionStorage.setItem("postLoginRedirect", "/pricing");
       } catch {}
       toast({
-        title: "Login Required",
-        description: "Please login as a Student or Teacher to continue with payment.",
+        title: isHi ? "लॉगिन आवश्यक है" : "Login Required",
+        description: isHi
+          ? "भुगतान जारी रखने के लिए कृपया छात्र या शिक्षक के रूप में लॉगिन करें।"
+          : "Please login as a Student or Teacher to continue with payment.",
       });
       navigate("/login");
       return;
@@ -232,7 +288,7 @@ export default function PricingPage() {
       onSuccess: async (res) => {
         setProcessingPlanId(null);
         toast({
-          title: "Payment Successful!",
+          title: isHi ? "भुगतान सफल रहा!" : "Payment Successful!",
           description: res.message || `${res.planName} is now active!`,
         });
         await loadPlanState();
@@ -241,7 +297,7 @@ export default function PricingPage() {
         setProcessingPlanId(null);
         toast({
           variant: "destructive",
-          title: "Payment Failed",
+          title: isHi ? "भुगतान विफल रहा" : "Payment Failed",
           description: msg,
         });
       },
@@ -261,15 +317,17 @@ export default function PricingPage() {
         {/* Header */}
         <div className="mx-auto max-w-3xl text-center space-y-4">
           <Badge className="rounded-full bg-blue-100 text-blue-700 hover:bg-blue-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wider dark:bg-blue-950/60 dark:text-blue-300">
-            MCQGyaan AI · Student Plans
+            {isHi ? "MCQGyaan AI · छात्र प्लान" : "MCQGyaan AI · Student Plans"}
           </Badge>
           <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl">
-            Practice smarter. Score higher.
+            {isHi
+              ? "स्मार्ट अभ्यास करें। अधिक अंक लाएँ।"
+              : "Practice smarter. Score higher."}
           </h1>
           <p className="text-base sm:text-lg text-muted-foreground">
-            AI-generated MCQ practice papers with instant evaluation and
-            explanations. Start with a ₹49 trial month, then pick the plan that
-            fits you.
+            {isHi
+              ? "तुरंत मूल्यांकन और व्याख्या के साथ AI-जनित MCQ अभ्यास पेपर। ₹49 के ट्रायल महीने से शुरू करें, फिर अपनी पसंद का प्लान चुनें।"
+              : "AI-generated MCQ practice papers with instant evaluation and explanations. Start with a ₹49 trial month, then pick the plan that fits you."}
           </p>
 
           {/* Active Plan Pill */}
@@ -277,9 +335,10 @@ export default function PricingPage() {
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-xs sm:text-sm font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
               <Crown className="h-4 w-4" />
               <span>
-                Active Plan: <strong className="uppercase">{myPlan.plan}</strong>
+                {isHi ? "सक्रिय प्लान: " : "Active Plan: "}
+                <strong className="uppercase">{myPlan.plan}</strong>
                 {myPlan.expiresAt &&
-                  ` · Valid till ${new Date(myPlan.expiresAt).toLocaleDateString("en-IN")}`}
+                  ` · ${isHi ? "वैधता:" : "Valid till"} ${new Date(myPlan.expiresAt).toLocaleDateString(isHi ? "hi-IN" : "en-IN")}`}
               </span>
             </div>
           )}
@@ -288,15 +347,15 @@ export default function PricingPage() {
           <div className="flex flex-wrap justify-center gap-2.5 pt-2">
             <span className="inline-flex items-center gap-2 rounded-full border bg-card px-3.5 py-1.5 text-xs sm:text-sm font-semibold shadow-sm">
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-              Easy – build basics
+              {isHi ? "आसान – नींव मजबूत करें" : "Easy – build basics"}
             </span>
             <span className="inline-flex items-center gap-2 rounded-full border bg-card px-3.5 py-1.5 text-xs sm:text-sm font-semibold shadow-sm">
               <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-              Medium – exam practice
+              {isHi ? "मध्यम – परीक्षा अभ्यास" : "Medium – exam practice"}
             </span>
             <span className="inline-flex items-center gap-2 rounded-full border bg-card px-3.5 py-1.5 text-xs sm:text-sm font-semibold shadow-sm">
               <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
-              Hard – competitive level
+              {isHi ? "कठिन – प्रतियोगी स्तर" : "Hard – competitive level"}
             </span>
             <span className="inline-flex items-center gap-2 rounded-full border bg-card px-3.5 py-1.5 text-xs sm:text-sm font-semibold shadow-sm">
               <span
@@ -306,7 +365,7 @@ export default function PricingPage() {
                     "conic-gradient(#10b981 0 40%, #f59e0b 40% 80%, #ef4444 80% 100%)",
                 }}
               />
-              Mixed – all three
+              {isHi ? "मिश्रित – तीनों का संगम" : "Mixed – all three"}
             </span>
           </div>
 
@@ -319,9 +378,17 @@ export default function PricingPage() {
             >
               {(
                 [
-                  { id: 1 as const, label: "Monthly", save: null },
-                  { id: 3 as const, label: "3 Months", save: "Save ~10%" },
-                  { id: 12 as const, label: "Yearly", save: "2 months free" },
+                  { id: 1 as const, label: isHi ? "मासिक" : "Monthly", save: null },
+                  {
+                    id: 3 as const,
+                    label: isHi ? "3 महीने" : "3 Months",
+                    save: isHi ? "~10% बचत" : "Save ~10%",
+                  },
+                  {
+                    id: 12 as const,
+                    label: isHi ? "वार्षिक" : "Yearly",
+                    save: isHi ? "2 महीने मुफ़्त" : "2 months free",
+                  },
                 ] as const
               ).map((opt) => {
                 const active = term === opt.id;
@@ -374,11 +441,19 @@ export default function PricingPage() {
               myPlan?.plan === tier.tierKey && myPlan?.planStatus === "active";
 
             const perText = tier.isTrial
-              ? "for 30 days"
+              ? isHi
+                ? "30 दिनों के लिए"
+                : "for 30 days"
               : term === 1
-              ? "/month"
+              ? isHi
+                ? "/माह"
+                : "/month"
               : term === 3
-              ? "/3 months"
+              ? isHi
+                ? "/3 महीने"
+                : "/3 months"
+              : isHi
+              ? "/वर्ष"
               : "/year";
 
             const fullTermBase = monthlyBase * term;
@@ -387,6 +462,21 @@ export default function PricingPage() {
                 ? Math.round((1 - basePrice / fullTermBase) * 100)
                 : 0;
             const perMonthEq = basePrice / term;
+
+            const badgeLabel = isHi ? tier.badgeHi || tier.badge : tier.badge;
+            const highlightText = isHi
+              ? tier.highlightHi || tier.highlight
+              : tier.highlight;
+            const featuresList = isHi ? tier.featuresHi : tier.features;
+            const fineNoteText = isHi ? tier.fineNoteHi || tier.fineNote : tier.fineNote;
+            const ctaText =
+              term === 1
+                ? isHi
+                  ? tier.ctaMonthlyHi
+                  : tier.ctaMonthly
+                : isHi
+                ? tier.ctaDefaultHi
+                : tier.ctaDefault;
 
             return (
               <Card
@@ -399,22 +489,22 @@ export default function PricingPage() {
                     : "border border-border bg-card shadow-sm"
                 }`}
               >
-                {tier.badge && (
+                {badgeLabel && (
                   <span
                     className={`absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-3.5 py-1 text-[11px] font-bold tracking-wider text-white shadow-sm ${
                       tier.isTrial ? "bg-violet-600" : "bg-blue-600"
                     }`}
                   >
-                    {tier.badge}
+                    {badgeLabel}
                   </span>
                 )}
 
                 <div>
                   <h2 className="text-xl font-bold text-foreground">
-                    {tier.name}
+                    {isHi ? tier.nameHi : tier.name}
                   </h2>
                   <p className="mt-1 min-h-[2.25rem] text-xs sm:text-sm text-muted-foreground">
-                    {tier.tagline}
+                    {isHi ? tier.taglineHi : tier.tagline}
                   </p>
                 </div>
 
@@ -432,11 +522,11 @@ export default function PricingPage() {
                     <strong className="text-foreground">
                       {formatInclGst(basePrice)}
                     </strong>{" "}
-                    incl. GST
+                    {isHi ? "GST सहित" : "incl. GST"}
                   </p>
                   <div className="mt-1 min-h-[20px] text-xs font-bold text-emerald-600 dark:text-emerald-400">
                     {tier.isTrial ? (
-                      "No auto-renewal"
+                      isHi ? "ऑटो-रिन्यूअल नहीं" : "No auto-renewal"
                     ) : term > 1 ? (
                       <span>
                         <span className="mr-1.5 font-medium text-muted-foreground line-through">
@@ -446,7 +536,9 @@ export default function PricingPage() {
                           Math.round(perMonthEq * 100) / 100,
                           perMonthEq % 1 ? 2 : 0,
                         )}
-                        /month · Save {savePct}%
+                        {isHi
+                          ? `/माह · ${savePct}% बचत`
+                          : `/month · Save ${savePct}%`}
                       </span>
                     ) : null}
                   </div>
@@ -455,19 +547,19 @@ export default function PricingPage() {
                 {/* Questions per month box */}
                 <div className="mt-4 rounded-xl bg-muted/50 p-3.5 space-y-1.5 text-xs sm:text-sm">
                   <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
-                    Questions per month
+                    {isHi ? "प्रति माह प्रश्न" : "Questions per month"}
                   </p>
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-2">
                       <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-                      Easy
+                      {isHi ? "आसान (Easy)" : "Easy"}
                     </span>
                     <strong>{tier.questionsPerMonth.easy}</strong>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-2">
                       <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-                      Medium
+                      {isHi ? "मध्यम (Medium)" : "Medium"}
                     </span>
                     <strong>{tier.questionsPerMonth.medium}</strong>
                   </div>
@@ -486,32 +578,37 @@ export default function PricingPage() {
                             : "bg-rose-500"
                         }`}
                       />
-                      Hard
+                      {isHi ? "कठिन (Hard)" : "Hard"}
                     </span>
                     <strong>{tier.questionsPerMonth.hard ?? "—"}</strong>
                   </div>
                   <div className="flex items-center justify-between border-t border-dashed pt-2 mt-2 font-semibold text-foreground">
-                    <span>Total</span>
-                    <span>{tier.questionsPerMonth.total} questions</span>
+                    <span>{isHi ? "कुल" : "Total"}</span>
+                    <span>
+                      {tier.questionsPerMonth.total}{" "}
+                      {isHi ? "प्रश्न" : "questions"}
+                    </span>
                   </div>
                   <p className="text-right text-[11.5px] font-semibold text-blue-600 dark:text-blue-400">
-                    ≈ {tier.questionsPerMonth.approxPapers} papers (20 Qs each)
+                    {isHi
+                      ? `≈ ${tier.questionsPerMonth.approxPapers} पेपर (प्रत्येक 20 प्रश्न)`
+                      : `≈ ${tier.questionsPerMonth.approxPapers} papers (20 Qs each)`}
                   </p>
                 </div>
 
-                {tier.highlight && (
+                {highlightText && (
                   <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50/90 px-3 py-2 text-xs font-semibold text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200">
-                    {tier.highlight}
+                    {highlightText}
                   </div>
                 )}
 
                 {/* Paper Sizes (10, 20, 30 Qs only) */}
                 <div className="mt-4">
                   <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Make papers of
+                    {isHi ? "पेपर आकार चुनें" : "Make papers of"}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
-                    {PAPER_SIZES.map((sz) => (
+                    {(isHi ? PAPER_SIZES_HI : PAPER_SIZES_EN).map((sz) => (
                       <Badge
                         key={sz}
                         variant="outline"
@@ -525,7 +622,7 @@ export default function PricingPage() {
 
                 {/* Features */}
                 <ul className="mt-4 mb-6 flex-1 space-y-2 text-xs sm:text-sm">
-                  {tier.features.map((feat) => (
+                  {featuresList.map((feat) => (
                     <li key={feat} className="flex items-start gap-2">
                       <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300">
                         <Check className="h-3 w-3" />
@@ -551,20 +648,18 @@ export default function PricingPage() {
                   {isProcessing ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Opening Razorpay...
+                      {isHi ? "Razorpay खुल रहा है..." : "Opening Razorpay..."}
                     </>
                   ) : isCurrentTier ? (
-                    "Current Plan · Renew"
-                  ) : term === 1 ? (
-                    tier.ctaMonthly
+                    isHi ? "वर्तमान प्लान · नवीनीकरण करें" : "Current Plan · Renew"
                   ) : (
-                    tier.ctaDefault
+                    ctaText
                   )}
                 </Button>
 
-                {tier.fineNote && (
+                {fineNoteText && (
                   <p className="mt-2 text-center text-[11px] text-muted-foreground">
-                    {tier.fineNote}
+                    {fineNoteText}
                   </p>
                 )}
               </Card>
@@ -575,15 +670,17 @@ export default function PricingPage() {
         {/* Trial reminder on 3M / Yearly */}
         {term !== 1 && (
           <p className="text-center text-sm text-muted-foreground">
-            New to MCQGyaan AI?{" "}
+            {isHi ? "MCQGyaan AI पर नए हैं? " : "New to MCQGyaan AI? "}
             <button
               type="button"
               onClick={() => setTerm(1)}
               className="font-bold text-violet-600 underline underline-offset-2 hover:text-violet-700 dark:text-violet-400"
             >
-              Try a month for ₹49 first
+              {isHi
+                ? "पहले ₹49 में एक महीना आज़माएँ"
+                : "Try a month for ₹49 first"}
             </button>{" "}
-            – available on monthly billing.
+            {isHi ? "– मासिक बिलिंग पर उपलब्ध।" : "– available on monthly billing."}
           </p>
         )}
 
@@ -591,11 +688,13 @@ export default function PricingPage() {
         <Card className="rounded-2xl border bg-card p-6 shadow-sm">
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-4 space-y-2">
-              <h3 className="text-xl font-bold">Pay as you go</h3>
+              <h3 className="text-xl font-bold">
+                {isHi ? "पे-एज़-यू-गो (Pay as you go)" : "Pay as you go"}
+              </h3>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                No subscription needed. Buy a single paper whenever you want
-                extra practice – it does not use your plan&apos;s questions.
-                Prices per paper + 18% GST via Razorpay.
+                {isHi
+                  ? "सब्सक्रिप्शन की जरूरत नहीं। अतिरिक्त अभ्यास के लिए कभी भी सिंगल पेपर खरीदें – यह आपके प्लान के प्रश्नों का उपयोग नहीं करता। Razorpay द्वारा प्रति पेपर मूल्य + 18% GST।"
+                  : "No subscription needed. Buy a single paper whenever you want extra practice – it does not use your plan's questions. Prices per paper + 18% GST via Razorpay."}
               </p>
             </div>
 
@@ -603,23 +702,25 @@ export default function PricingPage() {
               <table className="w-full min-w-[460px] border-collapse text-sm">
                 <thead>
                   <tr className="border-b text-xs font-bold text-muted-foreground">
-                    <th className="py-2.5 px-3 text-left">Paper size</th>
+                    <th className="py-2.5 px-3 text-left">
+                      {isHi ? "पेपर आकार" : "Paper size"}
+                    </th>
                     <th className="py-2.5 px-3 text-center">
                       <span className="inline-flex items-center gap-1.5">
                         <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                        Easy
+                        {isHi ? "आसान" : "Easy"}
                       </span>
                     </th>
                     <th className="py-2.5 px-3 text-center">
                       <span className="inline-flex items-center gap-1.5">
                         <span className="h-2 w-2 rounded-full bg-amber-500" />
-                        Medium
+                        {isHi ? "मध्यम" : "Medium"}
                       </span>
                     </th>
                     <th className="py-2.5 px-3 text-center">
                       <span className="inline-flex items-center gap-1.5">
                         <span className="h-2 w-2 rounded-full bg-rose-500" />
-                        Hard
+                        {isHi ? "कठिन" : "Hard"}
                       </span>
                     </th>
                     <th className="py-2.5 px-3 text-center">
@@ -631,7 +732,7 @@ export default function PricingPage() {
                               "conic-gradient(#10b981 0 40%, #f59e0b 40% 80%, #ef4444 80% 100%)",
                           }}
                         />
-                        Mixed
+                        {isHi ? "मिश्रित" : "Mixed"}
                       </span>
                     </th>
                   </tr>
@@ -640,7 +741,7 @@ export default function PricingPage() {
                   {PAYG_ROWS.map((row) => (
                     <tr key={row.key}>
                       <td className="py-3 px-3 font-bold text-foreground">
-                        {row.size}
+                        {isHi ? row.sizeHi : row.size}
                       </td>
                       {(
                         [
@@ -664,7 +765,8 @@ export default function PricingPage() {
                                 ₹{cell.price}
                               </span>
                               <span className="text-[10.5px] text-muted-foreground">
-                                {formatInclGst(cell.price)} incl. GST
+                                {formatInclGst(cell.price)}{" "}
+                                {isHi ? "GST सहित" : "incl. GST"}
                               </span>
                             </button>
                           </td>
@@ -682,44 +784,47 @@ export default function PricingPage() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Card className="rounded-2xl border p-5 shadow-sm">
             <h4 className="text-sm sm:text-base font-bold text-foreground">
-              How do my questions work?
+              {isHi ? "मेरे प्रश्न कैसे काम करते हैं?" : "How do my questions work?"}
             </h4>
             <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Each plan gives you a fresh set of Easy, Medium and Hard questions
-              every 30 days. Use them in papers of 10, 20 or 30 questions.
-              Unused questions do not carry forward.
+              {isHi
+                ? "हर प्लान में आपको हर 30 दिन में Easy, Medium और Hard प्रश्नों का नया सेट मिलता है। इन्हें 10, 20 या 30 प्रश्नों के पेपर में इस्तेमाल करें। बिना उपयोग किए गए प्रश्न अगले महीने नहीं जुड़ते।"
+                : "Each plan gives you a fresh set of Easy, Medium and Hard questions every 30 days. Use them in papers of 10, 20 or 30 questions. Unused questions do not carry forward."}
             </p>
           </Card>
 
           <Card className="rounded-2xl border p-5 shadow-sm">
             <h4 className="text-sm sm:text-base font-bold text-foreground">
-              What does a Mixed paper use?
+              {isHi ? "Mixed पेपर में क्या उपयोग होता है?" : "What does a Mixed paper use?"}
             </h4>
             <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              A Mixed paper is about 40% Easy, 40% Medium and 20% Hard, taken
-              from each of your balances. If one runs out, your harder questions
-              can be used for easier ones.
+              {isHi
+                ? "एक Mixed पेपर में लगभग 40% Easy, 40% Medium और 20% Hard प्रश्न होते हैं। यदि एक बैलेंस समाप्त हो जाए, तो कठिन प्रश्नों का उपयोग आसान प्रश्नों के लिए किया जा सकता है।"
+                : "A Mixed paper is about 40% Easy, 40% Medium and 20% Hard, taken from each of your balances. If one runs out, your harder questions can be used for easier ones."}
             </p>
           </Card>
 
           <Card className="rounded-2xl border p-5 shadow-sm">
             <h4 className="text-sm sm:text-base font-bold text-foreground">
-              Do 3-month and yearly plans give more questions?
+              {isHi
+                ? "क्या 3-महीने और वार्षिक प्लान में अधिक प्रश्न मिलते हैं?"
+                : "Do 3-month and yearly plans give more questions?"}
             </h4>
             <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              You get the same monthly questions as the monthly plan, refilled
-              every 30 days for the whole term, at a lower price per month.
+              {isHi
+                ? "आपको मासिक प्लान जितने ही मासिक प्रश्न मिलते हैं, जो पूरी अवधि के दौरान हर 30 दिन में कम मासिक कीमत पर रिफिल होते हैं।"
+                : "You get the same monthly questions as the monthly plan, refilled every 30 days for the whole term, at a lower price per month."}
             </p>
           </Card>
 
           <Card className="rounded-2xl border p-5 shadow-sm">
             <h4 className="text-sm sm:text-base font-bold text-foreground">
-              Can I upgrade or cancel?
+              {isHi ? "क्या मैं अपग्रेड या रद्द कर सकता/सकती हूँ?" : "Can I upgrade or cancel?"}
             </h4>
             <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-              Upgrade any time – the unused days of your current plan are
-              credited. You can turn off auto-renewal whenever you like; your
-              plan runs until the end of the period you paid for.
+              {isHi
+                ? "कभी भी अपग्रेड करें – आपके वर्तमान प्लान के बचे हुए दिनों का क्रेडिट मिल जाता है। आप जब चाहें ऑटो-रिन्यूअल बंद कर सकते हैं।"
+                : "Upgrade any time – the unused days of your current plan are credited. You can turn off auto-renewal whenever you like; your plan runs until the end of the period you paid for."}
             </p>
           </Card>
         </div>
@@ -728,32 +833,35 @@ export default function PricingPage() {
         <Card className="flex flex-col items-start justify-between gap-4 rounded-2xl border-0 bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 p-6 sm:p-8 text-white shadow-xl sm:flex-row sm:items-center">
           <div>
             <h3 className="text-xl font-bold">
-              For Schools &amp; Coaching Institutes
+              {isHi
+                ? "स्कूलों और कोचिंग संस्थानों के लिए"
+                : "For Schools & Coaching Institutes"}
             </h3>
             <p className="mt-1 text-sm text-blue-100/90">
-              Bulk student licences, teacher dashboard and custom pricing.
+              {isHi
+                ? "थोक छात्र लाइसेंस, शिक्षक डैशबोर्ड और कस्टम मूल्य निर्धारण।"
+                : "Bulk student licences, teacher dashboard and custom pricing."}
             </p>
           </div>
           <a
             href="mailto:mcqgyaanai@gmail.com?subject=MCQGyaan%20AI%20for%20Schools"
             className="inline-flex items-center justify-center rounded-xl bg-white px-5 py-3 text-sm font-bold text-slate-900 shadow transition hover:bg-blue-50 whitespace-nowrap"
           >
-            Contact Sales
+            {isHi ? "सेल्स से संपर्क करें" : "Contact Sales"}
           </a>
         </Card>
 
         <div className="flex flex-col items-center gap-2 text-center text-xs text-muted-foreground">
           <p className="inline-flex items-center gap-1.5">
             <ShieldCheck className="h-4 w-4 text-emerald-600" />
-            Secure payments powered by Razorpay (18% GST added automatically at
-            checkout)
+            {isHi
+              ? "Razorpay द्वारा सुरक्षित भुगतान (चेकआउट पर 18% GST स्वतः जुड़ता है)"
+              : "Secure payments powered by Razorpay (18% GST added automatically at checkout)"}
           </p>
           <p className="max-w-3xl leading-relaxed">
-            All prices are exclusive of 18% GST; the GST-inclusive amount is
-            shown under each price. Trial: ₹49 for 30 days, once per student, no
-            auto-renewal. Paid plans renew automatically until cancelled. AI copy
-            check (1 copy = up to 8 handwritten pages) is included only in
-            Premium.
+            {isHi
+              ? "सभी कीमतें 18% GST के बिना हैं; प्रत्येक कीमत के नीचे GST-सहित राशि दिखाई गई है। ट्रायल: 30 दिनों के लिए ₹49, प्रति छात्र एक बार, बिना ऑटो-रिन्यूअल। AI कॉपी जाँच (1 कॉपी = अधिकतम 8 हस्तलिखित पेज) केवल Premium में शामिल है।"
+              : "All prices are exclusive of 18% GST; the GST-inclusive amount is shown under each price. Trial: ₹49 for 30 days, once per student, no auto-renewal. Paid plans renew automatically until cancelled. AI copy check (1 copy = up to 8 handwritten pages) is included only in Premium."}
           </p>
         </div>
       </div>

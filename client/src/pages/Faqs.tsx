@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
   ArrowRight,
@@ -45,21 +46,24 @@ const SUPPORT_EMAIL = "mcqgyaanai@gmail.com";
 const CATEGORIES: Array<{
   id: Exclude<CategoryId, "all">;
   label: string;
+  labelHi: string;
   icon: typeof HelpCircle;
   isLegal?: boolean;
 }> = [
-  { id: "general", label: "About", icon: HelpCircle },
-  { id: "students", label: "Students", icon: GraduationCap },
-  { id: "teachers", label: "Teachers", icon: Users },
-  { id: "schools", label: "Schools", icon: Building2 },
-  { id: "ai", label: "AI & Accuracy", icon: Sparkles },
-  { id: "account", label: "Account & Support", icon: Settings },
-  { id: "legal", label: "Legal & Disclaimers", icon: Scale, isLegal: true },
+  { id: "general", label: "About", labelHi: "परिचय", icon: HelpCircle },
+  { id: "students", label: "Students", labelHi: "छात्र", icon: GraduationCap },
+  { id: "teachers", label: "Teachers", labelHi: "शिक्षक", icon: Users },
+  { id: "schools", label: "Schools", labelHi: "स्कूल", icon: Building2 },
+  { id: "ai", label: "AI & Accuracy", labelHi: "AI और सटीकता", icon: Sparkles },
+  { id: "account", label: "Account & Support", labelHi: "खाता और सहायता", icon: Settings },
+  { id: "legal", label: "Legal & Disclaimers", labelHi: "कानूनी और अस्वीकरण", icon: Scale, isLegal: true },
 ];
 
 export default function Faqs() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { i18n } = useTranslation();
+  const isHi = i18n.language?.toLowerCase().startsWith("hi");
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState<CategoryId>("all");
   const [openIds, setOpenIds] = useState<Record<string, boolean>>({});
@@ -1005,18 +1009,22 @@ export default function Faqs() {
 
         <div className="container relative mx-auto max-w-5xl px-4 sm:px-6">
           <Badge className="mb-4 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-blue-100 hover:bg-white/15">
-            Help Centre
+            {isHi ? "सहायता केंद्र" : "Help Centre"}
           </Badge>
           <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">
-            Frequently Asked Questions
+            {isHi
+              ? "अक्सर पूछे जाने वाले प्रश्न (FAQs)"
+              : "Frequently Asked Questions"}
           </h1>
           <p className="mt-3 max-w-2xl text-base text-blue-100/90 sm:text-lg">
-            Everything students, teachers and schools need to know about
-            MCQGyaan AI: free mock tests, AI paper generation, online exams, and
-            our legal terms.
+            {isHi
+              ? "MCQGyaan AI के बारे में छात्रों, शिक्षकों और स्कूलों के लिए हर जरूरी जानकारी: निःशुल्क मॉक टेस्ट, AI पेपर जनरेशन, ऑनलाइन परीक्षाएँ और हमारे कानूनी नियम।"
+              : "Everything students, teachers and schools need to know about MCQGyaan AI: free mock tests, AI paper generation, online exams, and our legal terms."}
           </p>
           <p className="mt-4 text-xs sm:text-sm text-blue-200/80">
-            {faqItems.length} questions · Last updated 11 December 2026
+            {isHi
+              ? `${faqItems.length} प्रश्न · अंतिम अपडेट 11 दिसंबर 2026`
+              : `${faqItems.length} questions · Last updated 11 December 2026`}
           </p>
         </div>
       </section>
@@ -1030,7 +1038,11 @@ export default function Faqs() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search FAQs, e.g. free, refund, teacher, guarantee…"
+              placeholder={
+                isHi
+                  ? "FAQ खोजें, जैसे free, refund, teacher, guarantee…"
+                  : "Search FAQs, e.g. free, refund, teacher, guarantee…"
+              }
               aria-label="Search FAQs"
               className="h-11 rounded-xl pl-10 text-sm sm:text-base"
             />
@@ -1051,7 +1063,7 @@ export default function Faqs() {
                   : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
               }`}
             >
-              <span>All</span>
+              <span>{isHi ? "सभी" : "All"}</span>
               <span
                 className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${
                   activeCategory === "all"
@@ -1082,7 +1094,7 @@ export default function Faqs() {
                       : "border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground"
                   }`}
                 >
-                  <span>{cat.label}</span>
+                  <span>{isHi ? cat.labelHi : cat.label}</span>
                   <span
                     className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold ${
                       isActive
@@ -1102,7 +1114,11 @@ export default function Faqs() {
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs sm:text-sm text-muted-foreground">
             <span>
               {searchWords.length > 0 || activeCategory !== "all"
-                ? `${filteredItems.length} of ${faqItems.length} questions`
+                ? isHi
+                  ? `${faqItems.length} में से ${filteredItems.length} प्रश्न`
+                  : `${filteredItems.length} of ${faqItems.length} questions`
+                : isHi
+                ? `${faqItems.length} प्रश्न`
                 : `${faqItems.length} questions`}
             </span>
             <div className="flex items-center gap-3">
@@ -1111,7 +1127,7 @@ export default function Faqs() {
                 onClick={expandAll}
                 className="font-medium text-primary hover:underline"
               >
-                Expand all
+                {isHi ? "सभी खोलें" : "Expand all"}
               </button>
               <span aria-hidden="true">·</span>
               <button
@@ -1119,7 +1135,7 @@ export default function Faqs() {
                 onClick={collapseAll}
                 className="font-medium text-primary hover:underline"
               >
-                Collapse all
+                {isHi ? "सभी बंद करें" : "Collapse all"}
               </button>
             </div>
           </div>
@@ -1132,19 +1148,39 @@ export default function Faqs() {
         >
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
           <p className="leading-relaxed">
-            <strong>Important:</strong> MCQGyaan AI is a{" "}
-            <strong>mock test and practice platform only</strong>. It is not an
-            examination body, is not affiliated with CBSE or NCERT, and does{" "}
-            <strong>not guarantee</strong> passing, marks, ranks or any exam
-            result. See{" "}
-            <button
-              type="button"
-              onClick={() => openFaqByHash("mock-only")}
-              className="font-semibold underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300"
-            >
-              Legal &amp; Disclaimers
-            </button>
-            .
+            {isHi ? (
+              <>
+                <strong>महत्वपूर्ण:</strong> MCQGyaan AI केवल एक{" "}
+                <strong>मॉक टेस्ट और अभ्यास प्लेटफॉर्म</strong> है। यह कोई
+                परीक्षा बोर्ड नहीं है, CBSE या NCERT से संबद्ध नहीं है, और
+                पास होने, अंक, रैंक या किसी भी परीक्षा परिणाम की{" "}
+                <strong>गारंटी नहीं देता</strong>। देखें:{" "}
+                <button
+                  type="button"
+                  onClick={() => openFaqByHash("mock-only")}
+                  className="font-semibold underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300"
+                >
+                  कानूनी और अस्वीकरण
+                </button>
+                ।
+              </>
+            ) : (
+              <>
+                <strong>Important:</strong> MCQGyaan AI is a{" "}
+                <strong>mock test and practice platform only</strong>. It is not
+                an examination body, is not affiliated with CBSE or NCERT, and
+                does <strong>not guarantee</strong> passing, marks, ranks or any
+                exam result. See{" "}
+                <button
+                  type="button"
+                  onClick={() => openFaqByHash("mock-only")}
+                  className="font-semibold underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300"
+                >
+                  Legal &amp; Disclaimers
+                </button>
+                .
+              </>
+            )}
           </p>
         </div>
 
@@ -1198,7 +1234,7 @@ export default function Faqs() {
                           : "text-foreground"
                       }`}
                     >
-                      {category.label}
+                      {isHi ? category.labelHi : category.label}
                     </h2>
                   </div>
 
@@ -1255,9 +1291,15 @@ export default function Faqs() {
         {/* Still have a question CTA */}
         <Card className="mt-12 flex flex-col items-start justify-between gap-4 rounded-2xl border-0 bg-gradient-to-r from-slate-900 via-blue-900 to-indigo-900 p-6 text-white shadow-xl sm:flex-row sm:items-center sm:p-7">
           <div className="space-y-1">
-            <h3 className="text-xl font-bold">Still have a question?</h3>
+            <h3 className="text-xl font-bold">
+              {isHi ? "अभी भी कोई प्रश्न है?" : "Still have a question?"}
+            </h3>
             <p className="text-sm text-blue-100/90 flex flex-wrap items-center gap-1.5">
-              <span>Our team is happy to help students, teachers and schools:</span>
+              <span>
+                {isHi
+                  ? "हमारी टीम छात्रों, शिक्षकों और स्कूलों की सहायता के लिए हमेशा तैयार है:"
+                  : "Our team is happy to help students, teachers and schools:"}
+              </span>
               <a
                 href={`mailto:${SUPPORT_EMAIL}`}
                 className="inline-flex items-center gap-1 font-semibold text-amber-300 underline underline-offset-2 hover:text-amber-200"
@@ -1275,37 +1317,35 @@ export default function Faqs() {
               className="rounded-xl font-semibold"
             >
               <FileText className="mr-1.5 h-4 w-4" />
-              Contact Us
+              {isHi ? "संपर्क करें" : "Contact Us"}
             </Button>
             <Button
               type="button"
               onClick={() => navigate("/")}
               className="rounded-xl bg-amber-500 font-semibold text-slate-950 hover:bg-amber-400"
             >
-              Go to MCQGyaan AI
+              {isHi ? "MCQGyaan AI पर जाएँ" : "Go to MCQGyaan AI"}
               <ArrowRight className="ml-1.5 h-4 w-4" />
             </Button>
           </div>
         </Card>
 
         <p className="mt-6 text-center text-xs text-muted-foreground leading-relaxed">
-          © 2026 MaxBrain Tech. MCQGyaan AI is an independent practice platform
-          and is not affiliated with CBSE, NCERT or any government body. These
-          FAQs are a summary; the Terms of Use and Privacy Policy prevail in
-          case of any conflict.
+          {isHi
+            ? "© 2026 MaxBrain Tech. MCQGyaan AI एक स्वतंत्र अभ्यास प्लेटफॉर्म है और CBSE, NCERT या किसी सरकारी संस्था से संबद्ध नहीं है। ये FAQ एक संक्षिप्त सारांश हैं; किसी भी विवाद की स्थिति में उपयोग की शर्तें और गोपनीयता नीति मान्य होंगी।"
+            : "© 2026 MaxBrain Tech. MCQGyaan AI is an independent practice platform and is not affiliated with CBSE, NCERT or any government body. These FAQs are a summary; the Terms of Use and Privacy Policy prevail in case of any conflict."}
         </p>
       </main>
 
       {showBackToTop && (
-        <Button
+        <button
           type="button"
-          size="icon"
           aria-label="Back to top"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed bottom-5 right-5 z-40 h-11 w-11 rounded-full shadow-lg"
+          className="fixed bottom-6 right-6 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowUp className="h-5 w-5" />
-        </Button>
+        </button>
       )}
     </div>
   );

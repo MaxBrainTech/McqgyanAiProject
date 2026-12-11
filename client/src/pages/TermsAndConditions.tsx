@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { ArrowUp, Check, Scale, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,64 +9,83 @@ import { Card } from "@/components/ui/card";
 const SUPPORT_EMAIL = "mcqgyaanai@gmail.com";
 
 const TOC_ITEMS = [
-  { id: "accept", label: "Accepting these Terms" },
-  { id: "service", label: "About the service" },
-  { id: "eligibility", label: "Eligibility & minors" },
-  { id: "accounts", label: "Your account" },
-  { id: "pricing", label: "Free access & paid plans" },
-  { id: "refunds", label: "Cancellation & refunds" },
-  { id: "no-guarantee", label: "No guarantee of exam results" },
-  { id: "affiliation", label: "No affiliation with CBSE/NCERT" },
-  { id: "ai", label: "AI features & accuracy" },
-  { id: "teachers", label: "Teachers & schools" },
-  { id: "conduct", label: "Acceptable use" },
-  { id: "user-content", label: "Your content" },
-  { id: "our-ip", label: "Our content & IP" },
-  { id: "privacy", label: "Privacy" },
-  { id: "availability", label: "Service availability" },
-  { id: "third-party", label: "Third-party services" },
-  { id: "warranty", label: "Disclaimer of warranties" },
-  { id: "liability", label: "Limitation of liability" },
-  { id: "indemnity", label: "Indemnity" },
-  { id: "termination", label: "Suspension & termination" },
-  { id: "law", label: "Governing law & disputes" },
-  { id: "grievance", label: "Grievance redressal" },
-  { id: "changes", label: "Changes to these Terms" },
-  { id: "general", label: "General terms" },
-  { id: "contact", label: "Contact us" },
+  { id: "accept", label: "Accepting these Terms", labelHi: "इन शर्तों को स्वीकार करना" },
+  { id: "service", label: "About the service", labelHi: "सेवा के बारे में" },
+  { id: "eligibility", label: "Eligibility & minors", labelHi: "पात्रता और नाबालिग" },
+  { id: "accounts", label: "Your account", labelHi: "आपका खाता" },
+  { id: "pricing", label: "Free access & paid plans", labelHi: "निःशुल्क और पेड प्लान" },
+  { id: "refunds", label: "Cancellation & refunds", labelHi: "रद्दीकरण और रिफंड" },
+  { id: "no-guarantee", label: "No guarantee of exam results", labelHi: "परीक्षा परिणाम की कोई गारंटी नहीं" },
+  { id: "affiliation", label: "No affiliation with CBSE/NCERT", labelHi: "CBSE/NCERT से कोई संबद्धता नहीं" },
+  { id: "ai", label: "AI features & accuracy", labelHi: "AI सुविधाएँ और सटीकता" },
+  { id: "teachers", label: "Teachers & schools", labelHi: "शिक्षक और स्कूल" },
+  { id: "conduct", label: "Acceptable use", labelHi: "स्वीकार्य उपयोग" },
+  { id: "user-content", label: "Your content", labelHi: "आपकी सामग्री" },
+  { id: "our-ip", label: "Our content & IP", labelHi: "हमारी सामग्री और बौद्धिक संपदा" },
+  { id: "privacy", label: "Privacy", labelHi: "गोपनीयता" },
+  { id: "availability", label: "Service availability", labelHi: "सेवा उपलब्धता" },
+  { id: "third-party", label: "Third-party services", labelHi: "तृतीय-पक्ष सेवाएँ" },
+  { id: "warranty", label: "Disclaimer of warranties", labelHi: "वारंटी अस्वीकरण" },
+  { id: "liability", label: "Limitation of liability", labelHi: "दायित्व की सीमा" },
+  { id: "indemnity", label: "Indemnity", labelHi: "क्षतिपूर्ति" },
+  { id: "termination", label: "Suspension & termination", labelHi: "निलंबन और समाप्ति" },
+  { id: "law", label: "Governing law & disputes", labelHi: "लागू कानून और विवाद" },
+  { id: "grievance", label: "Grievance redressal", labelHi: "शिकायत निवारण" },
+  { id: "changes", label: "Changes to these Terms", labelHi: "इन शर्तों में बदलाव" },
+  { id: "general", label: "General terms", labelHi: "सामान्य शर्तें" },
+  { id: "contact", label: "Contact us", labelHi: "संपर्क करें" },
 ];
 
 export default function TermsAndConditions() {
   const navigate = useNavigate();
+  const { i18n } = useTranslation();
+  const isHi = i18n.language?.toLowerCase().startsWith("hi");
   const [activeId, setActiveId] = useState<string>("accept");
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const tocCardRef = useRef<HTMLDivElement | null>(null);
+  const tocItemRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   useEffect(() => {
-    const onScroll = () => setShowBackToTop(window.scrollY > 600);
+    const onScroll = () => {
+      setShowBackToTop(window.scrollY > 600);
+
+      const offset = 160;
+      let currentId = TOC_ITEMS[0].id;
+      for (const item of TOC_ITEMS) {
+        const el = document.getElementById(item.id);
+        if (el && el.getBoundingClientRect().top <= offset) {
+          currentId = item.id;
+        }
+      }
+      setActiveId(currentId);
+    };
+
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting && entry.target.id) {
-            setActiveId(entry.target.id);
-          }
-        });
-      },
-      { rootMargin: "-20% 0px -70% 0px" },
-    );
+    const container = tocCardRef.current;
+    const activeEl = tocItemRefs.current[activeId];
+    if (!container || !activeEl) return;
 
-    TOC_ITEMS.forEach((item) => {
-      const el = document.getElementById(item.id);
-      if (el) observer.observe(el);
-    });
+    const containerRect = container.getBoundingClientRect();
+    const itemRect = activeEl.getBoundingClientRect();
+    const padding = 16;
 
-    return () => observer.disconnect();
-  }, []);
+    if (itemRect.top < containerRect.top + padding) {
+      container.scrollTo({
+        top: container.scrollTop - (containerRect.top + padding - itemRect.top),
+        behavior: "smooth",
+      });
+    } else if (itemRect.bottom > containerRect.bottom - padding) {
+      container.scrollTo({
+        top: container.scrollTop + (itemRect.bottom - containerRect.bottom + padding),
+        behavior: "smooth",
+      });
+    }
+  }, [activeId]);
 
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
@@ -85,27 +105,32 @@ export default function TermsAndConditions() {
         <div className="container relative mx-auto max-w-6xl px-4 sm:px-6">
           <Badge className="mb-4 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-blue-100 hover:bg-white/15">
             <Scale className="mr-1.5 h-3.5 w-3.5" />
-            Legal
+            {isHi ? "कानूनी" : "Legal"}
           </Badge>
           <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">
-            Terms &amp; Conditions
+            {isHi ? "नियम एवं शर्तें (Terms & Conditions)" : "Terms & Conditions"}
           </h1>
           <p className="mt-3 max-w-2xl text-base text-blue-100/90 sm:text-lg leading-relaxed">
-            The rules for using MCQGyaan AI. They apply to students, parents,
-            teachers and schools. Please read them carefully. Parents, please
-            read them with your child.
+            {isHi
+              ? "MCQGyaan AI का उपयोग करने के नियम। ये छात्रों, माता-पिता, शिक्षकों और स्कूलों पर लागू होते हैं। कृपया इन्हें ध्यान से पढ़ें।"
+              : "The rules for using MCQGyaan AI. They apply to students, parents, teachers and schools. Please read them carefully. Parents, please read them with your child."}
           </p>
           <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-xs sm:text-sm text-blue-100/80">
             <span>
-              Last updated:{" "}
-              <strong className="text-white">11 December 2026</strong>
+              {isHi ? "अंतिम अपडेट: " : "Last updated: "}
+              <strong className="text-white">
+                {isHi ? "11 दिसंबर 2026" : "11 December 2026"}
+              </strong>
             </span>
             <span>
-              Effective from:{" "}
-              <strong className="text-white">11 December 2026</strong>
+              {isHi ? "प्रभावी तिथि: " : "Effective from: "}
+              <strong className="text-white">
+                {isHi ? "11 दिसंबर 2026" : "11 December 2026"}
+              </strong>
             </span>
             <span>
-              Operated by: <strong className="text-white">MaxBrain Tech</strong>
+              {isHi ? "संचालक: " : "Operated by: "}
+              <strong className="text-white">MaxBrain Tech</strong>
             </span>
           </div>
         </div>
@@ -115,29 +140,37 @@ export default function TermsAndConditions() {
       <div className="container mx-auto max-w-6xl px-4 sm:px-6 py-10">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[260px_1fr] lg:items-start">
           {/* Table of Contents */}
-          <aside className="lg:sticky lg:top-20">
-            <Card className="rounded-2xl border border-slate-200/80 bg-white/95 p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
-              <h2 className="mb-2.5 px-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Contents
+          <aside className="lg:sticky lg:top-24 lg:self-start">
+            <Card
+              ref={tocCardRef}
+              className="rounded-2xl border border-slate-200/80 bg-white/95 p-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300/80 dark:[&::-webkit-scrollbar-thumb]:bg-slate-700"
+            >
+              <h2 className="mb-2 px-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                {isHi ? "विषय-सूची" : "Contents"}
               </h2>
-              <ol className="space-y-0.5 text-xs sm:text-sm">
+              <ol className="space-y-0.5 text-xs">
                 {TOC_ITEMS.map((item, idx) => {
                   const isActive = activeId === item.id;
                   return (
                     <li key={item.id}>
                       <button
+                        ref={(el) => {
+                          tocItemRefs.current[item.id] = el;
+                        }}
                         type="button"
                         onClick={() => scrollToSection(item.id)}
-                        className={`flex w-full items-start gap-2 rounded-lg px-2.5 py-1.5 text-left transition ${
+                        className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left transition ${
                           isActive
                             ? "bg-primary/10 font-semibold text-primary"
                             : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                         }`}
                       >
-                        <span className="w-5 shrink-0 tabular-nums text-muted-foreground/80">
+                        <span className="w-4 shrink-0 tabular-nums text-muted-foreground/75">
                           {idx + 1}.
                         </span>
-                        <span className="leading-snug">{item.label}</span>
+                        <span className="leading-snug">
+                          {isHi ? item.labelHi : item.label}
+                        </span>
                       </button>
                     </li>
                   );
@@ -151,18 +184,25 @@ export default function TermsAndConditions() {
             {/* Terms at a glance */}
             <Card className="rounded-2xl border border-slate-200/80 bg-white/95 p-6 shadow-md dark:border-slate-800 dark:bg-slate-900/95">
               <h2 className="text-xl sm:text-2xl font-bold">
-                Terms at a glance
+                {isHi ? "संक्षेप में नियम (Terms at a glance)" : "Terms at a glance"}
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                A short summary in plain language. The full Terms below are what
-                legally apply.
+                {isHi
+                  ? "सरल भाषा में संक्षिप्त सारांश। कानूनी रूप से नीचे दिए गए पूर्ण नियम लागू होते हैं।"
+                  : "A short summary in plain language. The full Terms below are what legally apply."}
               </p>
 
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {[
                   {
                     ok: true,
-                    text: (
+                    text: isHi ? (
+                      <>
+                        MCQGyaan AI एक{" "}
+                        <strong>मॉक टेस्ट और अभ्यास उपकरण</strong> है। यह कोई
+                        परीक्षा बोर्ड नहीं है।
+                      </>
+                    ) : (
                       <>
                         MCQGyaan AI is a{" "}
                         <strong>mock test and practice tool</strong>. It is not
@@ -172,7 +212,12 @@ export default function TermsAndConditions() {
                   },
                   {
                     ok: false,
-                    text: (
+                    text: isHi ? (
+                      <>
+                        हम <strong>गारंटी नहीं देते</strong> कि आप पास होंगे या
+                        आपको कोई विशेष अंक, ग्रेड या रैंक मिलेगी।
+                      </>
+                    ) : (
                       <>
                         We <strong>do not guarantee</strong> that you will pass
                         or get any marks, grade or rank.
@@ -181,7 +226,13 @@ export default function TermsAndConditions() {
                   },
                   {
                     ok: true,
-                    text: (
+                    text: isHi ? (
+                      <>
+                        18 वर्ष से कम आयु के छात्र इसे{" "}
+                        <strong>केवल माता-पिता या स्कूल की अनुमति से</strong>{" "}
+                        उपयोग कर सकते हैं।
+                      </>
+                    ) : (
                       <>
                         Students under 18 may use it{" "}
                         <strong>
@@ -193,7 +244,12 @@ export default function TermsAndConditions() {
                   },
                   {
                     ok: false,
-                    text: (
+                    text: isHi ? (
+                      <>
+                        नकल करना, खाता साझा करना, प्रश्न बैंक कॉपी करना या
+                        हानिकारक सामग्री अपलोड करना मना है।
+                      </>
+                    ) : (
                       <>
                         No cheating, account sharing, copying our question bank,
                         or uploading harmful content.
@@ -202,7 +258,13 @@ export default function TermsAndConditions() {
                   },
                   {
                     ok: true,
-                    text: (
+                    text: isHi ? (
+                      <>
+                        प्रश्न बैंक <strong>छात्रों के लिए निःशुल्क</strong> है।
+                        किसी भी पेड प्लान की पूरी कीमत भुगतान से पहले दिखाई
+                        जाती है।
+                      </>
+                    ) : (
                       <>
                         The question bank is <strong>free for students</strong>.
                         Any paid plan shows its full price before you pay.
@@ -211,7 +273,13 @@ export default function TermsAndConditions() {
                   },
                   {
                     ok: true,
-                    text: (
+                    text: isHi ? (
+                      <>
+                        AI सामग्री में त्रुटियाँ हो सकती हैं।{" "}
+                        <strong>अपनी पाठ्यपुस्तक या शिक्षक से जाँच करें</strong>{" "}
+                        और त्रुटि रिपोर्ट करें।
+                      </>
+                    ) : (
                       <>
                         AI content can have mistakes.{" "}
                         <strong>Check with your textbook or teacher</strong> and
@@ -1353,15 +1421,14 @@ export default function TermsAndConditions() {
       </div>
 
       {showBackToTop && (
-        <Button
+        <button
           type="button"
-          size="icon"
           aria-label="Back to top"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed bottom-5 right-5 z-40 h-11 w-11 rounded-full shadow-lg"
+          className="fixed bottom-6 right-6 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowUp className="h-5 w-5" />
-        </Button>
+        </button>
       )}
     </div>
   );

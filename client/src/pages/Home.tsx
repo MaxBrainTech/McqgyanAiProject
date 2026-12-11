@@ -944,6 +944,7 @@ export default function Home() {
           }),
         });
       } catch (error: any) {
+        setPendingDisclaimer(null);
         toast({
           title: t("generation_failed_title"),
           description: error.message || t("generation_failed_desc"),
@@ -3270,14 +3271,14 @@ export default function Home() {
       <PreTestDisclaimerModal
         open={Boolean(pendingDisclaimer)}
         onOpenChange={(open) => {
-          if (!open) setPendingDisclaimer(null);
+          if (!open && !isGeneratingTest) setPendingDisclaimer(null);
         }}
         testInfo={pendingDisclaimer?.testInfo}
         isSubmitting={isGeneratingTest}
         onConfirm={() => {
-          if (!pendingDisclaimer) return;
+          if (!pendingDisclaimer || isGeneratingTest) return;
           const action = pendingDisclaimer.onAccept;
-          setPendingDisclaimer(null);
+          setIsGeneratingTest(true);
           void action();
         }}
       />
