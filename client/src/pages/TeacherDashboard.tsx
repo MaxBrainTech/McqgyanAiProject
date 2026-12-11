@@ -1059,20 +1059,35 @@ export default function TeacherDashboard() {
       ).trim();
 
       let displayUserAnswer = rawUserAns;
+      let displayCorrectAnswer = correctAnswerText;
       let isCorrect = false;
 
       if (qType === "mcq" || options.length > 0) {
-        const cleanOpt = (s: string) =>
-          s
-            .replace(/^[A-Da-d][.)\s-]+\s*/, "")
-            .trim()
-            .toLowerCase();
+        const stripPrefix = (s: string) =>
+          s.replace(/^[A-Da-d][.)\s-]+\s*/, "").trim();
+        const cleanOpt = (s: string) => stripPrefix(s).toLowerCase();
+
+        if (/^[A-Da-d]$/.test(rawCorrectOption)) {
+          const cIdx = rawCorrectOption.charCodeAt(0) - 65;
+          const cOpt = options[cIdx];
+          const cText = stripPrefix(cOpt || correctAnswerText);
+          displayCorrectAnswer = cText ? `${rawCorrectOption}. ${cText}` : rawCorrectOption;
+        } else if (correctAnswerText) {
+          const matchedCorrectIdx = options.findIndex(
+            (o) => cleanOpt(o) === cleanOpt(correctAnswerText),
+          );
+          if (matchedCorrectIdx >= 0) {
+            const cLetter = String.fromCharCode(65 + matchedCorrectIdx);
+            displayCorrectAnswer = `${cLetter}. ${stripPrefix(options[matchedCorrectIdx])}`;
+          }
+        }
+
         if (/^[A-Da-d]$/.test(rawUserAns)) {
           const letter = rawUserAns.toUpperCase();
           const optIdx = letter.charCodeAt(0) - 65;
           const optText = options[optIdx];
           displayUserAnswer = optText
-            ? `${letter}. ${optText.replace(/^[A-Da-d][.)\s-]+\s*/, "")}`
+            ? `${letter}. ${stripPrefix(optText)}`
             : letter;
           if (rawCorrectOption) {
             isCorrect = letter === rawCorrectOption;
@@ -1084,6 +1099,10 @@ export default function TeacherDashboard() {
           const matchedIdx = options.findIndex(
             (o) => cleanOpt(o) === cleanOpt(displayUserAnswer),
           );
+          if (matchedIdx >= 0) {
+            const uLetter = String.fromCharCode(65 + matchedIdx);
+            displayUserAnswer = `${uLetter}. ${stripPrefix(options[matchedIdx])}`;
+          }
           if (rawCorrectOption && matchedIdx >= 0) {
             isCorrect =
               String.fromCharCode(65 + matchedIdx) === rawCorrectOption;
@@ -1103,7 +1122,7 @@ export default function TeacherDashboard() {
         question: getLocalizedText(q?.question, lang),
         options,
         userAnswer: displayUserAnswer,
-        correctAnswer: correctAnswerText,
+        correctAnswer: displayCorrectAnswer,
         explanation: getLocalizedText(q?.explanation, lang),
         isCorrect,
       };
@@ -2474,6 +2493,30 @@ export default function TeacherDashboard() {
                                 <Clock3 className="w-3 h-3 text-slate-400" />
                                 {testItem.durationMinutes} mins
                               </span>
+                              {(() => {
+                                const rawCreated =
+                                  testItem.createdAt || testItem.created_at;
+                                if (!rawCreated) return null;
+                                const parsedDate = new Date(rawCreated);
+                                if (Number.isNaN(parsedDate.getTime())) {
+                                  return null;
+                                }
+                                return (
+                                  <>
+                                    <span>•</span>
+                                    <span>
+                                      {parsedDate.toLocaleString("en-IN", {
+                                        day: "2-digit",
+                                        month: "short",
+                                        year: "numeric",
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                        hour12: true,
+                                      })}
+                                    </span>
+                                  </>
+                                );
+                              })()}
                             </CardDescription>
                           </div>
 
@@ -2742,23 +2785,6 @@ export default function TeacherDashboard() {
                                             )}
                                           </div>
 
-                                          <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="outline"
-                                            className="h-8 rounded-lg text-[10px] font-semibold"
-                                            onClick={() =>
-                                              downloadStudentSubmissionPdf(
-                                                testItem.id,
-                                                sub,
-                                              )
-                                            }
-                                            data-testid={`button-download-submission-${sub.id}`}
-                                          >
-                                            <Download className="w-3 h-3 mr-1 text-emerald-600" />
-                                            Download PDF
-                                          </Button>
-
                                           <Badge
                                             variant="outline"
                                             className={`text-[9px] font-bold uppercase rounded-full px-2 py-0.5 ${
@@ -2809,6 +2835,7 @@ export default function TeacherDashboard() {
                                                 sub,
                                               )
                                             }
+                                            data-testid={`button-download-submission-${sub.id}`}
                                             className="h-7 rounded-lg px-2.5 text-[11px] font-semibold border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-900/60 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
                                           >
                                             {loadingSubmissionActionId ===
@@ -2817,7 +2844,7 @@ export default function TeacherDashboard() {
                                             ) : (
                                               <Download className="w-3 h-3 mr-1" />
                                             )}
-                                            PDF
+                                            Download PDF
                                           </Button>
                                         </div>
                                       </div>
