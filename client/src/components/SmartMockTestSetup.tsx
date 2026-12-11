@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import PreTestDisclaimerModal from "@/components/PreTestDisclaimerModal";
 import {
   ArrowLeft,
   ArrowRight,
@@ -84,6 +85,7 @@ export default function SmartMockTestSetup({
   const [customTopicInput, setCustomTopicInput] = useState("");
   const [customTopics, setCustomTopics] = useState<string[]>([]);
   const [localError, setLocalError] = useState("");
+  const [pendingTestConfig, setPendingTestConfig] = useState<any>(null);
 
   useEffect(() => {
     const nextClass =
@@ -285,30 +287,25 @@ export default function SmartMockTestSetup({
     const customTopicsText =
       finalCustomTopics.length > 0 ? finalCustomTopics.join(", ") : undefined;
 
-    // Navigate directly to /test so TestPage.tsx triggers the pulled backend /api/test/start
-    navigate("/test", {
-      state: {
-        config: {
-          mode: "science",
-          board: resolvedBoard,
-          language: resolvedMedium,
-          testLanguage: resolvedMedium,
-          scienceCategory: selectedSubject.subject,
-          class: selectedClass.class,
-          difficulty,
-          testType: "mcq-only",
-          testLength: questionCount,
-          chapter: selectedCoverage[0]?.chapter.chapter_no ?? 1,
-          ...(curriculumSelection ? { curriculumSelection } : {}),
-          ...(customTopicsText
-            ? {
-                topic: customTopicsText,
-                syllabus: customTopicsText,
-                supplementarySyllabusNotes: customTopicsText,
-              }
-            : {}),
-        },
-      },
+    setPendingTestConfig({
+      mode: "science",
+      board: resolvedBoard,
+      language: resolvedMedium,
+      testLanguage: resolvedMedium,
+      scienceCategory: selectedSubject.subject,
+      class: selectedClass.class,
+      difficulty,
+      testType: "mcq-only",
+      testLength: questionCount,
+      chapter: selectedCoverage[0]?.chapter.chapter_no ?? 1,
+      ...(curriculumSelection ? { curriculumSelection } : {}),
+      ...(customTopicsText
+        ? {
+            topic: customTopicsText,
+            syllabus: customTopicsText,
+            supplementarySyllabusNotes: customTopicsText,
+          }
+        : {}),
     });
   }
 
@@ -884,6 +881,26 @@ export default function SmartMockTestSetup({
           </form>
         </Card>
       </div>
+
+      <PreTestDisclaimerModal
+        open={Boolean(pendingTestConfig)}
+        onOpenChange={(open) => {
+          if (!open) setPendingTestConfig(null);
+        }}
+        testInfo={{
+          paperTitle: `Class ${selectedClass.class} · ${selectedSubject.subject}`,
+          questions: questionCount,
+          minutes: questionCount,
+          marks: questionCount * 10,
+          negativeMarking: false,
+        }}
+        onConfirm={() => {
+          if (!pendingTestConfig) return;
+          const configToStart = pendingTestConfig;
+          setPendingTestConfig(null);
+          navigate("/test", { state: { config: configToStart } });
+        }}
+      />
     </div>
   );
 }

@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/select";
 import LeaderboardCard from "@/components/LeaderboardCard";
 import SmartMockTestSetup from "@/components/SmartMockTestSetup";
+import PreTestDisclaimerModal from "@/components/PreTestDisclaimerModal";
 import LanguageTutor from "@/components/LanguageTutor";
 import LanguageMcqSetup from "@/components/LanguageMcqSetup";
 import { toast } from "@/hooks/use-toast";
@@ -188,6 +189,15 @@ export default function Home() {
   const [customTopic2, setCustomTopic2] = useState<string>("");
   const [customTopic3, setCustomTopic3] = useState<string>("");
   const [customTopic4, setCustomTopic4] = useState<string>("");
+  const [pendingDisclaimer, setPendingDisclaimer] = useState<{
+    testInfo: {
+      paperTitle: string;
+      questions: number;
+      minutes: number;
+      marks: number;
+    };
+    onAccept: () => void | Promise<void>;
+  } | null>(null);
   const [customTopic5, setCustomTopic5] = useState<string>("");
   const [customTopic6, setCustomTopic6] = useState<string>("");
 
@@ -877,70 +887,82 @@ export default function Home() {
 
     const topics = topicList.join(", ");
 
-    try {
-      setIsGeneratingTest(true);
-      // Generate test via API
-      const response = await apiRequest(
-        "POST",
-        "/api/student/generate-custom-test",
-        {
-          subject,
-          classLevel: effectiveClassLevel,
-          difficulty: selectedDifficulty,
-          syllabus: topics,
-          numQuestions: selectedTestLength,
-          subjectLanguage: selectedSubjectLanguage,
-          scienceCategory: selectedScienceCategory,
-          medium: selectedMedium,
-          testLanguage: selectedMedium,
-          testType: selectedTestType === "mcq-only" ? "mcq" : "mixed",
-          gptModel: selectedGptModel,
-          board: selectedBoard,
-          mode: selectedMode,
-          userId: currentUser?.uid,
-          studentId: currentUser?.uid,
-        },
-      );
-
-      const data = await response.json();
-
-      // Navigate to test page with generated questions
-      navigate("/test", {
-        state: {
-          config: {
-            mode: "custom-student",
-            language: selectedMedium,
-            testLanguage: selectedMedium,
-            subjectLanguage:
-              selectedMode === "science" ? undefined : selectedSubjectLanguage,
-            scienceCategory:
-              selectedMode === "science" ? selectedScienceCategory : undefined,
-            class: effectiveClassLevel,
+    const runCustomGeneration = async () => {
+      try {
+        setIsGeneratingTest(true);
+        // Generate test via API
+        const response = await apiRequest(
+          "POST",
+          "/api/student/generate-custom-test",
+          {
+            subject,
+            classLevel: effectiveClassLevel,
             difficulty: selectedDifficulty,
-            testType: selectedTestType,
-            testLength: selectedTestLength,
-            chapter: 0,
-            customTestId: data.testId,
-            customQuestions: data.questions,
+            syllabus: topics,
+            numQuestions: selectedTestLength,
+            subjectLanguage: selectedSubjectLanguage,
+            scienceCategory: selectedScienceCategory,
+            medium: selectedMedium,
+            testLanguage: selectedMedium,
+            testType: selectedTestType === "mcq-only" ? "mcq" : "mixed",
+            gptModel: selectedGptModel,
+            board: selectedBoard,
+            mode: selectedMode,
+            userId: currentUser?.uid,
+            studentId: currentUser?.uid,
           },
-        },
-      });
+        );
 
-      toast({
-        title: t("test_generated_title"),
-        description: t("test_generated_desc", {
-          count: data.questionsGenerated,
-        }),
-      });
-    } catch (error: any) {
-      toast({
-        title: t("generation_failed_title"),
-        description: error.message || t("generation_failed_desc"),
-        variant: "destructive",
-      });
-    } finally {
-      setIsGeneratingTest(false);
-    }
+        const data = await response.json();
+
+        // Navigate to test page with generated questions
+        navigate("/test", {
+          state: {
+            config: {
+              mode: "custom-student",
+              language: selectedMedium,
+              testLanguage: selectedMedium,
+              subjectLanguage:
+                selectedMode === "science" ? undefined : selectedSubjectLanguage,
+              scienceCategory:
+                selectedMode === "science" ? selectedScienceCategory : undefined,
+              class: effectiveClassLevel,
+              difficulty: selectedDifficulty,
+              testType: selectedTestType,
+              testLength: selectedTestLength,
+              chapter: 0,
+              customTestId: data.testId,
+              customQuestions: data.questions,
+            },
+          },
+        });
+
+        toast({
+          title: t("test_generated_title"),
+          description: t("test_generated_desc", {
+            count: data.questionsGenerated,
+          }),
+        });
+      } catch (error: any) {
+        toast({
+          title: t("generation_failed_title"),
+          description: error.message || t("generation_failed_desc"),
+          variant: "destructive",
+        });
+      } finally {
+        setIsGeneratingTest(false);
+      }
+    };
+
+    setPendingDisclaimer({
+      testInfo: {
+        paperTitle: `Class ${effectiveClassLevel} · ${subject}`,
+        questions: selectedTestLength || 10,
+        minutes: selectedTestLength || 10,
+        marks: (selectedTestLength || 10) * 10,
+      },
+      onAccept: runCustomGeneration,
+    });
   };
 
   const syllabusSubject = useMemo(() => {
@@ -999,23 +1021,35 @@ export default function Home() {
       }
     }
 
-    navigate("/test", {
-      state: {
-        config: {
-          mode: selectedMode,
-          language: preDefinedChapterMedium,
-          testLanguage: preDefinedChapterMedium,
-          subjectLanguage:
-            selectedMode === "science" ? undefined : selectedSubjectLanguage,
-          scienceCategory:
-            selectedMode === "science" ? selectedScienceCategory : undefined,
-          class: effectiveClassLevel,
-          difficulty: selectedDifficulty,
-          testType: selectedTestType,
-          testLength: selectedTestLength,
-          chapter: chapterId,
-          ...(curriculumSelection ? { curriculumSelection } : {}),
-        },
+    const nextConfig = {
+      mode: selectedMode,
+      language: preDefinedChapterMedium,
+      testLanguage: preDefinedChapterMedium,
+      subjectLanguage:
+        selectedMode === "science" ? undefined : selectedSubjectLanguage,
+      scienceCategory:
+        selectedMode === "science" ? selectedScienceCategory : undefined,
+      class: effectiveClassLevel,
+      difficulty: selectedDifficulty,
+      testType: selectedTestType,
+      testLength: selectedTestLength,
+      chapter: chapterId,
+      ...(curriculumSelection ? { curriculumSelection } : {}),
+    };
+
+    setPendingDisclaimer({
+      testInfo: {
+        paperTitle: `Class ${effectiveClassLevel} · ${
+          selectedMode === "science"
+            ? selectedScienceCategory
+            : selectedSubjectLanguage
+        }`,
+        questions: selectedTestLength || 10,
+        minutes: selectedTestLength || 10,
+        marks: (selectedTestLength || 10) * 10,
+      },
+      onAccept: () => {
+        navigate("/test", { state: { config: nextConfig } });
       },
     });
   };
@@ -3232,6 +3266,21 @@ export default function Home() {
           </div>
         )}
       </div>
+
+      <PreTestDisclaimerModal
+        open={Boolean(pendingDisclaimer)}
+        onOpenChange={(open) => {
+          if (!open) setPendingDisclaimer(null);
+        }}
+        testInfo={pendingDisclaimer?.testInfo}
+        isSubmitting={isGeneratingTest}
+        onConfirm={() => {
+          if (!pendingDisclaimer) return;
+          const action = pendingDisclaimer.onAccept;
+          setPendingDisclaimer(null);
+          void action();
+        }}
+      />
     </div>
   );
 }

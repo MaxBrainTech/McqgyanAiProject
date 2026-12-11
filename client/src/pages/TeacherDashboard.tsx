@@ -42,6 +42,7 @@ import {
 import { getTopicValidationMessage } from "@/lib/topicValidation";
 import { getClientAppUrl } from "@/lib/appUrl";
 import ActivePlanBadge from "@/components/ActivePlanBadge";
+import PreTestDisclaimerModal from "@/components/PreTestDisclaimerModal";
 import {
   MessageCircle,
   GraduationCap,
@@ -199,6 +200,7 @@ export default function TeacherDashboard() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState("all");
   const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
+  const [pendingGenerateData, setPendingGenerateData] = useState<TestForm | null>(null);
   const [viewingSubmission, setViewingSubmission] = useState<{
     testItem: any;
     submission: any;
@@ -835,7 +837,7 @@ export default function TeacherDashboard() {
   });
 
   function handleSubmit(data: TestForm) {
-    generateMutation.mutate(data);
+    setPendingGenerateData(data);
   }
 
   function copyShareCode(shareCode: string, testId?: string) {
@@ -3416,6 +3418,37 @@ export default function TeacherDashboard() {
           </DialogContent>
         </Dialog>
       )}
+
+      <PreTestDisclaimerModal
+        open={Boolean(pendingGenerateData)}
+        onOpenChange={(open) => {
+          if (!open && !generateMutation.isPending) {
+            setPendingGenerateData(null);
+          }
+        }}
+        isSubmitting={generateMutation.isPending}
+        confirmLabelEn="Generate Test"
+        confirmLabelHi="टेस्ट जनरेट करें"
+        testInfo={
+          pendingGenerateData
+            ? {
+                paperTitle:
+                  pendingGenerateData.title ||
+                  `Class ${pendingGenerateData.classLevel} · ${pendingGenerateData.subject}`,
+                questions: pendingGenerateData.numQuestions,
+                minutes: pendingGenerateData.durationMinutes,
+                marks: pendingGenerateData.numQuestions * 10,
+                negativeMarking: false,
+              }
+            : undefined
+        }
+        onConfirm={() => {
+          if (!pendingGenerateData) return;
+          const payload = pendingGenerateData;
+          setPendingGenerateData(null);
+          generateMutation.mutate(payload);
+        }}
+      />
     </div>
   );
 }

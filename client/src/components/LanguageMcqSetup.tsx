@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import PreTestDisclaimerModal from "@/components/PreTestDisclaimerModal";
 
 interface ChapterOption {
   id: string;
@@ -91,6 +92,7 @@ export default function LanguageMcqSetup({
   const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard" | "mixed">("medium");
   const [questionCount, setQuestionCount] = useState<10 | 20 | 30>(10);
   const [localError, setLocalError] = useState<string>("");
+  const [pendingTestConfig, setPendingTestConfig] = useState<any>(null);
 
   useEffect(() => {
     if (!languageList.includes(selectedLanguage)) {
@@ -169,22 +171,18 @@ export default function LanguageMcqSetup({
     }
 
     const parsedChapterId = Number(selectedChapterId);
-    navigate("/test", {
-      state: {
-        config: {
-          mode: "language",
-          language: resolvedMedium,
-          testLanguage: resolvedMedium,
-          subjectLanguage: selectedLanguage,
-          class: resolvedClass,
-          difficulty,
-          testType: "mcq",
-          testLength: questionCount,
-          chapter: Number.isFinite(parsedChapterId)
-            ? parsedChapterId
-            : selectedChapterId,
-        },
-      },
+    setPendingTestConfig({
+      mode: "language",
+      language: resolvedMedium,
+      testLanguage: resolvedMedium,
+      subjectLanguage: selectedLanguage,
+      class: resolvedClass,
+      difficulty,
+      testType: "mcq",
+      testLength: questionCount,
+      chapter: Number.isFinite(parsedChapterId)
+        ? parsedChapterId
+        : selectedChapterId,
     });
   };
 
@@ -507,6 +505,26 @@ export default function LanguageMcqSetup({
           </div>
         </form>
       </Card>
+
+      <PreTestDisclaimerModal
+        open={Boolean(pendingTestConfig)}
+        onOpenChange={(open) => {
+          if (!open) setPendingTestConfig(null);
+        }}
+        testInfo={{
+          paperTitle: `Class ${resolvedClass} · ${selectedLanguage}`,
+          questions: questionCount,
+          minutes: questionCount,
+          marks: questionCount * 10,
+          negativeMarking: false,
+        }}
+        onConfirm={() => {
+          if (!pendingTestConfig) return;
+          const configToStart = pendingTestConfig;
+          setPendingTestConfig(null);
+          navigate("/test", { state: { config: configToStart } });
+        }}
+      />
     </div>
   );
 }

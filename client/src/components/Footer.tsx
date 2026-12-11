@@ -84,6 +84,11 @@ export default function Footer() {
                       {t("footer_call_us")}
                     </a>
                   </li>
+                  <li>
+                    <button onClick={() => handleNavigation("/faqs")} className="transition hover:text-blue-400">
+                      {t("footer_faqs", { defaultValue: "FAQs" })}
+                    </button>
+                  </li>
                 </ul>
               </div>
 

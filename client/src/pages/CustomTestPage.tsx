@@ -44,6 +44,7 @@ import {
 } from "@/lib/quizText";
 import { generateQuizPdf } from "@/lib/pdfGenerator";
 import TestTimerBar from "@/components/TestTimerBar";
+import PreTestDisclaimerModal from "@/components/PreTestDisclaimerModal";
 import { extractClassLevel, saveScoreHistoryAttempt } from "@/lib/scoreHistory";
 import { getClientAppUrl } from "@/lib/appUrl";
 import { authFetch, getStoredStudentUserId } from "@/lib/authSession";
@@ -239,6 +240,10 @@ export default function CustomTestPage() {
   const [linkAccessError, setLinkAccessError] = useState("");
   const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
   const [showQuestionReview, setShowQuestionReview] = useState(false);
+  const [pendingStartPayload, setPendingStartPayload] = useState<{
+    normalizedCode: string;
+    data: any;
+  } | null>(null);
   const [markedQuestions, setMarkedQuestions] = useState<number[]>([]);
   const toggleMarkForReview = (qNum: number) => {
     setMarkedQuestions((prev) =>
@@ -734,59 +739,7 @@ export default function CustomTestPage() {
 
       const data = await loadTestData(normalizedCode);
       setLinkAccessError("");
-      const session = await startBackendSession(
-        data.test.id,
-        studentName.trim(),
-      );
-      const testDuration =
-        getTestDurationMinutes(data.test) ||
-        Math.max(1, Number(data?.questions?.length || 10));
-      const resolvedStartTime = new Date().toISOString();
-      const sessionEndMs = session.endTime
-        ? new Date(session.endTime).getTime()
-        : 0;
-      const resolvedEndTime =
-        sessionEndMs > Date.now()
-          ? session.endTime
-          : new Date(Date.now() + testDuration * 60 * 1000).toISOString();
-
-      setTestData(data);
-      setTestStarted(true);
-      setCurrentQuestionIndex(0);
-      setAnswers({});
-      setResults({});
-      setTestCompleted(false);
-      setFinalResult(null);
-      scoreHistorySavedRef.current = false;
-      setSubmissionId(session.submissionId || null);
-      setStartTime(resolvedStartTime);
-      setEndTime(resolvedEndTime);
-      setDurationMinutes(testDuration);
-      setTimeRemaining(
-        Math.max(
-          0,
-          Math.ceil((new Date(resolvedEndTime).getTime() - Date.now()) / 1000),
-        ),
-      );
-
-      void setEncryptedStorageItem(getStorageKey(normalizedCode), {
-        shareCode: normalizedCode,
-        studentName: studentName.trim(),
-        testId: data.test.id,
-        testData: data,
-        submissionId: session.submissionId,
-        startTime: resolvedStartTime,
-        endTime: resolvedEndTime,
-        durationMinutes: testDuration,
-        currentQuestionIndex: 0,
-        answers: {},
-        results: {},
-        testStarted: true,
-        testCompleted: false,
-        scoreHistorySaved: false,
-        updatedAt: Date.now(),
-      });
-      localStorage.setItem(ACTIVE_CODE_KEY, normalizedCode);
+      setPendingStartPayload({ normalizedCode, data });
     } catch (error: any) {
       let description = error?.message || t("invalid_share_code");
       if (typeof description === "string" && description.includes("{")) {
@@ -1170,6 +1123,106 @@ export default function CustomTestPage() {
             </div>
           </CardContent>
         </Card>
+
+        <PreTestDisclaimerModal
+          open={Boolean(pendingStartPayload)}
+          onOpenChange={(open) => {
+            if (!open && !isLoadingTest) setPendingStartPayload(null);
+          }}
+          isSubmitting={isLoadingTest}
+          testInfo={
+            pendingStartPayload
+              ? {
+                  paperTitle:
+                    pendingStartPayload.data?.test?.title ||
+                    getSubjectLabel(pendingStartPayload.data?.test?.subject, t),
+                  questions: pendingStartPayload.data?.questions?.length || 10,
+                  minutes:
+                    getTestDurationMinutes(pendingStartPayload.data?.test) ||
+                    Math.max(
+                      1,
+                      Number(pendingStartPayload.data?.questions?.length || 10),
+                    ),
+                  marks:
+                    (pendingStartPayload.data?.questions?.length || 10) * 10,
+                  negativeMarking: false,
+                }
+              : undefined
+          }
+          onConfirm={async () => {
+            if (!pendingStartPayload) return;
+            const { normalizedCode, data } = pendingStartPayload;
+            try {
+              setIsLoadingTest(true);
+              const session = await startBackendSession(
+                data.test.id,
+                studentName.trim(),
+              );
+              const testDuration =
+                getTestDurationMinutes(data.test) ||
+                Math.max(1, Number(data?.questions?.length || 10));
+              const resolvedStartTime = new Date().toISOString();
+              const sessionEndMs = session.endTime
+                ? new Date(session.endTime).getTime()
+                : 0;
+              const resolvedEndTime =
+                sessionEndMs > Date.now()
+                  ? session.endTime
+                  : new Date(
+                      Date.now() + testDuration * 60 * 1000,
+                    ).toISOString();
+
+              setTestData(data);
+              setTestStarted(true);
+              setCurrentQuestionIndex(0);
+              setAnswers({});
+              setResults({});
+              setTestCompleted(false);
+              setFinalResult(null);
+              scoreHistorySavedRef.current = false;
+              setSubmissionId(session.submissionId || null);
+              setStartTime(resolvedStartTime);
+              setEndTime(resolvedEndTime);
+              setDurationMinutes(testDuration);
+              setTimeRemaining(
+                Math.max(
+                  0,
+                  Math.ceil(
+                    (new Date(resolvedEndTime).getTime() - Date.now()) / 1000,
+                  ),
+                ),
+              );
+
+              void setEncryptedStorageItem(getStorageKey(normalizedCode), {
+                shareCode: normalizedCode,
+                studentName: studentName.trim(),
+                testId: data.test.id,
+                testData: data,
+                submissionId: session.submissionId,
+                startTime: resolvedStartTime,
+                endTime: resolvedEndTime,
+                durationMinutes: testDuration,
+                currentQuestionIndex: 0,
+                answers: {},
+                results: {},
+                testStarted: true,
+                testCompleted: false,
+                scoreHistorySaved: false,
+                updatedAt: Date.now(),
+              });
+              localStorage.setItem(ACTIVE_CODE_KEY, normalizedCode);
+              setPendingStartPayload(null);
+            } catch (error: any) {
+              toast({
+                variant: "destructive",
+                title: t("error"),
+                description: error?.message || "Failed to start test",
+              });
+            } finally {
+              setIsLoadingTest(false);
+            }
+          }}
+        />
       </div>
     );
   }
