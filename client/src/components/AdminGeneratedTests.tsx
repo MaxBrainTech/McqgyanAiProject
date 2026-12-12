@@ -27,7 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -96,6 +96,7 @@ export default function AdminGeneratedTests() {
   // Selection & Modal State
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [previewId, setPreviewId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminGeneratedTestItem | null>(null);
   const [isExporting, setIsExporting] = useState<boolean>(false);
 
   // Fetch paginated data
@@ -124,6 +125,7 @@ export default function AdminGeneratedTests() {
   const deleteMutation = useMutation({
     mutationFn: deleteAdminGeneratedTest,
     onSuccess: () => {
+      setDeleteTarget(null);
       toast({
         title: "Test Deleted",
         description: "The generated test record has been removed.",
@@ -570,11 +572,7 @@ export default function AdminGeneratedTests() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => {
-                                if (confirm(`Are you sure you want to delete Test ID ${test.id}?`)) {
-                                  deleteMutation.mutate(test.id);
-                                }
-                              }}
+                              onClick={() => setDeleteTarget(test)}
                               disabled={deleteMutation.isPending}
                               className="h-8 w-8 p-0 rounded-lg text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                               title="Delete Generated Test"
@@ -791,6 +789,50 @@ export default function AdminGeneratedTests() {
               </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Modal */}
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !deleteMutation.isPending) setDeleteTarget(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-rose-600">
+              <Trash2 className="h-5 w-5" />
+              Delete Generated Test?
+            </DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete{" "}
+              <span className="font-semibold text-slate-900">
+                {deleteTarget?.subject || "this test"} (Class {deleteTarget?.classLevel ?? "-"})
+              </span>{" "}
+              [ID: <span className="font-mono">{deleteTarget?.id}</span>]? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDeleteTarget(null)}
+              disabled={deleteMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleteMutation.isPending || !deleteTarget}
+              onClick={() => {
+                if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
+              }}
+            >
+              {deleteMutation.isPending ? "Deleting..." : "Confirm Delete"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

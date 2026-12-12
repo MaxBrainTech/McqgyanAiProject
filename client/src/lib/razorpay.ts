@@ -67,6 +67,7 @@ export async function fetchMySubscriptionPlan(): Promise<MyPlanResponse | null> 
 
 export async function startRazorpayCheckout(options: {
   planId: string;
+  preferredMethod?: "upi" | "all";
   onSuccess: (result: {
     plan: string;
     planName: string;
@@ -112,12 +113,13 @@ export async function startRazorpayCheckout(options: {
     prefill: {
       name: orderData.prefill?.name || "",
       email: orderData.prefill?.email || "",
+      ...(options.preferredMethod === "upi" ? { method: "upi" } : {}),
     },
     config: {
       display: {
         blocks: {
           upi: {
-            name: "Pay via UPI / QR",
+            name: "Pay via UPI / QR (GPay, PhonePe, Paytm)",
             instruments: [{ method: "upi" }],
           },
         },

@@ -103,14 +103,24 @@ export default function SmartMockTestSetup({
   } = usePlanQuota();
 
   useEffect(() => {
-    if (hasPlanAuth && (isDifficultyLocked(difficulty) || isDifficultyExhausted(difficulty, 1))) {
-      if (!isDifficultyLocked("easy") && !isDifficultyExhausted("easy", 1)) {
+    if (!hasPlanAuth) return;
+    if (isDifficultyLocked(difficulty) || isDifficultyExhausted(difficulty, 10)) {
+      if (!isDifficultyLocked("easy") && !isDifficultyExhausted("easy", 10)) {
         setDifficulty("easy");
-      } else if (!isDifficultyLocked("medium") && !isDifficultyExhausted("medium", 1)) {
+      } else if (!isDifficultyLocked("medium") && !isDifficultyExhausted("medium", 10)) {
         setDifficulty("medium");
       }
     }
-  }, [hasPlanAuth, activePlan, difficulty]);
+  }, [hasPlanAuth, activePlan, difficulty, planRemaining.easy, planRemaining.medium, planRemaining.total]);
+
+  useEffect(() => {
+    if (!hasPlanAuth) return;
+    const maxAllowed = Math.min(planRemaining[difficulty], planRemaining.total);
+    if (questionCount > maxAllowed) {
+      if (maxAllowed >= 20) setQuestionCount(20);
+      else if (maxAllowed >= 10) setQuestionCount(10);
+    }
+  }, [hasPlanAuth, difficulty, questionCount, planRemaining.easy, planRemaining.medium, planRemaining.hard, planRemaining.mixed, planRemaining.total]);
 
   useEffect(() => {
     const nextClass =
@@ -287,6 +297,22 @@ export default function SmartMockTestSetup({
         setLocalError(validationError);
         return;
       }
+    }
+
+    if (
+      hasPlanAuth &&
+      (isDifficultyLocked(difficulty) || isDifficultyExhausted(difficulty, questionCount))
+    ) {
+      setLocalError(
+        isDifficultyLocked(difficulty)
+          ? isHi
+            ? `आपके ${activePlan.toUpperCase()} प्लान में ${difficulty.toUpperCase()} प्रश्न बंद हैं। कृपया Standard प्लान चुनें।`
+            : `${difficulty.toUpperCase()} questions are locked on your ${activePlan.toUpperCase()} plan. Please upgrade to Standard.`
+          : isHi
+            ? `आपके ${activePlan.toUpperCase()} प्लान में ${difficulty} के केवल ${planRemaining[difficulty]} प्रश्न शेष हैं (${questionCount} नहीं बना सकते)। कृपया कम प्रश्न चुनें या प्लान अपग्रेड करें।`
+            : `Only ${planRemaining[difficulty]} ${difficulty} questions remaining on your ${activePlan.toUpperCase()} plan (cannot generate ${questionCount}). Select fewer questions or upgrade your plan.`,
+      );
+      return;
     }
 
     if (!selectedCoverage.length && finalCustomTopics.length === 0) {
@@ -815,7 +841,7 @@ export default function SmartMockTestSetup({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Choose difficulty">
                   {(["easy", "medium", "hard", "mixed"] as const).map((level) => {
                     const locked = hasPlanAuth && isDifficultyLocked(level);
-                    const exhausted = hasPlanAuth && !locked && isDifficultyExhausted(level, questionCount);
+                    const exhausted = hasPlanAuth && !locked && isDifficultyExhausted(level, 10);
                     const disabled = locked || exhausted;
                     return (
                       <button
@@ -846,6 +872,11 @@ export default function SmartMockTestSetup({
                       >
                         {locked && <Lock className="h-3.5 w-3.5 shrink-0" />}
                         <span>{t(level)}</span>
+                        {hasPlanAuth && !locked && (
+                          <span className="text-[10px] opacity-80 font-medium">
+                            ({planRemaining[level]})
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -853,20 +884,20 @@ export default function SmartMockTestSetup({
                 {hasPlanAuth && (isDifficultyLocked("hard") || isDifficultyExhausted(difficulty, questionCount)) && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
                     <span>
-                      {isDifficultyLocked("hard")
+                      {isDifficultyExhausted(difficulty, questionCount)
                         ? isHi
-                          ? `आपके ${activePlan.toUpperCase()} प्लान में Hard/Mixed प्रश्न बंद हैं। आप Standard प्लान से Hard प्रश्न शुरू कर सकते हैं।`
-                          : `Hard & Mixed questions are locked on your ${activePlan.toUpperCase()} plan. Start Hard questions with the Standard plan.`
+                          ? `आपके ${activePlan.toUpperCase()} प्लान में ${difficulty} प्रश्नों का मासिक कोटा: ${planRemaining[difficulty]}/${planLimits[difficulty]} शेष।`
+                          : `Remaining ${difficulty} quota on ${activePlan.toUpperCase()} plan: ${planRemaining[difficulty]}/${planLimits[difficulty]} left this month.`
                         : isHi
-                          ? `आपके ${activePlan.toUpperCase()} प्लान में ${difficulty} प्रश्नों का मासिक कोटा कम है (${planRemaining[difficulty]}/${planLimits[difficulty]} शेष)।`
-                          : `Remaining ${difficulty} quota on ${activePlan.toUpperCase()} plan: ${planRemaining[difficulty]}/${planLimits[difficulty]}.`}
+                          ? `आपके ${activePlan.toUpperCase()} प्लान में Hard/Mixed प्रश्न बंद हैं। आप Standard प्लान से Hard प्रश्न शुरू कर सकते हैं।`
+                          : `Hard & Mixed questions are locked on your ${activePlan.toUpperCase()} plan. Start Hard questions with the Standard plan.`}
                     </span>
                     <button
                       type="button"
                       onClick={() => navigate("/pricing")}
                       className="font-bold text-blue-700 underline underline-offset-2 dark:text-blue-300"
                     >
-                      {isHi ? "Standard प्लान देखें" : "Upgrade to Standard"}
+                      {isHi ? "प्लान अपग्रेड करें" : "Upgrade Plan"}
                     </button>
                   </div>
                 )}
@@ -877,22 +908,31 @@ export default function SmartMockTestSetup({
                   {t("smartSetup.numQuestions")}
                 </span>
                 <div className="grid grid-cols-3 gap-2" role="group" aria-label="Choose number of questions">
-                  {([10, 20, 30] as const).map((count) => (
-                    <button
-                      type="button"
-                      key={count}
-                      aria-pressed={questionCount === count}
-                      onClick={() => setQuestionCount(count)}
-                      data-testid={`select-question-count-${count}`}
-                      className={`h-10 rounded-xl border text-xs sm:text-sm font-semibold transition-all ${
-                        questionCount === count
-                          ? "border-blue-600 bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-sm"
-                          : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-300"
-                      }`}
-                    >
-                      {count} {t("smartSetup.qsSuffix")}
-                    </button>
-                  ))}
+                  {([10, 20, 30] as const).map((count) => {
+                    const countDisabled =
+                      hasPlanAuth && isDifficultyExhausted(difficulty, count);
+                    return (
+                      <button
+                        type="button"
+                        key={count}
+                        disabled={countDisabled}
+                        aria-pressed={questionCount === count}
+                        onClick={() => {
+                          if (!countDisabled) setQuestionCount(count);
+                        }}
+                        data-testid={`select-question-count-${count}`}
+                        className={`h-10 rounded-xl border text-xs sm:text-sm font-semibold transition-all ${
+                          countDisabled
+                            ? "border-dashed border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/40 text-slate-400 dark:text-slate-600 cursor-not-allowed opacity-65"
+                            : questionCount === count
+                              ? "border-blue-600 bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-sm"
+                              : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-300"
+                        }`}
+                      >
+                        {count} {t("smartSetup.qsSuffix")}
+                      </button>
+                    );
+                  })}
                 </div>
                 <p
                   className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400"
@@ -998,8 +1038,12 @@ export default function SmartMockTestSetup({
 
               <Button
                 type="submit"
+                disabled={
+                  hasPlanAuth &&
+                  (isDifficultyLocked(difficulty) || isDifficultyExhausted(difficulty, questionCount))
+                }
                 data-testid="button-generate-test"
-                className="h-11 px-6 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold shadow-md"
+                className="h-11 px-6 rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {t("smartSetup.buildTest")}
                 <ArrowRight className="ml-2 h-4 w-4" />

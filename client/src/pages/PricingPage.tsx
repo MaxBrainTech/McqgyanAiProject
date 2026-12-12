@@ -301,11 +301,15 @@ export default function PricingPage() {
     setCheckoutSummary(item);
   };
 
-  const handleCheckout = async (planId: string) => {
+  const handleCheckout = async (
+    planId: string,
+    preferredMethod: "upi" | "all" = "all",
+  ) => {
     setCheckoutSummary(null);
     setProcessingPlanId(planId);
     await startRazorpayCheckout({
       planId,
+      preferredMethod,
       onSuccess: async (res) => {
         setProcessingPlanId(null);
         toast({
@@ -950,25 +954,44 @@ export default function PricingPage() {
                     </span>
                   </div>
                   <p className="text-[11px] text-muted-foreground pt-1">
-                    HSN Code: 998313 · {isHi ? "UPI, कार्ड, नेटबैंकिंग और वॉलेट उपलब्ध" : "Pay via UPI, Cards, Netbanking or Wallet"}
+                    HSN Code: 998313 · {isHi ? "भुगतान का माध्यम चुनें:" : "Choose payment method:"}
                   </p>
                 </div>
 
-                <DialogFooter className="gap-2 sm:gap-2">
+                <div className="space-y-2">
+                  <Button
+                    type="button"
+                    onClick={() => void handleCheckout(checkoutSummary.planId, "upi")}
+                    className="w-full h-11 rounded-xl bg-emerald-600 font-bold text-white hover:bg-emerald-700 justify-between px-4"
+                  >
+                    <span>{isHi ? "UPI / QR से भुगतान करें" : "Pay with UPI / QR"}</span>
+                    <span className="text-xs font-semibold bg-white/20 px-2 py-0.5 rounded-md">
+                      ₹{totalInr}
+                    </span>
+                  </Button>
+
+                  <Button
+                    type="button"
+                    onClick={() => void handleCheckout(checkoutSummary.planId, "all")}
+                    className="w-full h-11 rounded-xl bg-blue-600 font-bold text-white hover:bg-blue-700 justify-between px-4"
+                  >
+                    <span>
+                      {isHi ? "कार्ड / नेटबैंकिंग / वॉलेट" : "Cards / Netbanking / Wallet"}
+                    </span>
+                    <span className="text-xs font-semibold bg-white/20 px-2 py-0.5 rounded-md">
+                      ₹{totalInr}
+                    </span>
+                  </Button>
+                </div>
+
+                <DialogFooter>
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => setCheckoutSummary(null)}
-                    className="rounded-xl"
+                    className="w-full rounded-xl"
                   >
                     {isHi ? "रद्द करें" : "Cancel"}
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => void handleCheckout(checkoutSummary.planId)}
-                    className="rounded-xl bg-blue-600 font-bold text-white hover:bg-blue-700"
-                  >
-                    {isHi ? `₹${totalInr} भुगतान करें` : `Pay ₹${totalInr} via UPI / Card`}
                   </Button>
                 </DialogFooter>
               </div>
