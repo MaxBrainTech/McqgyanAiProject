@@ -9,6 +9,9 @@ import {
   type TeacherTokenPayload,
 } from "./lib/authTokens";
 import { requireAdminSession } from "./adminAuth";
+import { generateInvoicePdfBuffer } from "./services/invoiceGenerator";
+import { sendInvoiceEmails } from "./services/emailService";
+import { getUserPlanQuotaSummary } from "./lib/planQuota";
 
 export interface PlanDefinition {
   id: string;
@@ -142,6 +145,63 @@ function requireAuthenticatedUser(req: Request, res: Response, next: NextFunctio
   next();
 }
 
+const generateInvoiceNumber = async (): Promise<string> => {
+  const year = new Date().getFullYear();
+  const countRes = await pool.query(
+    `SELECT COUNT(*)::int AS cnt FROM payments WHERE status = 'paid' AND invoice_number IS NOT NULL`,
+  );
+  const seq = Number(countRes.rows[0]?.cnt || 0) + 1;
+  const suffix = crypto.randomBytes(2).toString("hex").toUpperCase();
+  return `MCQG-${year}-${String(seq).padStart(4, "0")}-${suffix}`;
+};
+
+const resolveCustomerBillingDetails = async (
+  role: "student" | "teacher",
+  userId: string,
+  fallbackName?: string | null,
+  fallbackEmail?: string | null,
+) => {
+  let name = String(fallbackName ?? "").trim();
+  let email = String(fallbackEmail ?? "").trim();
+  let city: string | null = null;
+  let state: string | null = null;
+  let country: string | null = null;
+
+  if (role === "student") {
+    const res = await pool.query(
+      `SELECT full_name, display_name, email_address, city, state, country
+       FROM student_profiles WHERE user_id = $1 LIMIT 1`,
+      [userId],
+    );
+    const row = res.rows[0];
+    if (row) {
+      name = row.full_name || row.display_name || name;
+      email = row.email_address || email;
+      city = row.city || null;
+      state = row.state || null;
+      country = row.country || null;
+    }
+  } else {
+    const res = await pool.query(
+      `SELECT full_name, email FROM teachers WHERE id = $1 LIMIT 1`,
+      [userId],
+    );
+    const row = res.rows[0];
+    if (row) {
+      name = row.full_name || name;
+      email = row.email || email;
+    }
+  }
+
+  return {
+    name: name || "MCQGyaan User",
+    email: email || "",
+    city,
+    state,
+    country,
+  };
+};
+
 export function registerRazorpayRoutes(app: Express) {
   // 1. Public payment config check (never exposes key_secret)
   app.get("/api/payment/config", (_req, res) => {
@@ -202,13 +262,15 @@ export function registerRazorpayRoutes(app: Express) {
       }
 
       const historyRes = await pool.query(
-        `SELECT id, plan_id, plan_name, amount_inr, currency, razorpay_order_id, razorpay_payment_id, status, valid_from, valid_until, created_at
+        `SELECT id, plan_id, plan_name, amount_inr, amount_paise, base_amount_paise, gst_amount_paise, invoice_number, currency, razorpay_order_id, razorpay_payment_id, status, valid_from, valid_until, created_at
          FROM payments
          WHERE user_role = $1 AND user_id = $2
          ORDER BY created_at DESC
-         LIMIT 20`,
+         LIMIT 50`,
         [authUser.role, authUser.userId],
       );
+
+      const quota = await getUserPlanQuotaSummary(authUser.role, authUser.userId);
 
       return res.json({
         role: authUser.role,
@@ -218,6 +280,7 @@ export function registerRazorpayRoutes(app: Express) {
         plan,
         planStatus,
         expiresAt,
+        quota,
         payments: historyRes.rows,
       });
     } catch (error: any) {
@@ -391,6 +454,10 @@ export function registerRazorpayRoutes(app: Express) {
 
       const validFrom = new Date();
       const validUntil = new Date(validFrom.getTime() + planDef.durationDays * 24 * 60 * 60 * 1000);
+      const totalAmountPaise = Number(paymentRow.amount_paise || planDef.amountPaise);
+      const baseAmountPaise = Math.round(planDef.baseInr * 100);
+      const gstAmountPaise = Math.max(0, totalAmountPaise - baseAmountPaise);
+      const invoiceNumber = paymentRow.invoice_number || (await generateInvoiceNumber());
 
       await pool.query(
         `UPDATE payments
@@ -399,9 +466,21 @@ export function registerRazorpayRoutes(app: Express) {
              status = 'paid',
              valid_from = $3,
              valid_until = $4,
+             invoice_number = $5,
+             base_amount_paise = $6,
+             gst_amount_paise = $7,
              updated_at = NOW()
-         WHERE razorpay_order_id = $5`,
-        [razorpayPaymentId, razorpaySignature, validFrom, validUntil, razorpayOrderId],
+         WHERE razorpay_order_id = $8`,
+        [
+          razorpayPaymentId,
+          razorpaySignature,
+          validFrom,
+          validUntil,
+          invoiceNumber,
+          baseAmountPaise,
+          gstAmountPaise,
+          razorpayOrderId,
+        ],
       );
 
       if (!planDef.isPayg) {
@@ -434,12 +513,46 @@ export function registerRazorpayRoutes(app: Express) {
         }
       }
 
+      // Send Tax Invoice PDF emails to both User and Razorpay/Admin email asynchronously
+      void (async () => {
+        try {
+          const customer = await resolveCustomerBillingDetails(
+            authUser.role,
+            authUser.userId,
+            paymentRow.user_name || authUser.name,
+            paymentRow.user_email || authUser.email,
+          );
+          await sendInvoiceEmails({
+            invoiceNumber,
+            issueDate: validFrom,
+            validFrom,
+            validUntil,
+            razorpayOrderId,
+            razorpayPaymentId,
+            planName: planDef.name,
+            userRole: authUser.role,
+            customerName: customer.name,
+            customerEmail: customer.email,
+            customerCity: customer.city,
+            customerState: customer.state,
+            customerCountry: customer.country,
+            baseAmountPaise,
+            gstAmountPaise,
+            totalAmountPaise,
+            currency: paymentRow.currency || "INR",
+          });
+        } catch (emailErr) {
+          console.error("[RAZORPAY INVOICE EMAIL ERROR]", emailErr);
+        }
+      })();
+
       return res.json({
         success: true,
         plan: planDef.tier,
         planId: planDef.id,
         planName: planDef.name,
         paymentId: razorpayPaymentId,
+        invoiceNumber,
         validUntil: validUntil.toISOString(),
         message: `${planDef.name} activated successfully!`,
       });
@@ -476,6 +589,87 @@ export function registerRazorpayRoutes(app: Express) {
     }
   });
 
+  // 5b. Download Tax Invoice PDF for a paid transaction
+  app.get("/api/payment/invoice/:paymentId", requireAuthenticatedUser, async (req, res) => {
+    try {
+      await ensureBaseTables();
+      const authUser = (req as any).authUser as AuthenticatedUser;
+      const lookupId = String(req.params.paymentId ?? "").trim();
+      if (!lookupId) {
+        return res.status(400).json({ error: "Payment ID is required" });
+      }
+
+      const rowRes = await pool.query(
+        `SELECT * FROM payments
+         WHERE (id = $1 OR razorpay_payment_id = $1 OR invoice_number = $1)
+           AND user_role = $2
+           AND user_id = $3
+           AND status = 'paid'
+         LIMIT 1`,
+        [lookupId, authUser.role, authUser.userId],
+      );
+
+      const payment = rowRes.rows[0];
+      if (!payment) {
+        return res.status(404).json({ error: "Paid invoice not found" });
+      }
+
+      const planDef = resolvePlanDefinition(String(payment.plan_id));
+      const totalAmountPaise = Number(payment.amount_paise || Number(payment.amount_inr || 0) * 100);
+      const baseAmountPaise =
+        payment.base_amount_paise != null
+          ? Number(payment.base_amount_paise)
+          : planDef
+            ? Math.round(planDef.baseInr * 100)
+            : Math.round(totalAmountPaise / 1.18);
+      const gstAmountPaise =
+        payment.gst_amount_paise != null
+          ? Number(payment.gst_amount_paise)
+          : Math.max(0, totalAmountPaise - baseAmountPaise);
+
+      const invoiceNumber =
+        payment.invoice_number ||
+        `MCQG-${new Date(payment.created_at).getFullYear()}-${String(payment.id).slice(0, 6).toUpperCase()}`;
+
+      const customer = await resolveCustomerBillingDetails(
+        authUser.role,
+        authUser.userId,
+        payment.user_name || authUser.name,
+        payment.user_email || authUser.email,
+      );
+
+      const pdfBuffer = await generateInvoicePdfBuffer({
+        invoiceNumber,
+        issueDate: new Date(payment.valid_from || payment.created_at),
+        validFrom: payment.valid_from ? new Date(payment.valid_from) : null,
+        validUntil: payment.valid_until ? new Date(payment.valid_until) : null,
+        razorpayOrderId: payment.razorpay_order_id,
+        razorpayPaymentId: payment.razorpay_payment_id,
+        planName: payment.plan_name || planDef?.name || "MCQGyaan AI Plan",
+        userRole: authUser.role,
+        customerName: customer.name,
+        customerEmail: customer.email,
+        customerCity: customer.city,
+        customerState: customer.state,
+        customerCountry: customer.country,
+        baseAmountPaise,
+        gstAmountPaise,
+        totalAmountPaise,
+        currency: payment.currency || "INR",
+      });
+
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="Invoice-${invoiceNumber}.pdf"`,
+      );
+      return res.send(pdfBuffer);
+    } catch (error: any) {
+      console.error("[INVOICE DOWNLOAD ERROR]", error);
+      return res.status(500).json({ error: "Failed to generate invoice PDF" });
+    }
+  });
+
   // 6. Admin Payments & Revenue Overview
   app.get("/api/admin/payments", requireAdminSession, async (_req, res) => {
     try {
@@ -486,21 +680,21 @@ export function registerRazorpayRoutes(app: Express) {
           COUNT(*) FILTER (WHERE status = 'paid')::int AS paid_count,
           COUNT(*) FILTER (WHERE status = 'created')::int AS pending_count,
           COUNT(*) FILTER (WHERE status = 'failed')::int AS failed_count,
-          COALESCE(SUM(amount_inr) FILTER (WHERE status = 'paid'), 0)::int AS total_revenue_inr,
-          COUNT(*) FILTER (WHERE status = 'paid' AND plan_id = 'pro')::int AS pro_count,
-          COUNT(*) FILTER (WHERE status = 'paid' AND plan_id = 'premium')::int AS premium_count
+          ROUND(COALESCE(SUM(COALESCE(amount_paise, amount_inr * 100)) FILTER (WHERE status = 'paid'), 0) / 100.0, 2)::float AS total_revenue_inr,
+          COUNT(*) FILTER (WHERE status = 'paid' AND UPPER(plan_id) LIKE 'PRO%')::int AS pro_count,
+          COUNT(*) FILTER (WHERE status = 'paid' AND UPPER(plan_id) LIKE 'PREM%')::int AS premium_count
         FROM payments
       `);
 
       const listRes = await pool.query(`
         SELECT
           id, user_role, user_id, user_email, user_name,
-          plan_id, plan_name, amount_inr, currency,
+          plan_id, plan_name, amount_inr, amount_paise, base_amount_paise, gst_amount_paise, invoice_number, currency,
           razorpay_order_id, razorpay_payment_id, status,
           failure_reason, valid_from, valid_until, created_at
         FROM payments
         ORDER BY created_at DESC
-        LIMIT 100
+        LIMIT 500
       `);
 
       return res.json({
@@ -517,6 +711,86 @@ export function registerRazorpayRoutes(app: Express) {
     } catch (error: any) {
       console.error("[ADMIN PAYMENTS ERROR]", error);
       return res.status(500).json({ error: "Failed to fetch admin payments" });
+    }
+  });
+
+  // 7. Admin Download Tax Invoice PDF for any paid transaction
+  app.get("/api/admin/payments/:paymentId/invoice", requireAdminSession, async (req, res) => {
+    try {
+      await ensureBaseTables();
+      const lookupId = String(req.params.paymentId ?? "").trim();
+      if (!lookupId) {
+        return res.status(400).json({ error: "Payment ID is required" });
+      }
+
+      const rowRes = await pool.query(
+        `SELECT * FROM payments
+         WHERE (id = $1 OR razorpay_payment_id = $1 OR invoice_number = $1)
+           AND status = 'paid'
+         LIMIT 1`,
+        [lookupId],
+      );
+
+      const payment = rowRes.rows[0];
+      if (!payment) {
+        return res.status(404).json({ error: "Paid invoice not found" });
+      }
+
+      const planDef = resolvePlanDefinition(String(payment.plan_id));
+      const totalAmountPaise = Number(payment.amount_paise || Number(payment.amount_inr || 0) * 100);
+      const baseAmountPaise =
+        payment.base_amount_paise != null
+          ? Number(payment.base_amount_paise)
+          : planDef
+            ? Math.round(planDef.baseInr * 100)
+            : Math.round(totalAmountPaise / 1.18);
+      const gstAmountPaise =
+        payment.gst_amount_paise != null
+          ? Number(payment.gst_amount_paise)
+          : Math.max(0, totalAmountPaise - baseAmountPaise);
+
+      const invoiceNumber =
+        payment.invoice_number ||
+        `MCQG-${new Date(payment.created_at).getFullYear()}-${String(payment.id).slice(0, 6).toUpperCase()}`;
+
+      const customerRole: "student" | "teacher" =
+        payment.user_role === "teacher" ? "teacher" : "student";
+      const customer = await resolveCustomerBillingDetails(
+        customerRole,
+        String(payment.user_id),
+        payment.user_name,
+        payment.user_email,
+      );
+
+      const pdfBuffer = await generateInvoicePdfBuffer({
+        invoiceNumber,
+        issueDate: new Date(payment.valid_from || payment.created_at),
+        validFrom: payment.valid_from ? new Date(payment.valid_from) : null,
+        validUntil: payment.valid_until ? new Date(payment.valid_until) : null,
+        razorpayOrderId: payment.razorpay_order_id,
+        razorpayPaymentId: payment.razorpay_payment_id,
+        planName: payment.plan_name || planDef?.name || "MCQGyaan AI Plan",
+        userRole: customerRole,
+        customerName: customer.name,
+        customerEmail: customer.email,
+        customerCity: customer.city,
+        customerState: customer.state,
+        customerCountry: customer.country,
+        baseAmountPaise,
+        gstAmountPaise,
+        totalAmountPaise,
+        currency: payment.currency || "INR",
+      });
+
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="Invoice-${invoiceNumber}.pdf"`,
+      );
+      return res.send(pdfBuffer);
+    } catch (error: any) {
+      console.error("[ADMIN INVOICE DOWNLOAD ERROR]", error);
+      return res.status(500).json({ error: "Failed to generate invoice PDF" });
     }
   });
 }

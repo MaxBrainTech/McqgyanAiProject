@@ -1,15 +1,19 @@
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   CheckCircle2,
   Clock3,
   CreditCard,
+  Download,
   IndianRupee,
   Loader2,
+  Search,
   XCircle,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -18,13 +22,79 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getAdminPayments, type AdminPaymentsResponse } from "@/lib/adminApi";
+import { useToast } from "@/hooks/use-toast";
+import {
+  getAdminPayments,
+  type AdminPaymentItem,
+  type AdminPaymentsResponse,
+} from "@/lib/adminApi";
 
 export default function AdminPayments() {
+  const { toast } = useToast();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "paid" | "created" | "failed">("all");
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
   const { data, isLoading, isError, refetch } = useQuery<AdminPaymentsResponse>({
     queryKey: ["admin", "payments"],
     queryFn: getAdminPayments,
   });
+
+  const stats = data?.stats;
+  const payments = data?.payments ?? [];
+
+  const filteredPayments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return payments.filter((p) => {
+      if (statusFilter !== "all" && p.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        String(p.user_name || "").toLowerCase().includes(q) ||
+        String(p.user_email || "").toLowerCase().includes(q) ||
+        String(p.invoice_number || "").toLowerCase().includes(q) ||
+        String(p.razorpay_payment_id || "").toLowerCase().includes(q) ||
+        String(p.razorpay_order_id || "").toLowerCase().includes(q) ||
+        String(p.plan_name || "").toLowerCase().includes(q)
+      );
+    });
+  }, [payments, searchQuery, statusFilter]);
+
+  const handleDownloadInvoice = async (payment: AdminPaymentItem) => {
+    setDownloadingId(payment.id);
+    try {
+      const targetId = payment.invoice_number || payment.id;
+      const res = await fetch(
+        `/api/admin/payments/${encodeURIComponent(targetId)}/invoice`,
+        { credentials: "include" },
+      );
+      if (!res.ok) {
+        throw new Error("Failed to download invoice PDF");
+      }
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = objectUrl;
+      a.download = `Invoice-${payment.invoice_number || payment.id.slice(0, 8)}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch {
+      toast({
+        title: "Download failed",
+        description: "Could not download the invoice PDF. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
+  const formatAmount = (p: AdminPaymentItem) => {
+    const rupees =
+      p.amount_paise != null ? Number(p.amount_paise) / 100 : Number(p.amount_inr || 0);
+    return `₹${rupees.toFixed(2)}`;
+  };
 
   if (isLoading) {
     return (
@@ -46,9 +116,6 @@ export default function AdminPayments() {
     );
   }
 
-  const stats = data?.stats;
-  const payments = data?.payments ?? [];
-
   return (
     <div className="space-y-5">
       {/* Revenue Stats */}
@@ -59,7 +126,7 @@ export default function AdminPayments() {
             <IndianRupee className="h-4 w-4" />
           </div>
           <p className="mt-2 text-2xl font-black text-slate-900">
-            ₹{stats?.total_revenue_inr ?? 0}
+            ₹{Number(stats?.total_revenue_inr ?? 0).toFixed(2)}
           </p>
         </div>
 
@@ -94,29 +161,64 @@ export default function AdminPayments() {
         </div>
       </div>
 
+      {/* Search & Status Filters */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative w-full sm:max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search name, email, invoice #, or payment ID..."
+            className="h-9 rounded-xl pl-9 text-xs"
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              ["all", "All"],
+              ["paid", "Paid"],
+              ["created", "Pending"],
+              ["failed", "Failed"],
+            ] as const
+          ).map(([val, label]) => (
+            <Button
+              key={val}
+              type="button"
+              size="sm"
+              variant={statusFilter === val ? "default" : "outline"}
+              onClick={() => setStatusFilter(val)}
+              className="h-8 rounded-lg px-3 text-xs font-semibold"
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      </div>
+
       {/* Transactions Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
         <Table>
           <TableHeader className="bg-slate-50">
             <TableRow>
               <TableHead className="text-xs font-bold text-slate-600">User</TableHead>
               <TableHead className="text-xs font-bold text-slate-600">Role</TableHead>
               <TableHead className="text-xs font-bold text-slate-600">Plan</TableHead>
-              <TableHead className="text-xs font-bold text-slate-600">Amount</TableHead>
-              <TableHead className="text-xs font-bold text-slate-600">Payment ID</TableHead>
+              <TableHead className="text-xs font-bold text-slate-600">Amount (incl. GST)</TableHead>
+              <TableHead className="text-xs font-bold text-slate-600">Invoice / Payment ID</TableHead>
               <TableHead className="text-xs font-bold text-slate-600">Status</TableHead>
-              <TableHead className="text-xs font-bold text-slate-600">Date</TableHead>
+              <TableHead className="text-xs font-bold text-slate-600">Date &amp; Time</TableHead>
+              <TableHead className="text-xs font-bold text-slate-600 text-right">Invoice PDF</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {payments.length === 0 ? (
+            {filteredPayments.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="h-32 text-center text-sm text-slate-500">
-                  No Razorpay transactions recorded yet.
+                <TableCell colSpan={8} className="h-32 text-center text-sm text-slate-500">
+                  No Razorpay transactions found.
                 </TableCell>
               </TableRow>
             ) : (
-              payments.map((p) => (
+              filteredPayments.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell>
                     <div className="text-sm font-semibold text-slate-900">
@@ -133,10 +235,15 @@ export default function AdminPayments() {
                     {p.plan_name}
                   </TableCell>
                   <TableCell className="text-sm font-bold text-slate-900">
-                    ₹{p.amount_inr}
+                    {formatAmount(p)}
                   </TableCell>
                   <TableCell className="font-mono text-xs text-slate-600">
-                    {p.razorpay_payment_id || p.razorpay_order_id}
+                    {p.invoice_number && (
+                      <div className="font-semibold text-slate-900">{p.invoice_number}</div>
+                    )}
+                    <div className="text-[11px] text-slate-500">
+                      {p.razorpay_payment_id || p.razorpay_order_id}
+                    </div>
                   </TableCell>
                   <TableCell>
                     {p.status === "paid" ? (
@@ -154,11 +261,32 @@ export default function AdminPayments() {
                       </Badge>
                     )}
                   </TableCell>
-                  <TableCell className="text-xs text-slate-500">
+                  <TableCell className="text-xs text-slate-500 whitespace-nowrap">
                     {new Date(p.created_at).toLocaleString("en-IN", {
                       dateStyle: "medium",
                       timeStyle: "short",
                     })}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {p.status === "paid" ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={downloadingId === p.id}
+                        onClick={() => handleDownloadInvoice(p)}
+                        className="h-8 rounded-lg border-blue-200 text-xs font-semibold text-blue-700 hover:bg-blue-50"
+                      >
+                        {downloadingId === p.id ? (
+                          <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Download className="mr-1.5 h-3.5 w-3.5" />
+                        )}
+                        Download
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-slate-400">—</span>
+                    )}
                   </TableCell>
                 </TableRow>
               ))
