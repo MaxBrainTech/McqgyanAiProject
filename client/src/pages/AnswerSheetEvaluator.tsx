@@ -5,11 +5,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Upload, X, Loader2, CheckCircle, AlertCircle, BookOpen } from "lucide-react";
+import { Upload, X, Loader2, CheckCircle, AlertCircle, BookOpen, Lock, ArrowLeft } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { usePlanQuota } from "@/hooks/usePlanQuota";
+import { authFetch, getStoredAuthRole, getStoredTeacherId } from "@/lib/authSession";
 
 
 
@@ -32,8 +33,17 @@ interface EvaluationResult {
 
 export default function AnswerSheetEvaluator() {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isHi = i18n.language?.toLowerCase().startsWith("hi");
   const { toast } = useToast();
+  const {
+    loading: quotaLoading,
+    isAuthenticated: hasPlanAuth,
+    plan: activePlan,
+    limits: planLimits,
+    remaining: planRemaining,
+  } = usePlanQuota();
+  const canUseCopyCheck = hasPlanAuth && planLimits.aiCopyCheck > 0 && planRemaining.aiCopyCheck > 0;
   const [studentName, setStudentName] = useState<string>("");
   const [classLevel, setClassLevel] = useState<string>("");
   const [subject, setSubject] = useState<string>("");   
@@ -166,20 +176,55 @@ export default function AnswerSheetEvaluator() {
       return;
     }
 
+    if (!quotaLoading && !canUseCopyCheck) {
+      toast({
+        title: isHi ? "प्रीमियम प्लान आवश्यक है" : "Premium Plan Required",
+        description:
+          planLimits.aiCopyCheck <= 0
+            ? isHi
+              ? "Answer Sheet Evaluator केवल Premium प्लान (1 AI कॉपी चेक/माह) में उपलब्ध है।"
+              : "Answer Sheet Evaluator (1 AI copy check/month) is available on the Premium plan."
+            : isHi
+              ? "आप इस महीने का 1 AI कॉपी चेक उपयोग कर चुके हैं। बचा हुआ क्रेडिट अगले महीने कैरी-ओवर नहीं होता।"
+              : "You have already used your 1 AI copy check for this month. Unused credits do not carry over to next month.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsEvaluating(true);
     setEvaluationResult(null);
 
     try {
-        const res = await apiRequest("POST", "/api/evaluate-answer-sheet", {
-          images,
-          questionImages: questionImages.length > 0 ? questionImages : undefined,
-          studentName: studentName || "Anonymous",
-          classLevel: classLevel ? parseInt(classLevel) : undefined,
-          subject: subject || undefined,
-          gptModel,
-        });
+      const role = getStoredAuthRole();
+      const teacherId = getStoredTeacherId();
+      const isTeacher = role === "teacher" || Boolean(teacherId);
+      const payload = JSON.stringify({
+        images,
+        questionImages: questionImages.length > 0 ? questionImages : undefined,
+        studentName: studentName || "Anonymous",
+        classLevel: classLevel ? parseInt(classLevel) : undefined,
+        subject: subject || undefined,
+        gptModel,
+      });
+
+      const res = isTeacher
+        ? await fetch("/api/evaluate-answer-sheet", {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: payload,
+          })
+        : await authFetch("/api/evaluate-answer-sheet", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: payload,
+          });
 
       const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to evaluate answer sheets");
+      }
       setEvaluationResult(data);
       window.scrollTo({ top: 0, behavior: "auto" });
 
@@ -232,6 +277,51 @@ export default function AnswerSheetEvaluator() {
 
         {!evaluationResult ? (
           <div className="space-y-6">
+            {!quotaLoading && (
+              <div
+                className={`rounded-xl border p-4 text-sm flex flex-wrap items-center justify-between gap-3 ${
+                  canUseCopyCheck
+                    ? "border-emerald-200 bg-emerald-50/80 text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200"
+                    : "border-amber-200 bg-amber-50/90 text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200"
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  {canUseCopyCheck ? (
+                    <CheckCircle className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  ) : (
+                    <Lock className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                  )}
+                  <span>
+                    {canUseCopyCheck
+                      ? isHi
+                        ? `Premium प्लान सक्रिय: इस महीने ${planRemaining.aiCopyCheck}/1 AI कॉपी चेक उपलब्ध है (अप्रयुक्त क्रेडिट अगले महीने कैरी-ओवर नहीं होता)।`
+                        : `Premium Plan active: ${planRemaining.aiCopyCheck}/1 AI copy check available this month (unused credit does not carry over).`
+                      : !hasPlanAuth
+                        ? isHi
+                          ? "Answer Sheet Evaluator (1 AI कॉपी चेक/माह) उपयोग करने के लिए Premium प्लान वाले खाते से लॉगिन करें।"
+                          : "Please login with a Premium plan account to use Answer Sheet Evaluator (1 AI copy check/month)."
+                        : planLimits.aiCopyCheck <= 0
+                          ? isHi
+                            ? `आपके ${activePlan.toUpperCase()} प्लान में AI कॉपी चेक शामिल नहीं है। यह Premium प्लान (1/माह) में उपलब्ध है।`
+                            : `AI copy check is not included in your ${activePlan.toUpperCase()} plan. Unlock 1 AI copy check/month on the Premium plan.`
+                          : isHi
+                            ? "आप इस महीने का 1/1 AI कॉपी चेक उपयोग कर चुके हैं। अगला क्रेडिट अगले महीने मिलेगा (कैरी-ओवर नहीं होता)।"
+                            : "You have used your 1/1 AI copy check for this month. Unused credits do not carry over; your next credit resets next month."}
+                  </span>
+                </div>
+                {!canUseCopyCheck && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => navigate("/pricing")}
+                    className="rounded-xl bg-blue-600 text-xs font-semibold text-white hover:bg-blue-700"
+                  >
+                    {isHi ? "Premium प्लान देखें" : "Upgrade to Premium"}
+                  </Button>
+                )}
+              </div>
+            )}
+
             {/* Student Information */}
             <Card>
               <CardHeader>
@@ -408,7 +498,7 @@ export default function AnswerSheetEvaluator() {
               size="lg"
               className="w-full"
               onClick={handleEvaluate}
-              disabled={isEvaluating || images.length === 0}
+              disabled={isEvaluating || images.length === 0 || (!quotaLoading && !canUseCopyCheck)}
               data-testid="button-evaluate"
             >
               {isEvaluating ? (

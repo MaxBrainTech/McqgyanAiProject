@@ -30,6 +30,7 @@ import { useTranslation } from "react-i18next";
 import { apiRequest } from "@/lib/queryClient";
 import { authFetch, ensureStudentToken } from "@/lib/authSession";
 import ActivePlanBadge from "@/components/ActivePlanBadge";
+import BillingHistoryCard from "@/components/BillingHistoryCard";
 import { useToast } from "@/hooks/use-toast";
 import { getStoredAuthRole } from "@/lib/authSession";
 import { Button } from "@/components/ui/button";
@@ -1244,6 +1245,8 @@ export default function StudentProfile() {
                   </div>
                 </CardContent>
               </Card>
+
+              <BillingHistoryCard mode="student" className="mt-6" />
             </div>
           </div>
         )}

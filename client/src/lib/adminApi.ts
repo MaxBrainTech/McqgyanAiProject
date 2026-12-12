@@ -588,6 +588,10 @@ export type AdminPaymentItem = {
   plan_id: string;
   plan_name: string;
   amount_inr: number;
+  amount_paise?: number | null;
+  base_amount_paise?: number | null;
+  gst_amount_paise?: number | null;
+  invoice_number?: string | null;
   currency: string;
   razorpay_order_id: string;
   razorpay_payment_id: string | null;

@@ -7,6 +7,7 @@ import QuestionCard from "@/components/QuestionCard";
 import FeedbackSection from "@/components/FeedbackSection";
 import ProgressBar from "@/components/ProgressBar";
 import TestSummary from "@/components/TestSummary";
+import AnimatedExamBackdrop from "@/components/AnimatedExamBackdrop";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -793,8 +794,9 @@ function TestPageInner({
   // Skip session check for custom student tests or tests where batch questions are already loaded
   if (!isCustomStudentTest && customQuestions.length === 0 && (!sessionId || generateQuestionMutation.isPending)) {
     return (
-      <div className="min-h-[calc(100vh-72px)] bg-background flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-md rounded-3xl border bg-card/95 p-8 text-center shadow-2xl">
+      <div className="relative min-h-[calc(100vh-72px)] overflow-hidden bg-gradient-to-br from-blue-50 via-white to-indigo-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex items-center justify-center px-4 py-8">
+        <AnimatedExamBackdrop />
+        <div className="relative z-10 w-full max-w-md rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-card/90 backdrop-blur-md p-8 text-center shadow-2xl">
           <div className="relative mx-auto mb-6 h-16 w-16">
             <div className="absolute inset-0 rounded-full bg-primary/20 animate-ping"></div>
             <div className="absolute inset-2 rounded-full border-4 border-primary/20 border-t-primary animate-spin"></div>
@@ -810,8 +812,9 @@ function TestPageInner({
 
   if (!currentQuestion) {
     return (
-      <div className="min-h-[calc(100vh-72px)] bg-background flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-md rounded-3xl border bg-card/95 p-8 text-center shadow-2xl">
+      <div className="relative min-h-[calc(100vh-72px)] overflow-hidden bg-gradient-to-br from-blue-50 via-white to-indigo-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 flex items-center justify-center px-4 py-8">
+        <AnimatedExamBackdrop />
+        <div className="relative z-10 w-full max-w-md rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-card/90 backdrop-blur-md p-8 text-center shadow-2xl">
           <div className="relative mx-auto mb-6 h-16 w-16">
             <div className="absolute inset-0 rounded-full bg-primary/20 animate-ping"></div>
             <div className="absolute inset-2 rounded-full border-4 border-primary/20 border-t-primary animate-spin"></div>

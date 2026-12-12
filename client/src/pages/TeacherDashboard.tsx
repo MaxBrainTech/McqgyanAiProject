@@ -42,6 +42,7 @@ import {
 import { getTopicValidationMessage } from "@/lib/topicValidation";
 import { getClientAppUrl } from "@/lib/appUrl";
 import ActivePlanBadge from "@/components/ActivePlanBadge";
+import BillingHistoryCard from "@/components/BillingHistoryCard";
 import PreTestDisclaimerModal from "@/components/PreTestDisclaimerModal";
 import {
   MessageCircle,
@@ -2865,6 +2866,8 @@ export default function TeacherDashboard() {
             </div>
           )}
         </div>
+
+        <BillingHistoryCard mode="teacher" className="mt-8" />
       </main>
 
       {/* --- QUESTIONS PREVIEW DIALOG --- */}

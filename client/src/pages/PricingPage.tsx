@@ -6,6 +6,14 @@ import { Check, Crown, Loader2, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { auth } from "@/pages/firebase";
 import {
@@ -220,6 +228,11 @@ export default function PricingPage() {
   const [myPlan, setMyPlan] = useState<MyPlanResponse | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [processingPlanId, setProcessingPlanId] = useState<string | null>(null);
+  const [checkoutSummary, setCheckoutSummary] = useState<{
+    planId: string;
+    planName: string;
+    baseInr: number;
+  } | null>(null);
 
   const loadPlanState = async () => {
     const role = getStoredAuthRole();
@@ -267,7 +280,11 @@ export default function PricingPage() {
     return () => unsub();
   }, []);
 
-  const handleCheckout = async (planId: string) => {
+  const openOrderSummary = (item: {
+    planId: string;
+    planName: string;
+    baseInr: number;
+  }) => {
     if (!isLoggedIn) {
       try {
         sessionStorage.setItem("postLoginRedirect", "/pricing");
@@ -281,7 +298,11 @@ export default function PricingPage() {
       navigate("/login");
       return;
     }
+    setCheckoutSummary(item);
+  };
 
+  const handleCheckout = async (planId: string) => {
+    setCheckoutSummary(null);
     setProcessingPlanId(planId);
     await startRazorpayCheckout({
       planId,
@@ -635,7 +656,13 @@ export default function PricingPage() {
                 <Button
                   type="button"
                   disabled={Boolean(processingPlanId)}
-                  onClick={() => void handleCheckout(planId)}
+                  onClick={() =>
+                    openOrderSummary({
+                      planId,
+                      planName: isHi ? tier.nameHi : tier.name,
+                      baseInr: basePrice,
+                    })
+                  }
                   variant={tier.isPopular ? "default" : "outline"}
                   className={`h-11 w-full rounded-xl font-bold ${
                     tier.isPopular
@@ -757,7 +784,13 @@ export default function PricingPage() {
                             <button
                               type="button"
                               disabled={Boolean(processingPlanId)}
-                              onClick={() => void handleCheckout(paygId)}
+                              onClick={() =>
+                                openOrderSummary({
+                                  planId: paygId,
+                                  planName: `Pay-as-you-go (${row.size} · ${cell.diff})`,
+                                  baseInr: cell.price,
+                                })
+                              }
                               className="inline-flex flex-col items-center rounded-lg border border-transparent px-3 py-1 transition hover:border-blue-200 hover:bg-blue-50/70 dark:hover:border-blue-900 dark:hover:bg-blue-950/40"
                               title={`Buy ${row.size} ${cell.diff} paper (${formatInclGst(cell.price)} incl. GST)`}
                             >
@@ -865,6 +898,84 @@ export default function PricingPage() {
           </p>
         </div>
       </div>
+
+      {/* Order Summary Modal with Base + 18% GST Breakdown before Razorpay */}
+      <Dialog
+        open={Boolean(checkoutSummary)}
+        onOpenChange={(open) => {
+          if (!open) setCheckoutSummary(null);
+        }}
+      >
+        <DialogContent className="max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-bold">
+              {isHi ? "भुगतान सारांश (Order Summary)" : "Order Summary"}
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              {isHi
+                ? "Razorpay पर आगे बढ़ने से पहले मूल मूल्य और 18% GST का विवरण देखें।"
+                : "Review your plan price and 18% GST breakdown before paying on Razorpay."}
+            </DialogDescription>
+          </DialogHeader>
+
+          {checkoutSummary && (() => {
+            const totalPaise = Math.round(checkoutSummary.baseInr * 1.18 * 100);
+            const totalInr = (totalPaise / 100).toFixed(2);
+            const gstInr = (totalPaise / 100 - checkoutSummary.baseInr).toFixed(2);
+            return (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-2.5 text-sm dark:border-slate-800 dark:bg-slate-900/60">
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">{isHi ? "प्लान" : "Plan"}</span>
+                    <span className="font-semibold text-foreground">{checkoutSummary.planName}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">
+                      {isHi ? "मूल मूल्य (Original Price)" : "Original Price (Base)"}
+                    </span>
+                    <span className="font-medium text-foreground">
+                      ₹{checkoutSummary.baseInr.toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">GST (18%)</span>
+                    <span className="font-medium text-foreground">+ ₹{gstInr}</span>
+                  </div>
+                  <div className="border-t border-slate-200 pt-2.5 flex items-center justify-between dark:border-slate-700">
+                    <span className="font-bold text-foreground">
+                      {isHi ? "कुल देय राशि (Total)" : "Total Payable"}
+                    </span>
+                    <span className="text-lg font-extrabold text-blue-600 dark:text-blue-400">
+                      ₹{totalInr}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground pt-1">
+                    HSN Code: 998313 · {isHi ? "UPI, कार्ड, नेटबैंकिंग और वॉलेट उपलब्ध" : "Pay via UPI, Cards, Netbanking or Wallet"}
+                  </p>
+                </div>
+
+                <DialogFooter className="gap-2 sm:gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setCheckoutSummary(null)}
+                    className="rounded-xl"
+                  >
+                    {isHi ? "रद्द करें" : "Cancel"}
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => void handleCheckout(checkoutSummary.planId)}
+                    className="rounded-xl bg-blue-600 font-bold text-white hover:bg-blue-700"
+                  >
+                    {isHi ? `₹${totalInr} भुगतान करें` : `Pay ₹${totalInr} via UPI / Card`}
+                  </Button>
+                </DialogFooter>
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
