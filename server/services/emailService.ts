@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { buildAppUrl } from "@shared/appUrl";
+import { generateInvoicePdfBuffer, type InvoiceData } from "./invoiceGenerator";
 
 /**
  * Configure Nodemailer Transporter.
@@ -541,3 +542,145 @@ export async function sendSchoolStudentInvitationEmail(
     html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:28px;border:1px solid #e5e7eb;border-radius:12px"><h2>Student invitation</h2><p>Hello <strong>${fullName}</strong>,</p><p><strong>${schoolName}</strong> has added you to MCQGyaan. Complete your student registration using the secure link below.</p><p style="margin:24px 0"><a href="${invitationUrl}" style="background:#2563eb;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Complete Registration</a></p><p style="font-size:13px;color:#64748b">This link expires in 48 hours and can only be used once.</p></div>`,
   });
 }
+
+// ==========================
+// Razorpay Payment Invoice Emails (User + Admin/Razorpay Owner)
+// ==========================
+
+const escapeInvoiceHtml = (value: string) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+export async function sendInvoiceEmails(invoice: InvoiceData) {
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+    console.warn("[INVOICE EMAIL] Skipping invoice email — EMAIL_USER / EMAIL_PASS not configured.");
+    return;
+  }
+
+  const pdfBuffer = await generateInvoicePdfBuffer(invoice);
+  const filename = `Invoice-${invoice.invoiceNumber}.pdf`;
+
+  const formatRupees = (paise: number) => `₹${(Number(paise || 0) / 100).toFixed(2)}`;
+  const baseStr = formatRupees(invoice.baseAmountPaise);
+  const gstStr = formatRupees(invoice.gstAmountPaise);
+  const totalStr = formatRupees(invoice.totalAmountPaise);
+  const issueDateStr = invoice.issueDate.toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  });
+
+  const profileUrl = buildAppUrl(
+    process.env.APP_URL ?? process.env.BASE_URL ?? "",
+    invoice.userRole === "teacher" ? "/teacher-dashboard" : "/profile",
+  );
+
+  const safeName = escapeInvoiceHtml(invoice.customerName || "MCQGyaan User");
+  const safePlan = escapeInvoiceHtml(invoice.planName);
+  const safeInv = escapeInvoiceHtml(invoice.invoiceNumber);
+  const safeOrder = escapeInvoiceHtml(invoice.razorpayOrderId);
+  const safePay = escapeInvoiceHtml(invoice.razorpayPaymentId || "-");
+
+  const attachment = {
+    filename,
+    content: pdfBuffer,
+    contentType: "application/pdf",
+  };
+
+  // 1. Email to Customer (User)
+  if (invoice.customerEmail && invoice.customerEmail.includes("@")) {
+    try {
+      await transporter.sendMail({
+        from: getSenderAddress(),
+        to: invoice.customerEmail.trim(),
+        replyTo: getReplyToAddress(),
+        headers: getStandardHeaders(),
+        subject: `Tax Invoice ${invoice.invoiceNumber} - ${invoice.planName} | MCQGyaan AI`,
+        text: `Hello ${invoice.customerName || "User"},\n\nThank you for your payment on MCQGyaan AI.\n\nInvoice Number: ${invoice.invoiceNumber}\nPlan: ${invoice.planName}\nDate: ${issueDateStr}\nSubtotal: ${baseStr}\nGST (18%): ${gstStr}\nTotal Paid: ${totalStr}\nHSN Code: 998313\nPayment ID: ${invoice.razorpayPaymentId || "-"}\n\nYour Tax Invoice PDF is attached to this email. You can also view and download all your invoices anytime from your profile: ${profileUrl}\n\nRegards,\nMCQGyaan AI (MaxBrain Tech)`,
+        html: `
+          <div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;padding:28px;border:1px solid #e5e7eb;border-radius:14px;background:#ffffff;color:#111827;">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e7eb;padding-bottom:16px;margin-bottom:20px;">
+              <div>
+                <h2 style="margin:0;color:#1e3a8a;font-size:20px;">MCQGyaan AI</h2>
+                <p style="margin:4px 0 0;font-size:12px;color:#6b7280;">Tax Invoice · HSN Code: 998313</p>
+              </div>
+              <div style="text-align:right;">
+                <span style="display:inline-block;background:#dcfce7;color:#166534;font-weight:bold;font-size:12px;padding:4px 10px;border-radius:999px;">PAID</span>
+              </div>
+            </div>
+
+            <p style="margin:0 0 12px;">Hello <strong>${safeName}</strong>,</p>
+            <p style="margin:0 0 18px;color:#374151;line-height:1.6;">Thank you for your payment. Your plan <strong>${safePlan}</strong> is now active. Your official Tax Invoice PDF is attached with this email.</p>
+
+            <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:20px;background:#f8fafc;border-radius:10px;overflow:hidden;">
+              <tr><td style="padding:10px 14px;color:#6b7280;border-bottom:1px solid #e5e7eb;">Invoice Number</td><td style="padding:10px 14px;font-weight:600;text-align:right;border-bottom:1px solid #e5e7eb;">${safeInv}</td></tr>
+              <tr><td style="padding:10px 14px;color:#6b7280;border-bottom:1px solid #e5e7eb;">Date of Issue</td><td style="padding:10px 14px;text-align:right;border-bottom:1px solid #e5e7eb;">${issueDateStr}</td></tr>
+              <tr><td style="padding:10px 14px;color:#6b7280;border-bottom:1px solid #e5e7eb;">Subtotal</td><td style="padding:10px 14px;text-align:right;border-bottom:1px solid #e5e7eb;">${baseStr}</td></tr>
+              <tr><td style="padding:10px 14px;color:#6b7280;border-bottom:1px solid #e5e7eb;">GST - India (18%)</td><td style="padding:10px 14px;text-align:right;border-bottom:1px solid #e5e7eb;">${gstStr}</td></tr>
+              <tr><td style="padding:10px 14px;font-weight:bold;color:#111827;">Total Paid</td><td style="padding:10px 14px;font-weight:bold;text-align:right;color:#1d4ed8;">${totalStr} INR</td></tr>
+            </table>
+
+            <p style="margin:0 0 18px;font-size:12px;color:#6b7280;">Payment ID: ${safePay} · Order ID: ${safeOrder} · HSN Code: 998313</p>
+
+            <div style="text-align:center;margin:22px 0 8px;">
+              <a href="${profileUrl}" style="display:inline-block;background:#2563eb;color:#ffffff;padding:11px 22px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">View Billing &amp; Download Invoice</a>
+            </div>
+
+            <p style="margin:20px 0 0;font-size:12px;color:#9ca3af;text-align:center;">MCQGyaan AI · Operated by MaxBrain Tech · ${SUPPORT_EMAIL_FALLBACK}</p>
+          </div>
+        `,
+        attachments: [attachment],
+      });
+    } catch (err) {
+      console.error("[INVOICE EMAIL USER ERROR]", err);
+    }
+  }
+
+  // 2. Email to Razorpay-connected / Admin Email(s)
+  const adminRecipients = Array.from(
+    new Set(
+      [
+        process.env.RAZORPAY_NOTIFICATION_EMAIL?.trim(),
+        process.env.ADMIN_EMAIL?.trim(),
+        process.env.EMAIL_USER?.trim(),
+        "mcqgyaanai@gmail.com",
+      ].filter((e): e is string => Boolean(e && e.includes("@"))),
+    ),
+  );
+
+  for (const adminEmail of adminRecipients) {
+    try {
+      await transporter.sendMail({
+        from: getSenderAddress(),
+        to: adminEmail,
+        replyTo: invoice.customerEmail || getReplyToAddress(),
+        headers: getStandardHeaders(),
+        subject: `[MCQGyaan AI] Payment Received ${totalStr} - ${invoice.invoiceNumber}`,
+        text: `New Razorpay payment received on MCQGyaan AI.\n\nInvoice: ${invoice.invoiceNumber}\nCustomer: ${invoice.customerName} (${invoice.customerEmail})\nRole: ${invoice.userRole}\nPlan: ${invoice.planName}\nSubtotal: ${baseStr}\nGST (18%): ${gstStr}\nTotal Paid: ${totalStr}\nHSN Code: 998313\nPayment ID: ${invoice.razorpayPaymentId || "-"}\nOrder ID: ${invoice.razorpayOrderId}\n\nTax Invoice PDF is attached.`,
+        html: `
+          <div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;padding:24px;border:1px solid #e5e7eb;border-radius:12px;color:#111827;">
+            <h2 style="margin:0 0 8px;color:#1e3a8a;">New Payment Received — MCQGyaan AI</h2>
+            <p style="margin:0 0 16px;color:#4b5563;">A Razorpay payment has been verified and the Tax Invoice PDF is attached.</p>
+            <table style="width:100%;border-collapse:collapse;font-size:14px;background:#f8fafc;">
+              <tr><td style="padding:8px 12px;color:#6b7280;border-bottom:1px solid #e5e7eb;">Invoice Number</td><td style="padding:8px 12px;font-weight:600;border-bottom:1px solid #e5e7eb;">${safeInv}</td></tr>
+              <tr><td style="padding:8px 12px;color:#6b7280;border-bottom:1px solid #e5e7eb;">Customer</td><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">${safeName} (${escapeInvoiceHtml(invoice.customerEmail)}) · ${escapeInvoiceHtml(invoice.userRole)}</td></tr>
+              <tr><td style="padding:8px 12px;color:#6b7280;border-bottom:1px solid #e5e7eb;">Plan</td><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">${safePlan}</td></tr>
+              <tr><td style="padding:8px 12px;color:#6b7280;border-bottom:1px solid #e5e7eb;">Amount (incl. 18% GST)</td><td style="padding:8px 12px;font-weight:bold;color:#166534;border-bottom:1px solid #e5e7eb;">${totalStr} (Base: ${baseStr} + GST: ${gstStr})</td></tr>
+              <tr><td style="padding:8px 12px;color:#6b7280;border-bottom:1px solid #e5e7eb;">HSN Code</td><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">998313</td></tr>
+              <tr><td style="padding:8px 12px;color:#6b7280;">Razorpay IDs</td><td style="padding:8px 12px;">Payment: ${safePay}<br/>Order: ${safeOrder}</td></tr>
+            </table>
+          </div>
+        `,
+        attachments: [attachment],
+      });
+    } catch (err) {
+      console.error(`[INVOICE EMAIL ADMIN ERROR -> ${adminEmail}]`, err);
+    }
+  }
+}
+
+const SUPPORT_EMAIL_FALLBACK = "mcqgyaanai@gmail.com";

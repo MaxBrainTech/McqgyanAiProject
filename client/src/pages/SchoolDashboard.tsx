@@ -6,6 +6,7 @@ import { z } from "zod";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import * as XLSX from "xlsx";
+import PreTestDisclaimerModal from "@/components/PreTestDisclaimerModal";
 import {
   Building2,
   Users,
@@ -83,7 +84,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { authFetch, clearAuthSession } from "@/lib/authSession";
 import { queryClient } from "@/lib/queryClient";
-import { generateQuizPdf } from "@/lib/pdfGenerator";
+import {
+  buildSubmissionPdfQuestions,
+  generateQuizPdf,
+} from "@/lib/pdfGenerator";
 import { getLocalizedText, getSubjectLabel } from "@/lib/quizText";
 import { getClientAppUrl } from "@/lib/appUrl";
 import {
@@ -99,7 +103,6 @@ const SUBJECTS = [
   { value: "Social_Studies", label: "Social Science" },
   { value: "English", label: "English" },
   { value: "Hindi", label: "Hindi" },
-  { value: "Spanish", label: "Spanish" },
 ];
 
 const testSchema = z.object({
@@ -607,6 +610,7 @@ export default function SchoolDashboard() {
 
   // --- TESTS ---
   const [showTestForm, setShowTestForm] = useState(false);
+  const [pendingGenerateData, setPendingGenerateData] = useState<any>(null);
   const [selectedTestId, setSelectedTestId] = useState<string | null>(null);
   const [showQuestionsDialog, setShowQuestionsDialog] = useState(false);
   const [editingQuestion, setEditingQuestion] = useState<any | null>(null);
@@ -1028,6 +1032,117 @@ export default function SchoolDashboard() {
     }
   }
 
+  async function downloadStudentSubmissionPdf(testId: string, submission: any) {
+    try {
+      const response = await authFetch(`/api/school/tests/${testId}`);
+      if (!response.ok) throw new Error("Unable to load this test submission");
+      const schoolData = await response.json();
+      const test = schoolData.test || {};
+      const submissionList = schoolData.submissions || [];
+      const fullSubmission =
+        submissionList.find(
+          (item: any) => String(item.id) === String(submission.id),
+        ) || submission;
+      const language = String(
+        test.language || preferredLanguage || "english",
+      ).toLowerCase();
+      const questions = buildSubmissionPdfQuestions(
+        schoolData.questions || [],
+        fullSubmission.answers,
+        language,
+      );
+      const totalQuestions =
+        Number(
+          fullSubmission.totalQuestions ??
+            fullSubmission.total_questions ??
+            questions.length,
+        ) || questions.length;
+      const score = Number(fullSubmission.score || 0) / 10;
+      const percentage =
+        totalQuestions > 0 ? Math.round((score / totalQuestions) * 100) : 0;
+      const submittedAt =
+        fullSubmission.endTime ||
+        fullSubmission.end_time ||
+        fullSubmission.createdAt ||
+        fullSubmission.created_at;
+      const submittedDate =
+        submittedAt && !Number.isNaN(new Date(submittedAt).getTime())
+          ? new Date(submittedAt).toLocaleString("en-IN", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })
+          : "Not available";
+      const studentName =
+        fullSubmission.studentName || fullSubmission.student_name || "Student";
+      const safeTitle = String(test.title || "Student Submission").replace(
+        /[\\/:*?"<>|]+/g,
+        "-",
+      );
+      const safeStudent = String(studentName).replace(/[\\/:*?"<>|]+/g, "-");
+      const correctCount = questions.filter(
+        (question) => question.isCorrect,
+      ).length;
+
+      await generateQuizPdf({
+        title: test.title || "Student Submission",
+        subject: getSubjectLabel(test.subject, t),
+        classLevel: test.classLevel || test.class_level || "—",
+        difficulty: String(
+          t(`difficulty.${test.difficulty}`, test.difficulty || "General"),
+        ),
+        language,
+        shareCode: test.shareCode || test.share_code || "NA",
+        studentName,
+        submissionDate: submittedDate,
+        mode: "answers",
+        scoreSummary: {
+          score,
+          maxScore: totalQuestions,
+          percentage,
+          correctAnswers: correctCount,
+        },
+        fileName: `${safeTitle}-${safeStudent}-submission.pdf`,
+        labels: {
+          appName: "MCQGyaan AI",
+          questionPaper: t("question_paper_title"),
+          answerSheet: t("download_answer_sheet"),
+          subject: t("result_subject"),
+          class: t("class"),
+          difficulty: t("difficulty_label"),
+          totalQuestions: t("total_questions"),
+          shareCode: t("share_code"),
+          questions: t("questions"),
+          question: t("question"),
+          options: t("teacherDashboard.options"),
+          correctAnswer: t("correct_answer"),
+          explanation: t("explanation"),
+          yourAnswer: t("your_answer"),
+          notAnswered: t("not_answered"),
+          page: t("page"),
+          of: t("of"),
+          generatedBy: t("generated_by"),
+          company: "MCQGyaan AI",
+          website: getClientAppUrl(),
+          correct: t("correct"),
+          incorrect: t("incorrect"),
+          score: t("score"),
+          percentage: t("percentage"),
+        },
+        questions,
+      });
+      toast({
+        title: "Submission PDF downloaded",
+        description: `${studentName}'s answer report is ready.`,
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "PDF Error",
+        description: error?.message || "Failed to download submission PDF",
+      });
+    }
+  }
+
   function handleLogout() {
     clearAuthSession();
     navigate("/school-login", { replace: true });
@@ -1281,7 +1396,7 @@ export default function SchoolDashboard() {
                   <Form {...form}>
                     <form
                       onSubmit={form.handleSubmit((data) =>
-                        generateTestMutation.mutate(data),
+                        setPendingGenerateData(data),
                       )}
                       className="space-y-5"
                     >
@@ -2061,11 +2176,26 @@ export default function SchoolDashboard() {
                                       : "Recently"}
                                   </p>
                                 </div>
-                                <div className="font-semibold">
-                                  Score: {Number(sub.score || 0) / 10} /{" "}
-                                  {sub.totalQuestions ||
-                                    sub.total_questions ||
-                                    tst.numQuestions}
+                                <div className="flex items-center gap-3">
+                                  <div className="font-semibold">
+                                    Score: {Number(sub.score || 0) / 10} /{" "}
+                                    {sub.totalQuestions ||
+                                      sub.total_questions ||
+                                      tst.numQuestions}
+                                  </div>
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-8 rounded-lg text-[10px] font-semibold"
+                                    onClick={() =>
+                                      downloadStudentSubmissionPdf(tst.id, sub)
+                                    }
+                                    data-testid={`button-download-submission-${sub.id}`}
+                                  >
+                                    <Download className="w-3 h-3 mr-1 text-emerald-600" />
+                                    Download PDF
+                                  </Button>
                                 </div>
                               </div>
                             ))
@@ -3966,6 +4096,37 @@ export default function SchoolDashboard() {
           </DialogContent>
         </Dialog>
       )}
+
+      <PreTestDisclaimerModal
+        open={Boolean(pendingGenerateData)}
+        onOpenChange={(open) => {
+          if (!open && !generateTestMutation.isPending) {
+            setPendingGenerateData(null);
+          }
+        }}
+        isSubmitting={generateTestMutation.isPending}
+        confirmLabelEn="Generate Test"
+        confirmLabelHi="टेस्ट जनरेट करें"
+        testInfo={
+          pendingGenerateData
+            ? {
+                paperTitle:
+                  pendingGenerateData.title ||
+                  `Class ${pendingGenerateData.classLevel} · ${pendingGenerateData.subject}`,
+                questions: pendingGenerateData.numQuestions,
+                minutes: pendingGenerateData.durationMinutes,
+                marks: pendingGenerateData.numQuestions * 10,
+                negativeMarking: false,
+              }
+            : undefined
+        }
+        onConfirm={() => {
+          if (!pendingGenerateData) return;
+          const payload = pendingGenerateData;
+          setPendingGenerateData(null);
+          generateTestMutation.mutate(payload);
+        }}
+      />
     </div>
   );
 }

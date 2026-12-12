@@ -454,6 +454,29 @@ export async function ensureBaseTables() {
       );
     } catch {}
 
+    await safeAddColumn("payments", '"invoice_number" text');
+    await safeAddColumn("payments", '"base_amount_paise" integer');
+    await safeAddColumn("payments", '"gst_amount_paise" integer');
+
+    // 16b. plan_question_usage (Tracks monthly Easy/Medium/Hard/Mixed question quota usage)
+    await safeCreateTable(
+      "plan_question_usage",
+      `CREATE TABLE IF NOT EXISTS "plan_question_usage" (
+        "id" varchar PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+        "user_role" text DEFAULT 'student' NOT NULL,
+        "user_id" text NOT NULL,
+        "difficulty" text NOT NULL,
+        "question_count" integer NOT NULL,
+        "source" text NOT NULL,
+        "created_at" timestamp DEFAULT now() NOT NULL
+      );`,
+    );
+    try {
+      await pool.query(
+        `CREATE INDEX IF NOT EXISTS "idx_plan_usage_user_date" ON "plan_question_usage" ("user_role", "user_id", "created_at");`,
+      );
+    } catch {}
+
     await safeAddColumn(
       "student_profiles",
       "\"subscription_plan\" text DEFAULT 'free'",
@@ -568,6 +591,7 @@ export async function ensureBaseTables() {
       CREATE INDEX IF NOT EXISTS "idx_lt_usage_session" ON "language_tutor_usage_events" ("session_id");
       CREATE INDEX IF NOT EXISTS "idx_lt_usage_created" ON "language_tutor_usage_events" ("created_at");`,
     );
+    
 
     await pool
       .query(

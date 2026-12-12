@@ -284,13 +284,13 @@ export function generateEvaluationPDF(req: Request, res: Response) {
 
   const items = (answerEvaluations || []) as AnswerEvaluationItem[];
 
-  items.forEach((ans) => {
+  items.forEach((ans, idx) => {
     // A. Question Header Bar
     ensureSpace(32);
     const qHeaderY = doc.y;
     doc.save();
     doc.roundedRect(left, qHeaderY, contentWidth, 24, 3).fillAndStroke("#0f172a", "#0f172a");
-    doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(11).text(`Question ${ans.questionNumber}`, left + 10, qHeaderY + 6);
+    doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(11).text(`Question ${ans.questionNumber ?? idx + 1}`, left + 10, qHeaderY + 6);
     doc.fillColor("#93c5fd").font("Helvetica-Bold").fontSize(10).text(
       `Score: ${typeof ans.qualityScore === "number" ? ans.qualityScore : "N/A"} / 10`,
       right - 110,

@@ -24,6 +24,7 @@ const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 const Features = lazy(() => import("@/pages/Features"));
 const PricingPage = lazy(() => import("@/pages/PricingPage"));
 const Contact = lazy(() => import("@/pages/Contact"));
+const Faqs = lazy(() => import("@/pages/Faqs"));
 const Login = lazy(() => import("@/pages/Login"));
 const LoginChoice = lazy(() => import("./pages/LoginChoice"));
 const AboutUs = lazy(() => import("@/pages/AboutUs"));
@@ -95,10 +96,10 @@ function AppShell() {
     (location.pathname === "/custom-test" && isCustomTestActive);
 
   return (
-    <div className="min-h-screen flex flex-col overflow-x-hidden bg-background">
+    <div className="min-h-screen flex flex-col overflow-x-clip bg-background">
       {!isAdminRoute && !isSchoolDashboardRoute && <Header />}
 
-      <main className="flex-1 w-full overflow-x-hidden">
+      <main className="flex-1 w-full overflow-x-clip">
         <Suspense
           fallback={
             <div className="flex min-h-[50vh] items-center justify-center">
@@ -112,6 +113,7 @@ function AppShell() {
           <Route path="/features" element={<Features />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/faqs" element={<Faqs />} />
           <Route path="/login" element={<LoginChoice />} />
           <Route path="/student-login" element={<Login />} />
           <Route path="/student/forgot-password" element={<ForgotPassword />} />

@@ -1,6 +1,8 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import PreTestDisclaimerModal from "@/components/PreTestDisclaimerModal";
+import { usePlanQuota } from "@/hooks/usePlanQuota";
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,6 +11,7 @@ import {
   Clock3,
   Database,
   Lightbulb,
+  Lock,
   Pencil,
   Plus,
   Search,
@@ -92,6 +95,28 @@ export default function SmartMockTestSetup({
   const [customTopicInput, setCustomTopicInput] = useState("");
   const [customTopics, setCustomTopics] = useState<string[]>([]);
   const [localError, setLocalError] = useState("");
+  const [pendingTestConfig, setPendingTestConfig] = useState<any>(null);
+  const [isStartingTest, setIsStartingTest] = useState(false);
+  const { i18n } = useTranslation();
+  const isHi = i18n.language?.toLowerCase().startsWith("hi");
+  const {
+    isAuthenticated: hasPlanAuth,
+    plan: activePlan,
+    limits: planLimits,
+    remaining: planRemaining,
+    isDifficultyLocked,
+    isDifficultyExhausted,
+  } = usePlanQuota();
+
+  useEffect(() => {
+    if (hasPlanAuth && (isDifficultyLocked(difficulty) || isDifficultyExhausted(difficulty, 1))) {
+      if (!isDifficultyLocked("easy") && !isDifficultyExhausted("easy", 1)) {
+        setDifficulty("easy");
+      } else if (!isDifficultyLocked("medium") && !isDifficultyExhausted("medium", 1)) {
+        setDifficulty("medium");
+      }
+    }
+  }, [hasPlanAuth, activePlan, difficulty]);
 
   useEffect(() => {
     const nextClass =
@@ -354,31 +379,26 @@ export default function SmartMockTestSetup({
     const customTopicsText =
       finalCustomTopics.length > 0 ? finalCustomTopics.join(", ") : undefined;
 
-    // Navigate directly to /test so TestPage.tsx triggers the pulled backend /api/test/start
-    navigate("/test", {
-      state: {
-        config: {
-          mode: "science",
-          board: resolvedBoard,
-          language: resolvedMedium,
-          testLanguage: resolvedMedium,
-          scienceCategory: selectedSubject.subject,
-          class: selectedClass.class,
-          difficulty,
-          testType: "mcq-only",
-          testLength: questionCount,
-          questionSource,
-          chapter: selectedCoverage[0]?.chapter.chapter_no ?? 1,
-          ...(curriculumSelection ? { curriculumSelection } : {}),
-          ...(customTopicsText
-            ? {
-                topic: customTopicsText,
-                syllabus: customTopicsText,
-                supplementarySyllabusNotes: customTopicsText,
-              }
-            : {}),
-        },
-      },
+    setPendingTestConfig({
+      mode: "science",
+      board: resolvedBoard,
+      language: resolvedMedium,
+      testLanguage: resolvedMedium,
+      scienceCategory: selectedSubject.subject,
+      class: selectedClass.class,
+      difficulty,
+      testType: "mcq-only",
+      testLength: questionCount,
+      questionSource,
+      chapter: selectedCoverage[0]?.chapter.chapter_no ?? 1,
+      ...(curriculumSelection ? { curriculumSelection } : {}),
+      ...(customTopicsText
+        ? {
+            topic: customTopicsText,
+            syllabus: customTopicsText,
+            supplementarySyllabusNotes: customTopicsText,
+          }
+        : {}),
     });
   }
 
@@ -860,23 +880,63 @@ export default function SmartMockTestSetup({
                   {t("smartSetup.difficulty")}
                 </span>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" role="group" aria-label="Choose difficulty">
-                  {(["easy", "medium", "hard", "mixed"] as const).map((level) => (
+                  {(["easy", "medium", "hard", "mixed"] as const).map((level) => {
+                    const locked = hasPlanAuth && isDifficultyLocked(level);
+                    const exhausted = hasPlanAuth && !locked && isDifficultyExhausted(level, questionCount);
+                    const disabled = locked || exhausted;
+                    return (
+                      <button
+                        type="button"
+                        key={level}
+                        disabled={disabled}
+                        aria-pressed={difficulty === level}
+                        onClick={() => {
+                          if (!disabled) setDifficulty(level);
+                        }}
+                        data-testid={`select-difficulty-${level}`}
+                        title={
+                          locked
+                            ? isHi
+                              ? "Standard प्लान से अनलॉक होता है"
+                              : "Unlocks on Standard plan"
+                            : undefined
+                        }
+                        className={`h-10 rounded-xl border text-sm font-semibold capitalize transition-all flex items-center justify-center gap-1.5 ${
+                          locked
+                            ? "border-dashed border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/40 text-slate-400 dark:text-slate-600 cursor-not-allowed opacity-65"
+                            : exhausted
+                              ? "border-amber-200 dark:border-amber-900/50 bg-amber-50/60 dark:bg-amber-950/20 text-amber-500 cursor-not-allowed opacity-70"
+                              : difficulty === level
+                                ? "border-blue-600 bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-sm"
+                                : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-300"
+                        }`}
+                      >
+                        {locked && <Lock className="h-3.5 w-3.5 shrink-0" />}
+                        <span>{t(level)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {hasPlanAuth && (isDifficultyLocked("hard") || isDifficultyExhausted(difficulty, questionCount)) && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                    <span>
+                      {isDifficultyLocked("hard")
+                        ? isHi
+                          ? `आपके ${activePlan.toUpperCase()} प्लान में Hard/Mixed प्रश्न बंद हैं। आप Standard प्लान से Hard प्रश्न शुरू कर सकते हैं।`
+                          : `Hard & Mixed questions are locked on your ${activePlan.toUpperCase()} plan. Start Hard questions with the Standard plan.`
+                        : isHi
+                          ? `आपके ${activePlan.toUpperCase()} प्लान में ${difficulty} प्रश्नों का मासिक कोटा कम है (${planRemaining[difficulty]}/${planLimits[difficulty]} शेष)।`
+                          : `Remaining ${difficulty} quota on ${activePlan.toUpperCase()} plan: ${planRemaining[difficulty]}/${planLimits[difficulty]}.`}
+                    </span>
                     <button
                       type="button"
-                      key={level}
-                      aria-pressed={difficulty === level}
-                      onClick={() => setDifficulty(level)}
-                      data-testid={`select-difficulty-${level}`}
-                      className={`h-10 rounded-xl border text-sm font-semibold capitalize transition-all ${
-                        difficulty === level
-                          ? "border-blue-600 bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-sm"
-                          : "border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-300"
-                      }`}
+                      onClick={() => navigate("/pricing")}
+                      className="font-bold text-blue-700 underline underline-offset-2 dark:text-blue-300"
                     >
-                      {t(level)}
+                      {isHi ? "Standard प्लान देखें" : "Upgrade to Standard"}
                     </button>
-                  ))}
-                </div>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -1019,6 +1079,27 @@ export default function SmartMockTestSetup({
           </form>
         </Card>
       </div>
+
+      <PreTestDisclaimerModal
+        open={Boolean(pendingTestConfig)}
+        onOpenChange={(open) => {
+          if (!open && !isStartingTest) setPendingTestConfig(null);
+        }}
+        isSubmitting={isStartingTest}
+        testInfo={{
+          paperTitle: `Class ${selectedClass.class} · ${selectedSubject.subject}`,
+          questions: questionCount,
+          minutes: questionCount,
+          marks: questionCount * 10,
+          negativeMarking: false,
+        }}
+        onConfirm={() => {
+          if (!pendingTestConfig || isStartingTest) return;
+          const configToStart = pendingTestConfig;
+          setIsStartingTest(true);
+          navigate("/test", { state: { config: configToStart } });
+        }}
+      />
     </div>
   );
 }

@@ -5,7 +5,7 @@ export interface MyPlanResponse {
   userId: string;
   userName: string | null;
   userEmail: string | null;
-  plan: "free" | "pro" | "premium";
+  plan: "free" | "trial" | "standard" | "pro" | "premium";
   planStatus: "active" | "expired";
   expiresAt: string | null;
   payments: Array<{
@@ -66,7 +66,7 @@ export async function fetchMySubscriptionPlan(): Promise<MyPlanResponse | null> 
 }
 
 export async function startRazorpayCheckout(options: {
-  planId: "pro" | "premium";
+  planId: string;
   onSuccess: (result: {
     plan: string;
     planName: string;
@@ -97,16 +97,35 @@ export async function startRazorpayCheckout(options: {
 
   const orderData = await orderRes.json();
 
+  const planInfo = orderData.plan;
+  const descriptionText = planInfo
+    ? `${planInfo.name} | Base: ₹${Number(planInfo.baseInr).toFixed(2)} + 18% GST: ₹${Number(planInfo.gstInr).toFixed(2)} = Total: ₹${Number(planInfo.amountInr).toFixed(2)}`
+    : options.planId.toUpperCase();
+
   const rzp = new window.Razorpay({
     key: orderData.keyId,
     amount: orderData.amount,
     currency: orderData.currency || "INR",
     name: "MCQGyaan AI",
-    description: `${orderData.plan?.name || options.planId.toUpperCase()} (Monthly)`,
+    description: descriptionText,
     order_id: orderData.orderId,
     prefill: {
       name: orderData.prefill?.name || "",
       email: orderData.prefill?.email || "",
+    },
+    config: {
+      display: {
+        blocks: {
+          upi: {
+            name: "Pay via UPI / QR",
+            instruments: [{ method: "upi" }],
+          },
+        },
+        sequence: ["block.upi"],
+        preferences: {
+          show_default_blocks: true,
+        },
+      },
     },
     theme: {
       color: "#2563eb",

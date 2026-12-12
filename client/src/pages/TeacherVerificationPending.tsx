@@ -4,6 +4,7 @@ import { MailCheck, ArrowLeft, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { apiRequest } from "@/lib/queryClient";
+import { clearAuthSession } from "@/lib/authSession";
 import { useToast } from "@/hooks/use-toast";
 
 export default function TeacherVerificationPending() {
@@ -102,7 +103,10 @@ export default function TeacherVerificationPending() {
           </button>
 
           <button
-            onClick={() => navigate("/teacher-auth")}
+            onClick={() => {
+              clearAuthSession();
+              navigate("/teacher-auth", { replace: true });
+            }}
             className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 px-5 py-3 font-medium text-slate-700 transition hover:bg-slate-100"
           >
             <ArrowLeft size={18} />

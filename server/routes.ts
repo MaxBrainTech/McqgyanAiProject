@@ -71,7 +71,15 @@ import {
   requireAdminAuth,
   setAuthCookie,
   clearAuthCookie,
+  extractAuthToken,
+  verifyToken,
 } from "./lib/authTokens";
+import {
+  checkQuestionQuota,
+  recordQuestionUsage,
+  checkAiCopyCheckQuota,
+  recordAiCopyCheckUsage,
+} from "./lib/planQuota";
 
 console.log("ROUTES FILE LOADED");
 
@@ -4152,6 +4160,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(400).json({ error: "Invalid number of questions" });
         }
 
+        const quotaUserId =
+          String((req as any).user?.userId || studentId || "").trim();
+        if (quotaUserId) {
+          const quotaCheck = await checkQuestionQuota(
+            "student",
+            quotaUserId,
+            difficulty,
+            totalQuestions,
+          );
+          if (!quotaCheck.allowed) {
+            return res.status(403).json({
+              error: quotaCheck.message,
+              code: quotaCheck.code,
+              requiredPlan: quotaCheck.requiredPlan,
+              upgradeRequired: true,
+              quota: quotaCheck.summary,
+            });
+          }
+        }
+
         // Generate questions using the same logic as teacher tests
         const scienceSubjects = [
           "physics",
@@ -4457,6 +4485,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
 
         console.log("🎉 All questions generated successfully");
+
+        if (quotaUserId) {
+          await recordQuestionUsage(
+            "student",
+            quotaUserId,
+            difficulty,
+            totalGenerated,
+            "student-custom-test",
+          );
+        }
 
         return res.status(200).json({
           testId: testSession.id,
@@ -5363,6 +5401,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
+      const requestedTestLength = Number(testLength) || 10;
+      const rawAuthToken = extractAuthToken(req);
+      const decodedAuth = rawAuthToken ? verifyToken<any>(rawAuthToken) : null;
+      const quotaRole: "student" | "teacher" | null =
+        decodedAuth?.role === "teacher"
+          ? "teacher"
+          : decodedAuth?.role === "student"
+            ? "student"
+            : null;
+      const quotaUserId =
+        quotaRole === "teacher"
+          ? String(decodedAuth?.id || "")
+          : quotaRole === "student"
+            ? String(decodedAuth?.userId || "")
+            : "";
+
+      if (quotaRole && quotaUserId) {
+        const quotaCheck = await checkQuestionQuota(
+          quotaRole,
+          quotaUserId,
+          safeDifficulty,
+          requestedTestLength,
+        );
+        if (!quotaCheck.allowed) {
+          return res.status(403).json({
+            error: quotaCheck.message,
+            code: quotaCheck.code,
+            requiredPlan: quotaCheck.requiredPlan,
+            upgradeRequired: true,
+            quota: quotaCheck.summary,
+          });
+        }
+      }
+
       const session = await storage.createTestSession({
         // mode,
         mode: resolvedMode,
@@ -5558,6 +5630,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(
         `[SESSION CREATED] mode=${session.mode}, language=${session.language}, subjectLanguage=${session.subjectLanguage}, scienceCategory=${session.scienceCategory}`,
       );
+
+      if (quotaRole && quotaUserId && batchQuestions.length > 0) {
+        await recordQuestionUsage(
+          quotaRole,
+          quotaUserId,
+          safeDifficulty,
+          batchQuestions.length,
+          "tests-start",
+        );
+      }
 
       res.json({
         ...session,
@@ -6093,6 +6175,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { images, studentName, classLevel, subject, gptModel } = req.body;
 
+      // Require authenticated user and check Premium monthly AI copy check quota (1/month, no carry-over)
+      const rawAuthToken = extractAuthToken(req);
+      const decodedAuth = rawAuthToken ? verifyToken<any>(rawAuthToken) : null;
+      const quotaRole: "student" | "teacher" | null =
+        decodedAuth?.role === "teacher"
+          ? "teacher"
+          : decodedAuth?.role === "student"
+            ? "student"
+            : null;
+      const quotaUserId =
+        quotaRole === "teacher"
+          ? String(decodedAuth?.id || "")
+          : quotaRole === "student"
+            ? String(decodedAuth?.userId || "")
+            : "";
+
+      if (!quotaRole || !quotaUserId) {
+        return res.status(401).json({
+          error: "Please login with a Premium plan to use the Answer Sheet Evaluator.",
+        });
+      }
+
+      const copyCheckQuota = await checkAiCopyCheckQuota(quotaRole, quotaUserId);
+      if (!copyCheckQuota.allowed) {
+        return res.status(403).json({
+          error: copyCheckQuota.message,
+          code: copyCheckQuota.code,
+          requiredPlan: copyCheckQuota.requiredPlan,
+          upgradeRequired: true,
+          quota: copyCheckQuota.summary,
+        });
+      }
+
       // Validate input
       if (!images || !Array.isArray(images) || images.length === 0) {
         return res
@@ -6140,6 +6255,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log(
         `[ANSWER SHEET EVAL] ✓ Evaluation completed. ID: ${evaluationRecord.id}`,
+      );
+
+      await recordAiCopyCheckUsage(
+        quotaRole,
+        quotaUserId,
+        "answer-sheet-evaluator",
       );
 
       res.json({

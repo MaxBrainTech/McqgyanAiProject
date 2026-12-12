@@ -17,6 +17,7 @@ import {
   Zap,
   Settings2,
   Loader2,
+  Lock,
   ArrowRight,
   Mic,
 } from "lucide-react";
@@ -37,6 +38,8 @@ import {
 } from "@/components/ui/select";
 import LeaderboardCard from "@/components/LeaderboardCard";
 import SmartMockTestSetup from "@/components/SmartMockTestSetup";
+import PreTestDisclaimerModal from "@/components/PreTestDisclaimerModal";
+import { usePlanQuota } from "@/hooks/usePlanQuota";
 import LanguageTutor from "@/components/LanguageTutor";
 import LanguageMcqSetup from "@/components/LanguageMcqSetup";
 import { toast } from "@/hooks/use-toast";
@@ -112,6 +115,15 @@ interface StudentProfileData {
 
 export default function Home() {
   const { t, i18n } = useTranslation();
+  const isHi = i18n.language?.toLowerCase().startsWith("hi");
+  const {
+    isAuthenticated: hasPlanAuth,
+    plan: activePlan,
+    limits: planLimits,
+    remaining: planRemaining,
+    isDifficultyLocked,
+    isDifficultyExhausted,
+  } = usePlanQuota();
   const hasInitialized = useRef(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -188,6 +200,15 @@ export default function Home() {
   const [customTopic2, setCustomTopic2] = useState<string>("");
   const [customTopic3, setCustomTopic3] = useState<string>("");
   const [customTopic4, setCustomTopic4] = useState<string>("");
+  const [pendingDisclaimer, setPendingDisclaimer] = useState<{
+    testInfo: {
+      paperTitle: string;
+      questions: number;
+      minutes: number;
+      marks: number;
+    };
+    onAccept: () => void | Promise<void>;
+  } | null>(null);
   const [customTopic5, setCustomTopic5] = useState<string>("");
   const [customTopic6, setCustomTopic6] = useState<string>("");
 
@@ -790,6 +811,27 @@ export default function Home() {
   };
 
   const handleDifficultySelect = (difficulty: string | number) => {
+    const level = String(difficulty).toLowerCase() as "easy" | "medium" | "hard" | "mixed";
+    if (hasPlanAuth && isDifficultyLocked(level)) {
+      toast({
+        title: isHi ? "Standard प्लान आवश्यक है" : "Standard Plan Required",
+        description: isHi
+          ? `आपके ${activePlan.toUpperCase()} प्लान में ${level.toUpperCase()} प्रश्न बंद हैं। आप Standard प्लान से शुरू कर सकते हैं।`
+          : `${level.toUpperCase()} questions are locked on your ${activePlan.toUpperCase()} plan. Upgrade to Standard to unlock.`,
+        variant: "destructive",
+      });
+      return;
+    }
+    if (hasPlanAuth && isDifficultyExhausted(level, 1)) {
+      toast({
+        title: isHi ? "मासिक कोटा समाप्त" : "Monthly Quota Exhausted",
+        description: isHi
+          ? `आपके ${activePlan.toUpperCase()} प्लान का ${level} कोटा पूरा हो चुका है। कृपया प्लान अपग्रेड करें।`
+          : `You have used all ${level} questions on your ${activePlan.toUpperCase()} plan this month.`,
+        variant: "destructive",
+      });
+      return;
+    }
     setSelectedDifficulty(difficulty as string);
     setStep("testType");
     // ScrollRestoration();
@@ -877,70 +919,83 @@ export default function Home() {
 
     const topics = topicList.join(", ");
 
-    try {
-      setIsGeneratingTest(true);
-      // Generate test via API
-      const response = await apiRequest(
-        "POST",
-        "/api/student/generate-custom-test",
-        {
-          subject,
-          classLevel: effectiveClassLevel,
-          difficulty: selectedDifficulty,
-          syllabus: topics,
-          numQuestions: selectedTestLength,
-          subjectLanguage: selectedSubjectLanguage,
-          scienceCategory: selectedScienceCategory,
-          medium: selectedMedium,
-          testLanguage: selectedMedium,
-          testType: selectedTestType === "mcq-only" ? "mcq" : "mixed",
-          gptModel: selectedGptModel,
-          board: selectedBoard,
-          mode: selectedMode,
-          userId: currentUser?.uid,
-          studentId: currentUser?.uid,
-        },
-      );
-
-      const data = await response.json();
-
-      // Navigate to test page with generated questions
-      navigate("/test", {
-        state: {
-          config: {
-            mode: "custom-student",
-            language: selectedMedium,
-            testLanguage: selectedMedium,
-            subjectLanguage:
-              selectedMode === "science" ? undefined : selectedSubjectLanguage,
-            scienceCategory:
-              selectedMode === "science" ? selectedScienceCategory : undefined,
-            class: effectiveClassLevel,
+    const runCustomGeneration = async () => {
+      try {
+        setIsGeneratingTest(true);
+        // Generate test via API
+        const response = await apiRequest(
+          "POST",
+          "/api/student/generate-custom-test",
+          {
+            subject,
+            classLevel: effectiveClassLevel,
             difficulty: selectedDifficulty,
-            testType: selectedTestType,
-            testLength: selectedTestLength,
-            chapter: 0,
-            customTestId: data.testId,
-            customQuestions: data.questions,
+            syllabus: topics,
+            numQuestions: selectedTestLength,
+            subjectLanguage: selectedSubjectLanguage,
+            scienceCategory: selectedScienceCategory,
+            medium: selectedMedium,
+            testLanguage: selectedMedium,
+            testType: selectedTestType === "mcq-only" ? "mcq" : "mixed",
+            gptModel: selectedGptModel,
+            board: selectedBoard,
+            mode: selectedMode,
+            userId: currentUser?.uid,
+            studentId: currentUser?.uid,
           },
-        },
-      });
+        );
 
-      toast({
-        title: t("test_generated_title"),
-        description: t("test_generated_desc", {
-          count: data.questionsGenerated,
-        }),
-      });
-    } catch (error: any) {
-      toast({
-        title: t("generation_failed_title"),
-        description: error.message || t("generation_failed_desc"),
-        variant: "destructive",
-      });
-    } finally {
-      setIsGeneratingTest(false);
-    }
+        const data = await response.json();
+
+        // Navigate to test page with generated questions
+        navigate("/test", {
+          state: {
+            config: {
+              mode: "custom-student",
+              language: selectedMedium,
+              testLanguage: selectedMedium,
+              subjectLanguage:
+                selectedMode === "science" ? undefined : selectedSubjectLanguage,
+              scienceCategory:
+                selectedMode === "science" ? selectedScienceCategory : undefined,
+              class: effectiveClassLevel,
+              difficulty: selectedDifficulty,
+              testType: selectedTestType,
+              testLength: selectedTestLength,
+              chapter: 0,
+              customTestId: data.testId,
+              customQuestions: data.questions,
+            },
+          },
+        });
+
+        toast({
+          title: t("test_generated_title"),
+          description: t("test_generated_desc", {
+            count: data.questionsGenerated,
+          }),
+        });
+      } catch (error: any) {
+        setPendingDisclaimer(null);
+        toast({
+          title: t("generation_failed_title"),
+          description: error.message || t("generation_failed_desc"),
+          variant: "destructive",
+        });
+      } finally {
+        setIsGeneratingTest(false);
+      }
+    };
+
+    setPendingDisclaimer({
+      testInfo: {
+        paperTitle: `Class ${effectiveClassLevel} · ${subject}`,
+        questions: selectedTestLength || 10,
+        minutes: selectedTestLength || 10,
+        marks: (selectedTestLength || 10) * 10,
+      },
+      onAccept: runCustomGeneration,
+    });
   };
 
   const syllabusSubject = useMemo(() => {
@@ -999,23 +1054,35 @@ export default function Home() {
       }
     }
 
-    navigate("/test", {
-      state: {
-        config: {
-          mode: selectedMode,
-          language: preDefinedChapterMedium,
-          testLanguage: preDefinedChapterMedium,
-          subjectLanguage:
-            selectedMode === "science" ? undefined : selectedSubjectLanguage,
-          scienceCategory:
-            selectedMode === "science" ? selectedScienceCategory : undefined,
-          class: effectiveClassLevel,
-          difficulty: selectedDifficulty,
-          testType: selectedTestType,
-          testLength: selectedTestLength,
-          chapter: chapterId,
-          ...(curriculumSelection ? { curriculumSelection } : {}),
-        },
+    const nextConfig = {
+      mode: selectedMode,
+      language: preDefinedChapterMedium,
+      testLanguage: preDefinedChapterMedium,
+      subjectLanguage:
+        selectedMode === "science" ? undefined : selectedSubjectLanguage,
+      scienceCategory:
+        selectedMode === "science" ? selectedScienceCategory : undefined,
+      class: effectiveClassLevel,
+      difficulty: selectedDifficulty,
+      testType: selectedTestType,
+      testLength: selectedTestLength,
+      chapter: chapterId,
+      ...(curriculumSelection ? { curriculumSelection } : {}),
+    };
+
+    setPendingDisclaimer({
+      testInfo: {
+        paperTitle: `Class ${effectiveClassLevel} · ${
+          selectedMode === "science"
+            ? selectedScienceCategory
+            : selectedSubjectLanguage
+        }`,
+        questions: selectedTestLength || 10,
+        minutes: selectedTestLength || 10,
+        marks: (selectedTestLength || 10) * 10,
+      },
+      onAccept: () => {
+        navigate("/test", { state: { config: nextConfig } });
       },
     });
   };
@@ -2225,45 +2292,80 @@ export default function Home() {
               {[
                 {
                   label: t("difficulty_easy"),
-                  value: "easy",
+                  value: "easy" as const,
                   light: "from-green-400 to-green-200",
                   dark: "from-green-700 to-green-500",
                 },
                 {
                   label: t("difficulty_medium"),
-                  value: "medium",
+                  value: "medium" as const,
                   light: "from-yellow-400 to-yellow-200",
                   dark: "from-yellow-700 to-yellow-500",
                 },
                 {
                   label: t("difficulty_hard"),
-                  value: "hard",
+                  value: "hard" as const,
                   light: "from-red-400 to-red-200",
                   dark: "from-red-700 to-red-500",
                 },
                 {
                   label: t("difficulty_mixed", { defaultValue: "Mixed" }),
-                  value: "mixed",
+                  value: "mixed" as const,
                   light: "from-purple-500 to-indigo-400",
                   dark: "from-purple-700 to-indigo-600",
                 },
-              ].map((item) => (
-                <div
-                  key={item.value}
-                  onClick={() => handleDifficultySelect(item.value)}
-                  className={`
-                    cursor-pointer p-6 rounded-2xl text-center font-semibold
-                    bg-gradient-to-br ${item.light} dark:${item.dark}
-                    text-white
-                    transition-all transform
-                    hover:shadow-xl hover:scale-105
-                    ${selectedDifficulty === item.value ? "ring-4 ring-offset-2 ring-indigo-400 dark:ring-indigo-300" : ""}
-                  `}
-                >
-                  {item.label}
-                </div>
-              ))}
+              ].map((item) => {
+                const locked = hasPlanAuth && isDifficultyLocked(item.value);
+                const exhausted = hasPlanAuth && !locked && isDifficultyExhausted(item.value, 1);
+                const disabled = locked || exhausted;
+                return (
+                  <div
+                    key={item.value}
+                    onClick={() => handleDifficultySelect(item.value)}
+                    className={`
+                      p-6 rounded-2xl text-center font-semibold transition-all transform
+                      ${
+                        disabled
+                          ? "cursor-not-allowed border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-900/50 text-slate-400 dark:text-slate-500 opacity-75"
+                          : `cursor-pointer bg-gradient-to-br ${item.light} dark:${item.dark} text-white hover:shadow-xl hover:scale-105`
+                      }
+                      ${selectedDifficulty === item.value && !disabled ? "ring-4 ring-offset-2 ring-indigo-400 dark:ring-indigo-300" : ""}
+                    `}
+                  >
+                    <div className="flex items-center justify-center gap-1.5">
+                      {locked && <Lock className="h-4 w-4 shrink-0" />}
+                      <span>{item.label}</span>
+                    </div>
+                    {hasPlanAuth && (
+                      <p className="mt-1.5 text-[11px] font-medium opacity-90">
+                        {locked
+                          ? isHi
+                            ? "Standard प्लान से अनलॉक"
+                            : "Starts on Standard"
+                          : `${planRemaining[item.value]}/${planLimits[item.value]} ${isHi ? "शेष" : "left"}`}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
+            {hasPlanAuth && isDifficultyLocked("hard") && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs sm:text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                <span>
+                  {isHi
+                    ? `आपके ${activePlan.toUpperCase()} प्लान में Hard और Mixed प्रश्न बंद हैं। आप Standard प्लान से Hard प्रश्न शुरू कर सकते हैं।`
+                    : `Hard & Mixed questions are locked on your ${activePlan.toUpperCase()} plan. Upgrade to the Standard plan to start Hard questions.`}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => navigate("/pricing")}
+                  className="rounded-xl bg-blue-600 text-xs font-semibold text-white hover:bg-blue-700"
+                >
+                  {isHi ? "Standard प्लान देखें" : "Upgrade to Standard"}
+                </Button>
+              </div>
+            )}
           </div>
         )}
 
@@ -3232,6 +3334,21 @@ export default function Home() {
           </div>
         )}
       </div>
+
+      <PreTestDisclaimerModal
+        open={Boolean(pendingDisclaimer)}
+        onOpenChange={(open) => {
+          if (!open && !isGeneratingTest) setPendingDisclaimer(null);
+        }}
+        testInfo={pendingDisclaimer?.testInfo}
+        isSubmitting={isGeneratingTest}
+        onConfirm={() => {
+          if (!pendingDisclaimer || isGeneratingTest) return;
+          const action = pendingDisclaimer.onAccept;
+          setIsGeneratingTest(true);
+          void action();
+        }}
+      />
     </div>
   );
 }

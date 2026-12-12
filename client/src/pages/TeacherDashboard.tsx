@@ -42,6 +42,8 @@ import {
 import { getTopicValidationMessage } from "@/lib/topicValidation";
 import { getClientAppUrl } from "@/lib/appUrl";
 import ActivePlanBadge from "@/components/ActivePlanBadge";
+import BillingHistoryCard from "@/components/BillingHistoryCard";
+import PreTestDisclaimerModal from "@/components/PreTestDisclaimerModal";
 import {
   MessageCircle,
   GraduationCap,
@@ -58,6 +60,7 @@ import {
   Users,
   Award,
   CheckCircle2,
+  XCircle,
   FileText,
   Search,
   Check,
@@ -77,7 +80,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { generateQuizPdf } from "@/lib/pdfGenerator";
+import {
+  buildSubmissionPdfQuestions,
+  generateQuizPdf,
+} from "@/lib/pdfGenerator";
 import { getLocalizedText, getSubjectLabel } from "@/lib/quizText";
 import { useTranslation } from "react-i18next";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -127,7 +133,7 @@ const SUBJECTS = [
   // { value: "Sanskrit", label: "Sanskrit" },
   // { value: "French", label: "French" },
   // { value: "German", label: "German" },
-  { value: "Spanish", label: "Spanish" },
+  // { value: "Spanish", label: "Spanish" },
 ];
 
 const normalizeTeacherTest = (test: any = {}) => ({
@@ -195,6 +201,23 @@ export default function TeacherDashboard() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSubjectFilter, setSelectedSubjectFilter] = useState("all");
   const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
+  const [pendingGenerateData, setPendingGenerateData] = useState<TestForm | null>(null);
+  const [viewingSubmission, setViewingSubmission] = useState<{
+    testItem: any;
+    submission: any;
+    items: Array<{
+      questionNumber: number;
+      question: string;
+      options: string[];
+      userAnswer: string;
+      correctAnswer: string;
+      explanation: string;
+      isCorrect: boolean;
+    }>;
+  } | null>(null);
+  const [loadingSubmissionActionId, setLoadingSubmissionActionId] = useState<
+    string | null
+  >(null);
 
   const { t, i18n } = useTranslation();
   const location = useLocation();
@@ -479,6 +502,7 @@ export default function TeacherDashboard() {
               detailData.questions?.length ??
               mergedDetail.numQuestions ??
               normalizeTeacherTest(detailData.test).numQuestions,
+            questions: detailData.questions || [],
             submissions:
               detailData.submissions || detailData.test?.submissions || [],
           };
@@ -814,7 +838,7 @@ export default function TeacherDashboard() {
   });
 
   function handleSubmit(data: TestForm) {
-    generateMutation.mutate(data);
+    setPendingGenerateData(data);
   }
 
   function copyShareCode(shareCode: string, testId?: string) {
@@ -956,6 +980,378 @@ export default function TeacherDashboard() {
         variant: "destructive",
         title: t("error"),
         description: error.message || "Failed to generate question paper",
+      });
+    }
+  }
+
+  const normalizeSubmissionOptions = (value: any): string[] => {
+    if (Array.isArray(value))
+      return value.map((v) => String(v ?? "").trim()).filter(Boolean);
+    if (typeof value === "string") {
+      try {
+        const parsed = JSON.parse(value);
+        if (Array.isArray(parsed)) {
+          return parsed.map((v) => String(v ?? "").trim()).filter(Boolean);
+        }
+      } catch {
+        return value
+          .split(/\r?\n|,/)
+          .map((entry) => entry.trim())
+          .filter(Boolean);
+      }
+    }
+    return [];
+  };
+
+  const resolveSubmissionQuestions = async (testItem: any): Promise<any[]> => {
+    if (Array.isArray(testItem?.questions) && testItem.questions.length > 0) {
+      return testItem.questions;
+    }
+    const res = await authFetch(
+      `/api/teacher/${resolvedTeacherId}/tests/${testItem.id}`,
+    );
+    if (!res.ok) {
+      throw new Error("Failed to load test questions");
+    }
+    const data = await res.json();
+    return Array.isArray(data?.questions) ? data.questions : [];
+  };
+
+  const buildStudentSubmissionItems = (
+    questions: any[],
+    sub: any,
+    lang: string,
+  ) => {
+    let answersMap: Record<string, any> = {};
+    if (typeof sub?.answers === "string" && sub.answers.trim()) {
+      try {
+        answersMap = JSON.parse(sub.answers);
+      } catch {
+        answersMap = {};
+      }
+    } else if (sub?.answers && typeof sub.answers === "object") {
+      answersMap = sub.answers;
+    }
+
+    const sorted = [...questions].sort(
+      (a, b) =>
+        Number(a?.questionNumber ?? a?.question_number ?? 0) -
+        Number(b?.questionNumber ?? b?.question_number ?? 0),
+    );
+
+    return sorted.map((q: any, idx: number) => {
+      const qNum = Number(q?.questionNumber ?? q?.question_number) || idx + 1;
+      const options = normalizeSubmissionOptions(q?.options).map((opt) =>
+        getLocalizedText(opt, lang),
+      );
+      const qType = String(
+        q?.questionType ?? q?.question_type ?? "mcq",
+      ).toLowerCase();
+      const rawCorrectOption = String(
+        q?.correctOption ?? q?.correct_option ?? "",
+      )
+        .trim()
+        .toUpperCase();
+      const correctAnswerText = getLocalizedText(
+        q?.correctAnswer ?? q?.correct_answer ?? rawCorrectOption,
+        lang,
+      );
+
+      const rawUserAns = String(
+        answersMap[String(q?.id ?? "")] ?? answersMap[String(qNum)] ?? "",
+      ).trim();
+
+      let displayUserAnswer = rawUserAns;
+      let displayCorrectAnswer = correctAnswerText;
+      let isCorrect = false;
+
+      if (qType === "mcq" || options.length > 0) {
+        const stripPrefix = (s: string) =>
+          s.replace(/^[A-Da-d][.)\s-]+\s*/, "").trim();
+        const cleanOpt = (s: string) => stripPrefix(s).toLowerCase();
+
+        if (/^[A-Da-d]$/.test(rawCorrectOption)) {
+          const cIdx = rawCorrectOption.charCodeAt(0) - 65;
+          const cOpt = options[cIdx];
+          const cText = stripPrefix(cOpt || correctAnswerText);
+          displayCorrectAnswer = cText ? `${rawCorrectOption}. ${cText}` : rawCorrectOption;
+        } else if (correctAnswerText) {
+          const matchedCorrectIdx = options.findIndex(
+            (o) => cleanOpt(o) === cleanOpt(correctAnswerText),
+          );
+          if (matchedCorrectIdx >= 0) {
+            const cLetter = String.fromCharCode(65 + matchedCorrectIdx);
+            displayCorrectAnswer = `${cLetter}. ${stripPrefix(options[matchedCorrectIdx])}`;
+          }
+        }
+
+        if (/^[A-Da-d]$/.test(rawUserAns)) {
+          const letter = rawUserAns.toUpperCase();
+          const optIdx = letter.charCodeAt(0) - 65;
+          const optText = options[optIdx];
+          displayUserAnswer = optText
+            ? `${letter}. ${stripPrefix(optText)}`
+            : letter;
+          if (rawCorrectOption) {
+            isCorrect = letter === rawCorrectOption;
+          } else if (optText) {
+            isCorrect = cleanOpt(optText) === cleanOpt(correctAnswerText);
+          }
+        } else if (rawUserAns) {
+          displayUserAnswer = getLocalizedText(rawUserAns, lang);
+          const matchedIdx = options.findIndex(
+            (o) => cleanOpt(o) === cleanOpt(displayUserAnswer),
+          );
+          if (matchedIdx >= 0) {
+            const uLetter = String.fromCharCode(65 + matchedIdx);
+            displayUserAnswer = `${uLetter}. ${stripPrefix(options[matchedIdx])}`;
+          }
+          if (rawCorrectOption && matchedIdx >= 0) {
+            isCorrect =
+              String.fromCharCode(65 + matchedIdx) === rawCorrectOption;
+          } else {
+            isCorrect =
+              cleanOpt(displayUserAnswer) === cleanOpt(correctAnswerText);
+          }
+        }
+      } else if (rawUserAns) {
+        displayUserAnswer = rawUserAns;
+        isCorrect =
+          rawUserAns.toLowerCase() === correctAnswerText.trim().toLowerCase();
+      }
+
+      return {
+        questionNumber: qNum,
+        question: getLocalizedText(q?.question, lang),
+        options,
+        userAnswer: displayUserAnswer,
+        correctAnswer: displayCorrectAnswer,
+        explanation: getLocalizedText(q?.explanation, lang),
+        isCorrect,
+      };
+    });
+  };
+
+  const handleViewStudentSubmission = async (testItem: any, sub: any) => {
+    const actionKey = `view:${sub.id}`;
+    try {
+      setLoadingSubmissionActionId(actionKey);
+      const questions = await resolveSubmissionQuestions(testItem);
+      const lang = testItem?.language || preferredLanguage || "english";
+      const items = buildStudentSubmissionItems(questions, sub, lang);
+      setViewingSubmission({ testItem, submission: sub, items });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: t("error"),
+        description: error?.message || "Failed to load student submission",
+      });
+    } finally {
+      setLoadingSubmissionActionId(null);
+    }
+  };
+
+  const handleDownloadStudentSubmissionPdf = async (
+    testItem: any,
+    sub: any,
+  ) => {
+    const actionKey = `pdf:${sub.id}`;
+    try {
+      setLoadingSubmissionActionId(actionKey);
+      const questions = await resolveSubmissionQuestions(testItem);
+      const lang = testItem?.language || preferredLanguage || "english";
+      const items = buildStudentSubmissionItems(questions, sub, lang);
+      const studentDisplayName =
+        sub?.student_name || sub?.studentName || "Student";
+      const scoreVal = Number(sub?.score) / 10 || 0;
+      const totalVal =
+        Number(sub?.total_questions ?? sub?.totalQuestions) ||
+        items.length ||
+        1;
+      const pct = Math.round((scoreVal / totalVal) * 100);
+
+      await generateQuizPdf({
+        title: testItem?.title || String(t("question_paper_title")),
+        subject: getSubjectLabel(testItem?.subject, t),
+        classLevel: testItem?.classLevel || "General",
+        difficulty: String(
+          t(
+            `difficulty.${testItem?.difficulty}`,
+            testItem?.difficulty || "medium",
+          ),
+        ),
+        language: lang,
+        shareCode: testItem?.shareCode,
+        studentName: studentDisplayName,
+        mode: "answers",
+        scoreSummary: {
+          score: Number(sub?.score) || 0,
+          maxScore: totalVal * 10,
+          percentage: pct,
+          correctAnswers: scoreVal,
+        },
+        fileName: `${(testItem?.title || "test").replace(/[\\/:*?"<>|]+/g, "-")}-${studentDisplayName.replace(/[\\/:*?"<>|]+/g, "-")}-submission.pdf`,
+        labels: {
+          appName: "MCQGyaan AI",
+          questionPaper: t("question_paper_title"),
+          answerSheet: t("download_answer_sheet"),
+          subject: t("result_subject"),
+          class: t("class"),
+          difficulty: t("difficulty_label"),
+          totalQuestions: t("total_questions"),
+          shareCode: t("share_code"),
+          questions: t("questions"),
+          question: t("question"),
+          options: t("teacherDashboard.options"),
+          correctAnswer: t("correct_answer"),
+          explanation: t("explanation"),
+          yourAnswer: t("your_answer"),
+          notAnswered: t("not_answered"),
+          page: t("page"),
+          of: t("of"),
+          generatedBy: t("generated_by"),
+          company: "MCQGyaan AI",
+          website: getClientAppUrl(),
+          correct: t("correct"),
+          incorrect: t("incorrect"),
+          score: t("score"),
+          percentage: t("percentage"),
+        },
+        questions: items.map((item) => ({
+          questionNumber: item.questionNumber,
+          question: item.question,
+          options: item.options,
+          correctAnswer: item.correctAnswer,
+          explanation: item.explanation,
+          userAnswer: item.userAnswer || t("not_answered"),
+          isCorrect: item.isCorrect,
+        })),
+      });
+
+      toast({
+        title: t("teacherDashboard.downloadPDF"),
+        description: t("pdf_download_ready"),
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: t("error"),
+        description: error?.message || "Failed to download student PDF",
+      });
+    } finally {
+      setLoadingSubmissionActionId(null);
+    }
+  };
+
+  async function downloadStudentSubmissionPdf(testId: string, submission: any) {
+    try {
+      const response = await authFetch(
+        `/api/teacher/${resolvedTeacherId}/tests/${testId}`,
+      );
+      if (!response.ok) throw new Error("Unable to load this test submission");
+      const pdfData = await response.json();
+      const test = pdfData.test || {};
+      const submissionList = pdfData.submissions || [];
+      const fullSubmission =
+        submissionList.find(
+          (item: any) => String(item.id) === String(submission.id),
+        ) || submission;
+      const language = String(
+        test.language || preferredLanguage || "english",
+      ).toLowerCase();
+      const questions = buildSubmissionPdfQuestions(
+        pdfData.questions || [],
+        fullSubmission.answers,
+        language,
+      );
+      const totalQuestions =
+        Number(
+          fullSubmission.totalQuestions ??
+            fullSubmission.total_questions ??
+            questions.length,
+        ) || questions.length;
+      const score = Number(fullSubmission.score || 0) / 10;
+      const percentage =
+        totalQuestions > 0 ? Math.round((score / totalQuestions) * 100) : 0;
+      const submittedAt =
+        fullSubmission.endTime ||
+        fullSubmission.end_time ||
+        fullSubmission.createdAt ||
+        fullSubmission.created_at;
+      const submittedDate =
+        submittedAt && !Number.isNaN(new Date(submittedAt).getTime())
+          ? new Date(submittedAt).toLocaleString("en-IN", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })
+          : "Not available";
+      const studentName =
+        fullSubmission.studentName || fullSubmission.student_name || "Student";
+      const safeTitle = String(test.title || "Student Submission").replace(
+        /[\\/:*?"<>|]+/g,
+        "-",
+      );
+      const safeStudent = String(studentName).replace(/[\\/:*?"<>|]+/g, "-");
+      const correctCount = questions.filter(
+        (question) => question.isCorrect,
+      ).length;
+
+      await generateQuizPdf({
+        title: test.title || "Student Submission",
+        subject: getSubjectLabel(test.subject, t),
+        classLevel: test.classLevel || test.class_level || "—",
+        difficulty: String(
+          t(`difficulty.${test.difficulty}`, test.difficulty || "General"),
+        ),
+        language,
+        shareCode: test.shareCode || test.share_code || "NA",
+        studentName,
+        submissionDate: submittedDate,
+        mode: "answers",
+        scoreSummary: {
+          score,
+          maxScore: totalQuestions,
+          percentage,
+          correctAnswers: correctCount,
+        },
+        fileName: `${safeTitle}-${safeStudent}-submission.pdf`,
+        labels: {
+          appName: "MCQGyaan AI",
+          questionPaper: t("question_paper_title"),
+          answerSheet: t("download_answer_sheet"),
+          subject: t("result_subject"),
+          class: t("class"),
+          difficulty: t("difficulty_label"),
+          totalQuestions: t("total_questions"),
+          shareCode: t("share_code"),
+          questions: t("questions"),
+          question: t("question"),
+          options: t("teacherDashboard.options"),
+          correctAnswer: t("correct_answer"),
+          explanation: t("explanation"),
+          yourAnswer: t("your_answer"),
+          notAnswered: t("not_answered"),
+          page: t("page"),
+          of: t("of"),
+          generatedBy: t("generated_by"),
+          company: "MCQGyaan AI",
+          website: getClientAppUrl(),
+          correct: t("correct"),
+          incorrect: t("incorrect"),
+          score: t("score"),
+          percentage: t("percentage"),
+        },
+        questions,
+      });
+      toast({
+        title: "Submission PDF downloaded",
+        description: `${studentName}'s answer report is ready.`,
+      });
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "PDF Error",
+        description: error?.message || "Failed to download submission PDF",
       });
     }
   }
@@ -2100,6 +2496,30 @@ export default function TeacherDashboard() {
                                 <Clock3 className="w-3 h-3 text-slate-400" />
                                 {testItem.durationMinutes} mins
                               </span>
+                              {(() => {
+                                const rawCreated =
+                                  testItem.createdAt || testItem.created_at;
+                                if (!rawCreated) return null;
+                                const parsedDate = new Date(rawCreated);
+                                if (Number.isNaN(parsedDate.getTime())) {
+                                  return null;
+                                }
+                                return (
+                                  <>
+                                    <span>•</span>
+                                    <span>
+                                      {parsedDate.toLocaleString("en-IN", {
+                                        day: "2-digit",
+                                        month: "short",
+                                        year: "numeric",
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                        hour12: true,
+                                      })}
+                                    </span>
+                                  </>
+                                );
+                              })()}
                             </CardDescription>
                           </div>
 
@@ -2351,7 +2771,7 @@ export default function TeacherDashboard() {
                                           </div>
                                         </div>
 
-                                        <div className="flex items-center gap-4 self-end sm:self-auto">
+                                        <div className="flex flex-wrap items-center gap-2 sm:gap-3 self-end sm:self-auto">
                                           <div className="text-right">
                                             <span className="font-extrabold text-slate-900 dark:text-slate-100">
                                               {scoreVal} / {totalVal}
@@ -2378,6 +2798,57 @@ export default function TeacherDashboard() {
                                           >
                                             {sub.submission_type || "manual"}
                                           </Badge>
+
+                                          <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={
+                                              loadingSubmissionActionId ===
+                                              `view:${sub.id}`
+                                            }
+                                            onClick={() =>
+                                              void handleViewStudentSubmission(
+                                                testItem,
+                                                sub,
+                                              )
+                                            }
+                                            className="h-7 rounded-lg px-2.5 text-[11px] font-semibold border-blue-200 text-blue-700 hover:bg-blue-50 dark:border-blue-900/60 dark:text-blue-300 dark:hover:bg-blue-950/40"
+                                          >
+                                            {loadingSubmissionActionId ===
+                                            `view:${sub.id}` ? (
+                                              <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                                            ) : (
+                                              <Eye className="w-3 h-3 mr-1" />
+                                            )}
+                                            View
+                                          </Button>
+
+                                          <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            disabled={
+                                              loadingSubmissionActionId ===
+                                              `pdf:${sub.id}`
+                                            }
+                                            onClick={() =>
+                                              void handleDownloadStudentSubmissionPdf(
+                                                testItem,
+                                                sub,
+                                              )
+                                            }
+                                            data-testid={`button-download-submission-${sub.id}`}
+                                            className="h-7 rounded-lg px-2.5 text-[11px] font-semibold border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-900/60 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+                                          >
+                                            {loadingSubmissionActionId ===
+                                            `pdf:${sub.id}` ? (
+                                              <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                                            ) : (
+                                              <Download className="w-3 h-3 mr-1" />
+                                            )}
+                                            Download PDF
+                                          </Button>
                                         </div>
                                       </div>
                                     );
@@ -2395,6 +2866,8 @@ export default function TeacherDashboard() {
             </div>
           )}
         </div>
+
+        <BillingHistoryCard mode="teacher" className="mt-8" />
       </main>
 
       {/* --- QUESTIONS PREVIEW DIALOG --- */}
@@ -2797,6 +3270,188 @@ export default function TeacherDashboard() {
           </DialogContent>
         </Dialog>
       )}
+      {/* Student Submission Sheet Preview Dialog */}
+      {viewingSubmission && (
+        <Dialog
+          open={Boolean(viewingSubmission)}
+          onOpenChange={(open) => {
+            if (!open) setViewingSubmission(null);
+          }}
+        >
+          <DialogContent className="max-w-3xl max-h-[88vh] overflow-y-auto rounded-3xl border border-slate-200/80 dark:border-slate-800 p-0">
+            <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b bg-white/95 dark:bg-slate-950/95 backdrop-blur px-6 py-4">
+              <div>
+                <DialogTitle className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                  {viewingSubmission.submission.student_name ||
+                    viewingSubmission.submission.studentName ||
+                    "Student"}{" "}
+                  — {viewingSubmission.testItem.title}
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500 mt-0.5">
+                  Score: {Number(viewingSubmission.submission.score) / 10 || 0}{" "}
+                  /{" "}
+                  {Number(
+                    viewingSubmission.submission.total_questions ??
+                      viewingSubmission.submission.totalQuestions,
+                  ) || viewingSubmission.items.length}{" "}
+                  (
+                  {Math.round(
+                    ((Number(viewingSubmission.submission.score) / 10 || 0) /
+                      (Number(
+                        viewingSubmission.submission.total_questions ??
+                          viewingSubmission.submission.totalQuestions,
+                      ) ||
+                        viewingSubmission.items.length ||
+                        1)) *
+                      100,
+                  )}
+                  %) •{" "}
+                  {formatTime(
+                    viewingSubmission.submission.time_taken_seconds ||
+                      viewingSubmission.submission.timeTakenSeconds ||
+                      0,
+                  )}{" "}
+                  •{" "}
+                  {(
+                    viewingSubmission.submission.submission_type ||
+                    viewingSubmission.submission.submissionType ||
+                    "manual"
+                  ).toUpperCase()}
+                </DialogDescription>
+              </div>
+
+              <Button
+                type="button"
+                size="sm"
+                disabled={
+                  loadingSubmissionActionId ===
+                  `pdf:${viewingSubmission.submission.id}`
+                }
+                onClick={() =>
+                  void handleDownloadStudentSubmissionPdf(
+                    viewingSubmission.testItem,
+                    viewingSubmission.submission,
+                  )
+                }
+                className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+              >
+                {loadingSubmissionActionId ===
+                `pdf:${viewingSubmission.submission.id}` ? (
+                  <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                ) : (
+                  <Download className="w-3.5 h-3.5 mr-1.5" />
+                )}
+                Download Student PDF
+              </Button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              {viewingSubmission.items.map((item) => (
+                <div
+                  key={item.questionNumber}
+                  className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-4 space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                      <span className="inline-block mr-2 rounded-md bg-blue-100 dark:bg-blue-950 px-2 py-0.5 text-xs font-bold text-blue-700 dark:text-blue-300">
+                        Q{item.questionNumber}.
+                      </span>
+                      {item.question}
+                    </p>
+                    <Badge
+                      variant="outline"
+                      className={`shrink-0 text-[11px] font-bold ${
+                        item.isCorrect
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300"
+                          : "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300"
+                      }`}
+                    >
+                      {item.isCorrect ? (
+                        <CheckCircle2 className="w-3 h-3 mr-1" />
+                      ) : (
+                        <XCircle className="w-3 h-3 mr-1" />
+                      )}
+                      {item.isCorrect ? t("correct") : t("incorrect")}
+                    </Badge>
+                  </div>
+
+                  {item.options.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {item.options.map((opt, oIdx) => (
+                        <div
+                          key={oIdx}
+                          className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-950 px-3 py-2 text-xs text-slate-700 dark:text-slate-300"
+                        >
+                          <span className="font-bold mr-1.5">
+                            {String.fromCharCode(65 + oIdx)}.
+                          </span>
+                          {opt.replace(/^[A-Da-d][.)\s-]+\s*/, "")}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="space-y-2 text-xs">
+                    <div
+                      className={`rounded-xl border px-3 py-2 ${
+                        item.isCorrect
+                          ? "border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200"
+                          : "border-rose-200 bg-rose-50/70 text-rose-900 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200"
+                      }`}
+                    >
+                      <span className="font-bold">Student Answer: </span>
+                      <span>{item.userAnswer || t("not_answered")}</span>
+                    </div>
+
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-emerald-200">
+                      <span className="font-bold">Correct Answer: </span>
+                      <span>{item.correctAnswer}</span>
+                    </div>
+
+                    {item.explanation && (
+                      <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-200">
+                        <span className="font-bold">Explanation: </span>
+                        <span>{item.explanation}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      <PreTestDisclaimerModal
+        open={Boolean(pendingGenerateData)}
+        onOpenChange={(open) => {
+          if (!open && !generateMutation.isPending) {
+            setPendingGenerateData(null);
+          }
+        }}
+        isSubmitting={generateMutation.isPending}
+        confirmLabelEn="Generate Test"
+        confirmLabelHi="टेस्ट जनरेट करें"
+        testInfo={
+          pendingGenerateData
+            ? {
+                paperTitle:
+                  pendingGenerateData.title ||
+                  `Class ${pendingGenerateData.classLevel} · ${pendingGenerateData.subject}`,
+                questions: pendingGenerateData.numQuestions,
+                minutes: pendingGenerateData.durationMinutes,
+                marks: pendingGenerateData.numQuestions * 10,
+                negativeMarking: false,
+              }
+            : undefined
+        }
+        onConfirm={() => {
+          if (!pendingGenerateData) return;
+          const payload = pendingGenerateData;
+          setPendingGenerateData(null);
+          generateMutation.mutate(payload);
+        }}
+      />
     </div>
   );
 }

@@ -75,7 +75,7 @@ export default function Footer() {
                     </button>
                   </li>
                   <li>
-                    <a href="mailto:support@mcqgyaan.com" className="transition hover:text-blue-400">
+                    <a href="mailto:mcqgyaanai@gmail.com" className="transition hover:text-blue-400">
                       {t("footer_email_support")}
                     </a>
                   </li>
@@ -83,6 +83,11 @@ export default function Footer() {
                     <a href="tel:+919950143179" className="transition hover:text-blue-400">
                       {t("footer_call_us")}
                     </a>
+                  </li>
+                  <li>
+                    <button onClick={() => handleNavigation("/faqs")} className="transition hover:text-blue-400">
+                      {t("footer_faqs", { defaultValue: "FAQs" })}
+                    </button>
                   </li>
                 </ul>
               </div>
@@ -120,8 +125,8 @@ export default function Footer() {
             <ul className="space-y-3 text-sm">
               <li className="flex items-start gap-2">
                 <Mail className="mt-0.5 h-4 w-4 flex-shrink-0 text-blue-400" />
-                <a href="mailto:support@mcqgyaan.com" className="transition hover:text-blue-400">
-                  support@mcqgyaan.com
+                <a href="mailto:mcqgyaanai@gmail.com" className="transition hover:text-blue-400">
+                  mcqgyaanai@gmail.com
                 </a>
               </li>
               <li className="flex items-start gap-2">

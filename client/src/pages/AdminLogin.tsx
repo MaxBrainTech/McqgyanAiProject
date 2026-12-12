@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Eye, EyeOff, ShieldCheck, LockKeyhole } from "lucide-react";
+import { Eye, EyeOff, ShieldCheck, LockKeyhole, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -38,6 +38,7 @@ export default function AdminLogin() {
   const { toast } = useToast();
   const { t } = useTranslation();
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<AdminLoginForm>({
     resolver: zodResolver(adminLoginSchema),
@@ -68,6 +69,8 @@ export default function AdminLogin() {
   }, [navigate]);
 
   async function handleSubmit(data: AdminLoginForm) {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
     try {
       await loginAdmin(data.email, data.password);
 
@@ -78,6 +81,7 @@ export default function AdminLogin() {
 
       navigate("/admin-dashboard", { replace: true });
     } catch (error: any) {
+      setIsSubmitting(false);
       toast({
         variant: "destructive",
         title: t("adminLogin.failedTitle"),
@@ -158,10 +162,20 @@ export default function AdminLogin() {
 
               <Button
                 type="submit"
-                className="h-12 w-full rounded-xl bg-gradient-to-r from-slate-900 via-blue-700 to-cyan-600 font-semibold text-white shadow-lg shadow-blue-500/25 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl"
+                disabled={isSubmitting}
+                className="h-12 w-full rounded-xl bg-gradient-to-r from-slate-900 via-blue-700 to-cyan-600 font-semibold text-white shadow-lg shadow-blue-500/25 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
               >
-                <LockKeyhole className="mr-2 h-4 w-4" />
-                {t("adminLogin.button")}
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    {t("adminLogin.signingIn", { defaultValue: "Logging in..." })}
+                  </>
+                ) : (
+                  <>
+                    <LockKeyhole className="mr-2 h-4 w-4" />
+                    {t("adminLogin.button")}
+                  </>
+                )}
               </Button>
             </form>
           </Form>
