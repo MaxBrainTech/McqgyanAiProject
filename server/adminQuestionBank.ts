@@ -12,6 +12,7 @@ import {
   type DifficultyLevel,
   type ParsedQuestionRow,
 } from "./lib/questionBankParser";
+import { invalidateQuestionBankCache } from "./services/questionBankSelector";
 
 const ALLOWED_EXTENSIONS = new Set([".xlsx", ".xls", ".csv"]);
 const INSERT_CHUNK_SIZE = 1000;
@@ -449,6 +450,7 @@ export async function importParsedQuestionBankRows(params: {
     );
 
     await client.query("COMMIT");
+    invalidateQuestionBankCache(classLevel);
 
     return {
       batchId,
@@ -1050,6 +1052,7 @@ export function registerAdminQuestionBankRoutes(app: Express) {
         ],
       );
 
+      invalidateQuestionBankCache(cur.class_level);
       return res.json({ message: "Question updated successfully", id });
     } catch (error: any) {
       if (error?.code === "23505") {
@@ -1071,6 +1074,7 @@ export function registerAdminQuestionBankRoutes(app: Express) {
       if (result.rowCount === 0) {
         return res.status(404).json({ error: "Question not found" });
       }
+      invalidateQuestionBankCache();
       return res.json({ message: "Question deleted", id });
     } catch (error: any) {
       console.error("[ADMIN QB DELETE ERROR]", error);
@@ -1143,6 +1147,7 @@ export function registerAdminQuestionBankRoutes(app: Express) {
           return res.status(404).json({ error: "Upload batch not found" });
         }
         await client.query("COMMIT");
+        invalidateQuestionBankCache();
         return res.json({
           message: "Upload batch and its questions deleted",
           batchId: id,

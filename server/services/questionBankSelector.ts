@@ -255,81 +255,84 @@ function toDbDifficulty(difficultyMode: TestDifficultyOption): DifficultyLevel |
   return null;
 }
 
-async function fetchCandidatesFromQuestionBank(params: {
-  classLevel: number;
-  subject: string;
-  difficulty: TestDifficultyOption;
-  curriculumSelection?: CurriculumSelection | null;
-  customTopics?: string[];
-}): Promise<{ subjectKey: string; hasSubjectInBank: boolean; candidates: QuestionBankCandidate[] }> {
-  await ensureBaseTables();
+type CachedQuestionBankCandidate = QuestionBankCandidate & {
+  chapterNoKey: string;
+  chapterNameKey: string;
+  topicKey: string;
+  parentTopicKey: string;
+};
 
-  const subjectKey = resolveQuestionBankSubjectKey(params.subject);
-  if (!subjectKey) {
-    return { subjectKey: "", hasSubjectInBank: false, candidates: [] };
+interface CachedSubjectPool {
+  expiresAt: number;
+  hasSubjectInBank: boolean;
+  rows: CachedQuestionBankCandidate[];
+}
+
+const SUBJECT_CACHE_TTL_MS = 5 * 60 * 1000;
+const subjectPoolCache = new Map<string, CachedSubjectPool>();
+const inflightSubjectLoads = new Map<string, Promise<CachedSubjectPool>>();
+
+export function invalidateQuestionBankCache(classLevel?: number): void {
+  if (classLevel === undefined) {
+    subjectPoolCache.clear();
+    return;
+  }
+  const prefix = `${classLevel}::`;
+  Array.from(subjectPoolCache.keys()).forEach((key) => {
+    if (key.startsWith(prefix)) {
+      subjectPoolCache.delete(key);
+    }
+  });
+}
+
+async function loadSubjectPool(
+  classLevel: number,
+  subjectKey: string,
+): Promise<CachedSubjectPool> {
+  const cacheKey = `${classLevel}::${subjectKey}`;
+  const cached = subjectPoolCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached;
   }
 
-  const subjectCheck = await pool.query<{ id: string }>(
-    `SELECT s.id
-     FROM "question_bank_subjects" s
-     INNER JOIN "question_bank_classes" c ON c.id = s.class_id
-     WHERE c.class_level = $1 AND s.subject_key = $2
-     LIMIT 1`,
-    [params.classLevel, subjectKey],
-  );
-
-  if (subjectCheck.rowCount === 0) {
-    return { subjectKey, hasSubjectInBank: false, candidates: [] };
+  const inflight = inflightSubjectLoads.get(cacheKey);
+  if (inflight) {
+    return inflight;
   }
 
-  const subjectId = subjectCheck.rows[0].id;
-  const targetDiff = toDbDifficulty(params.difficulty);
-  const selectedChapters = params.curriculumSelection?.selectedChapters ?? [];
+  const loadPromise = (async (): Promise<CachedSubjectPool> => {
+    await ensureBaseTables();
 
-  const requestedTopics = new Set<string>();
-  for (const ch of selectedChapters) {
-    for (const t of ch.selectedTopics ?? []) {
-      const norm = normalizeLookupKey(t);
-      if (norm) requestedTopics.add(norm);
-    }
-  }
-  for (const ct of params.customTopics ?? []) {
-    const norm = normalizeLookupKey(ct);
-    if (norm) requestedTopics.add(norm);
-  }
+    const subjectCheck = await pool.query<{ id: string }>(
+      `SELECT s.id
+       FROM "question_bank_subjects" s
+       INNER JOIN "question_bank_classes" c ON c.id = s.class_id
+       WHERE c.class_level = $1 AND s.subject_key = $2
+       LIMIT 1`,
+      [classLevel, subjectKey],
+    );
 
-  const queryRows = async (withTopicFilter: boolean, withChapterFilter: boolean) => {
-    const qParams: any[] = [subjectId];
-    let qDiffSql = "";
-    if (targetDiff) {
-      qParams.push(targetDiff);
-      qDiffSql = `AND q.difficulty = $${qParams.length}`;
+    if (subjectCheck.rowCount === 0) {
+      const emptyEntry: CachedSubjectPool = {
+        expiresAt: Date.now() + SUBJECT_CACHE_TTL_MS,
+        hasSubjectInBank: false,
+        rows: [],
+      };
+      subjectPoolCache.set(cacheKey, emptyEntry);
+      return emptyEntry;
     }
 
-    let qChapterSql = "";
-    if (withChapterFilter && selectedChapters.length > 0) {
-      const chNos = selectedChapters.map((c) => String(c.chapterNumber).trim().toUpperCase());
-      const chTitles = selectedChapters.map((c) => normalizeLookupKey(c.chapterTitle));
-      qParams.push(chNos, chTitles);
-      const chNoIdx = qParams.length - 1;
-      const chTitleIdx = qParams.length;
-      qChapterSql = `AND (ch.chapter_no_key = ANY($${chNoIdx}::text[]) OR lower(trim(ch.chapter_name)) = ANY($${chTitleIdx}::text[]))`;
-    }
-
-    let topicSql = "";
-    if (withTopicFilter && requestedTopics.size > 0) {
-      qParams.push(Array.from(requestedTopics));
-      const tIdx = qParams.length;
-      topicSql = `AND (t.topic_key = ANY($${tIdx}::text[]) OR t.parent_topic_key = ANY($${tIdx}::text[]))`;
-    }
-
+    const subjectId = subjectCheck.rows[0].id;
     const res = await pool.query<{
       id: string;
       topic_id: string;
       chapter_id: string;
       chapter_no: string;
+      chapter_no_key: string;
       chapter_name: string;
       topic_name: string;
+      topic_key: string;
+      parent_topic_key: string;
       difficulty: DifficultyLevel;
       question_text: string;
       option_a: string;
@@ -345,8 +348,11 @@ async function fetchCandidatesFromQuestionBank(params: {
          q.topic_id,
          q.chapter_id,
          ch.chapter_no,
+         ch.chapter_no_key,
          ch.chapter_name,
          t.name AS topic_name,
+         t.topic_key,
+         t.parent_topic_key,
          q.difficulty,
          q.question_text,
          q.option_a,
@@ -359,21 +365,21 @@ async function fetchCandidatesFromQuestionBank(params: {
        FROM "question_bank_questions" q
        INNER JOIN "question_bank_chapters" ch ON ch.id = q.chapter_id
        INNER JOIN "question_bank_topics" t ON t.id = q.topic_id
-       WHERE q.subject_id = $1
-         AND q.is_active = true
-         ${qDiffSql}
-         ${qChapterSql}
-         ${topicSql}`,
-      qParams,
+       WHERE q.subject_id = $1 AND q.is_active = true`,
+      [subjectId],
     );
 
-    return res.rows.map((r) => ({
+    const rows: CachedQuestionBankCandidate[] = res.rows.map((r) => ({
       id: r.id,
       topicId: r.topic_id,
       chapterId: r.chapter_id,
       chapterNo: r.chapter_no,
+      chapterNoKey: r.chapter_no_key,
       chapterName: r.chapter_name,
+      chapterNameKey: normalizeLookupKey(r.chapter_name),
       topicName: r.topic_name,
+      topicKey: r.topic_key,
+      parentTopicKey: r.parent_topic_key || "",
       difficulty: r.difficulty,
       questionText: r.question_text,
       optionA: r.option_a,
@@ -384,18 +390,93 @@ async function fetchCandidatesFromQuestionBank(params: {
       correctAnswer: r.correct_answer,
       explanation: r.explanation,
     }));
-  };
 
-  let candidates = await queryRows(true, true);
+    const entry: CachedSubjectPool = {
+      expiresAt: Date.now() + SUBJECT_CACHE_TTL_MS,
+      hasSubjectInBank: true,
+      rows,
+    };
+    subjectPoolCache.set(cacheKey, entry);
+    return entry;
+  })();
+
+  inflightSubjectLoads.set(cacheKey, loadPromise);
+  try {
+    return await loadPromise;
+  } finally {
+    inflightSubjectLoads.delete(cacheKey);
+  }
+}
+
+async function fetchCandidatesFromQuestionBank(params: {
+  classLevel: number;
+  subject: string;
+  difficulty: TestDifficultyOption;
+  curriculumSelection?: CurriculumSelection | null;
+  customTopics?: string[];
+}): Promise<{ subjectKey: string; hasSubjectInBank: boolean; candidates: QuestionBankCandidate[] }> {
+  const subjectKey = resolveQuestionBankSubjectKey(params.subject);
+  if (!subjectKey) {
+    return { subjectKey: "", hasSubjectInBank: false, candidates: [] };
+  }
+
+  const subjectPool = await loadSubjectPool(params.classLevel, subjectKey);
+  if (!subjectPool.hasSubjectInBank) {
+    return { subjectKey, hasSubjectInBank: false, candidates: [] };
+  }
+
+  const targetDiff = toDbDifficulty(params.difficulty);
+  const selectedChapters = params.curriculumSelection?.selectedChapters ?? [];
+
+  const chNoSet = new Set(
+    selectedChapters.map((c) => String(c.chapterNumber).trim().toUpperCase()),
+  );
+  const chTitleSet = new Set(selectedChapters.map((c) => normalizeLookupKey(c.chapterTitle)));
+
+  const requestedTopics = new Set<string>();
+  for (const ch of selectedChapters) {
+    for (const t of ch.selectedTopics ?? []) {
+      const norm = normalizeLookupKey(t);
+      if (norm) requestedTopics.add(norm);
+    }
+  }
+  for (const ct of params.customTopics ?? []) {
+    const norm = normalizeLookupKey(ct);
+    if (norm) requestedTopics.add(norm);
+  }
+
+  const filterInMemory = (withTopicFilter: boolean, withChapterFilter: boolean) =>
+    subjectPool.rows.filter((row) => {
+      if (targetDiff && row.difficulty !== targetDiff) return false;
+      if (
+        withChapterFilter &&
+        selectedChapters.length > 0 &&
+        !chNoSet.has(row.chapterNoKey) &&
+        !chTitleSet.has(row.chapterNameKey)
+      ) {
+        return false;
+      }
+      if (
+        withTopicFilter &&
+        requestedTopics.size > 0 &&
+        !requestedTopics.has(row.topicKey) &&
+        !requestedTopics.has(row.parentTopicKey)
+      ) {
+        return false;
+      }
+      return true;
+    });
+
+  let candidates: QuestionBankCandidate[] = filterInMemory(true, true);
 
   // If topic labels differ slightly from syllabus JSON, broaden to matched chapters
   if (candidates.length === 0 && requestedTopics.size > 0 && selectedChapters.length > 0) {
-    candidates = await queryRows(false, true);
+    candidates = filterInMemory(false, true);
   }
 
   // If chapter numbers/names differ (e.g. English/Hindi letter chapter codes), match requested topics across the subject
   if (candidates.length === 0 && requestedTopics.size > 0 && selectedChapters.length > 0) {
-    candidates = await queryRows(true, false);
+    candidates = filterInMemory(true, false);
   }
 
   return { subjectKey, hasSubjectInBank: true, candidates };

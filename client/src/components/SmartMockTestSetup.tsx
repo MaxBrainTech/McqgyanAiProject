@@ -86,12 +86,6 @@ export default function SmartMockTestSetup({
   const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard" | "mixed">("medium");
   const [questionCount, setQuestionCount] = useState<10 | 20 | 30>(10);
   const [questionSource, setQuestionSource] = useState<"question_bank" | "ai">("question_bank");
-  const [qbAvailability, setQbAvailability] = useState<{
-    availableCount: number;
-    hasSubjectInBank: boolean;
-    byDifficulty: { Easy: number; Medium: number; Hard: number };
-  } | null>(null);
-  const [qbLoading, setQbLoading] = useState(false);
   const [customTopicInput, setCustomTopicInput] = useState("");
   const [customTopics, setCustomTopics] = useState<string[]>([]);
   const [localError, setLocalError] = useState("");
@@ -268,67 +262,6 @@ export default function SmartMockTestSetup({
     setCustomTopics((prev) => prev.filter((t) => t !== topicToRemove));
     setLocalError("");
   }
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      try {
-        setQbLoading(true);
-        const curriculumSelectionPayload: CurriculumSelection | undefined =
-          selectedCoverage.length > 0
-            ? {
-                board: "CBSE",
-                classLevel: selectedClass.class,
-                subject: selectedSubject.subject,
-                selectedChapters: selectedCoverage.map(({ chapter, selectedTopics }) => ({
-                  chapterNumber: chapter.chapter_no,
-                  chapterTitle: chapter.title,
-                  chapterTopics: getChapterTopics(chapter),
-                  selectedTopics,
-                })),
-              }
-            : undefined;
-
-        const res = await fetch("/api/question-bank/availability", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          signal: controller.signal,
-          body: JSON.stringify({
-            classLevel: selectedClass.class,
-            subject: selectedSubject.subject,
-            curriculumSelection: curriculumSelectionPayload,
-            customTopics,
-          }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setQbAvailability({
-            availableCount: Number(data.availableCount || 0),
-            hasSubjectInBank: Boolean(data.hasSubjectInBank),
-            byDifficulty: {
-              Easy: Number(data.byDifficulty?.Easy || 0),
-              Medium: Number(data.byDifficulty?.Medium || 0),
-              Hard: Number(data.byDifficulty?.Hard || 0),
-            },
-          });
-        }
-      } catch (err: any) {
-        if (err?.name !== "AbortError") {
-          setQbAvailability(null);
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setQbLoading(false);
-        }
-      }
-    }, 250);
-
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [selectedClass.class, selectedSubject.subject, selectedCoverage, customTopics]);
 
   async function handleStartTest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -1001,11 +934,7 @@ export default function SmartMockTestSetup({
                       </Badge>
                     </div>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {qbLoading
-                        ? "Checking Question Bank availability..."
-                        : qbAvailability?.hasSubjectInBank && qbAvailability.availableCount > 0
-                          ? `${qbAvailability.availableCount.toLocaleString()} MCQs ready in Question Bank (Easy: ${qbAvailability.byDifficulty.Easy}, Medium: ${qbAvailability.byDifficulty.Medium}, Hard: ${qbAvailability.byDifficulty.Hard}).`
-                          : "No matching Question Bank MCQs for this selection yet — Automatic AI Fallback will generate questions."}
+                      Serves randomized MCQs directly from our Question Bank on Start Test, with automatic AI fallback when needed.
                     </p>
                   </div>
                 </button>
